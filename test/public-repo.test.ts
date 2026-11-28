@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { it } from "node:test";
 
 // Real Slack IDs are a letter, 0, and nine more uppercase letters or digits (users, workspaces, channels, apps,
@@ -13,6 +13,7 @@ it("keeps real Slack IDs out of the public repository", () => {
   const root = new URL("../", import.meta.url);
   const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
   const leaks = files.flatMap((file) => {
+    if (lstatSync(new URL(file, root)).isSymbolicLink()) return []; // e.g. .claude/skills; its target is checked at its own path
     const text = readFileSync(new URL(file, root), "utf8");
     if (text.includes("\0")) return []; // binary
     return (text.match(new RegExp(SLACK_ID, "g")) ?? []).map((id) => `${file}: ${id}`);
