@@ -4,6 +4,7 @@ description: Give Elliot a brief weekly ReactPing project update.
 ---
 
 Review the past seven days:
+
 - Feedback received through the app and project channels.
 - Open PRs and issues, including reviews and anything blocked.
 - Production logs, alerts, and reaction delivery outcomes.
