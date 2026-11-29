@@ -39,11 +39,65 @@ export class Store {
   readonly pool: pg.Pool;
   private readonly tokenKey: Buffer;
   private readonly now: () => number;
+  /** During a key rotation: the key older rows are still encrypted with, until rotateTokens rewrites them. */
+  private readonly previousTokenKey?: Buffer;
 
-  constructor(pool: pg.Pool, tokenKey: Buffer, now: () => number = Date.now) {
+  constructor(pool: pg.Pool, tokenKey: Buffer, now: () => number = Date.now, previousTokenKey?: Buffer) {
     this.pool = pool;
     this.tokenKey = tokenKey;
     this.now = now;
+    this.previousTokenKey = previousTokenKey;
+  }
+
+  private decryptToken(payload: string, aad: string): string {
+    try {
+      return decrypt(this.tokenKey, payload, aad);
+    } catch (error) {
+      if (!this.previousTokenKey) throw error;
+      return decrypt(this.previousTokenKey, payload, aad);
+    }
+  }
+
+  /**
+   * Re-encrypts every row still on the previous key with the current one. Idempotent; a row reinstalled meanwhile is
+   * left alone (its new ciphertext is already on the current key). Counts only.
+   */
+  async rotateTokens(): Promise<{ rotated: number; current: number; failed: number }> {
+    const totals = { rotated: 0, current: 0, failed: 0 };
+    const { rows } = await this.pool.query(`select team_id, user_id, bot_token, user_token from ${TABLE}`);
+    for (const row of rows as Row[]) {
+      const teamId = String(row.team_id);
+      const userId = String(row.user_id);
+      const fields = [
+        [String(row.bot_token), this.aad(teamId, userId, "bot")],
+        [String(row.user_token), this.aad(teamId, userId, "user")],
+      ] as const;
+      const onCurrent = fields.every(([payload, aad]) => {
+        try {
+          return decrypt(this.tokenKey, payload, aad) !== undefined;
+        } catch {
+          return false;
+        }
+      });
+      if (onCurrent) {
+        totals.current++;
+        continue;
+      }
+      try {
+        const [bot, user] = fields.map(([payload, aad]) =>
+          encrypt(this.tokenKey, this.decryptToken(payload, aad), aad),
+        );
+        await this.pool.query(
+          `update ${TABLE} set bot_token = $3, user_token = $4
+           where team_id = $1 and user_id = $2 and bot_token = $5 and user_token = $6`,
+          [teamId, userId, bot, user, row.bot_token, row.user_token],
+        );
+        totals.rotated++;
+      } catch {
+        totals.failed++;
+      }
+    }
+    return totals;
   }
 
   /** Associated data binds each ciphertext to its workspace, user, and field. */
@@ -58,8 +112,8 @@ export class Store {
       teamId,
       userId,
       workspaceUrl: String(row.workspace_url),
-      botToken: decrypt(this.tokenKey, String(row.bot_token), this.aad(teamId, userId, "bot")),
-      userToken: decrypt(this.tokenKey, String(row.user_token), this.aad(teamId, userId, "user")),
+      botToken: this.decryptToken(String(row.bot_token), this.aad(teamId, userId, "bot")),
+      userToken: this.decryptToken(String(row.user_token), this.aad(teamId, userId, "user")),
       updatedAt: row.updated_at as Date,
     };
   }

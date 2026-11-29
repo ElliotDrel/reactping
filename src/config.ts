@@ -8,6 +8,8 @@ export interface Config {
   slackSigningSecret: string;
   /** 32-byte master key. Purpose-specific keys are derived from it (token encryption, OAuth state cookie). */
   encryptionKey: Buffer;
+  /** Set only while rotating keys: new tokens use it and stored ones are re-encrypted with it (src/vercel.ts). */
+  nextEncryptionKey?: Buffer;
   /** Testing only: workspaces where your reactions to your own messages also notify you. */
   selfReactionTeams: string[];
   /** Optional Slack incoming webhook for operator alerts (new feedback, failed DMs). */
@@ -85,6 +87,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       ? env.ALERT_WEBHOOK_URL.trim()
       : undefined,
     cronSecret: env.CRON_SECRET?.trim() || undefined,
+    // Optional and never takes the service down: anything but 32 base64-encoded bytes means no rotation.
+    nextEncryptionKey: ((key) => (key.length === 32 ? key : undefined))(
+      Buffer.from(env.ENCRYPTION_KEY_NEXT?.trim() ?? "", "base64"),
+    ),
   };
   return problems.length ? { ok: false, problems } : { ok: true, config };
 }

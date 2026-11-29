@@ -82,6 +82,24 @@ describe("installations table", { skip: dbSkip }, () => {
     await assert.rejects(new Store(db.pool(), randomBytes(32)).get("T2", "U1"));
   });
 
+  it("rotates stored tokens to a new key without disconnecting anyone", async () => {
+    const [oldKey, newKey] = [randomBytes(32), randomBytes(32)];
+    await new Store(db.pool(), oldKey).upsert(install("T1", "U1"));
+    await new Store(db.pool(), oldKey).upsert(install("T1", "U2"));
+    const rotating = new Store(db.pool(), newKey, Date.now, oldKey);
+    assert.equal((await rotating.get("T1", "U1"))?.botToken, "xoxb-T1", "reads old rows during the rotation");
+    await rotating.upsert(install("T2", "U1"));
+
+    assert.deepEqual(await rotating.rotateTokens(), { rotated: 2, current: 1, failed: 0 });
+    assert.deepEqual(await rotating.rotateTokens(), { rotated: 0, current: 3, failed: 0 }, "idempotent");
+    const after = new Store(db.pool(), newKey);
+    assert.equal((await after.get("T1", "U2"))?.userToken, "xoxp-T1-U2", "the new key alone reads everything");
+    await assert.rejects(new Store(db.pool(), oldKey).get("T1", "U1"));
+
+    await new Store(db.pool(), randomBytes(32)).upsert(install("T3", "U1"));
+    assert.deepEqual(await rotating.rotateTokens(), { rotated: 0, current: 3, failed: 1 }, "an unknown key is counted");
+  });
+
   it("validates identities and workspace URLs in the schema as well", async () => {
     const store = new Store(db.pool(), randomBytes(32));
     await assert.rejects(store.upsert(install("t1", "U1")), /check constraint/);

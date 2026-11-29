@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { describe, it } from "node:test";
 import { loadConfig } from "../src/config.ts";
 import { createPool } from "../src/db.ts";
@@ -30,6 +31,19 @@ describe("server configuration", () => {
     assert.deepEqual(config({ SELF_REACTION_TEAMS: "true, U1, t1, all" }).selfReactionTeams, []);
   });
 
+  it("rotates keys only with a valid ENCRYPTION_KEY_NEXT, and never fails configuration over it", () => {
+    assert.equal(config().nextEncryptionKey, undefined);
+    assert.equal(config({ ENCRYPTION_KEY_NEXT: "short" }).nextEncryptionKey, undefined);
+    const next = randomBytes(32);
+    assert.deepEqual(
+      config({
+        ENCRYPTION_KEY_NEXT: ` ${next.toString("base64")}
+`,
+      }).nextEncryptionKey,
+      next,
+    );
+  });
+
   it("has no install gate: removed launch flags are ignored", () => {
     const loaded = config({ PUBLIC_INSTALL_ENABLED: "false", REACTPING_INSTALLS_ENABLED: "false" });
     assert.deepEqual(Object.keys(loaded).sort(), [
@@ -38,6 +52,7 @@ describe("server configuration", () => {
       "databaseCa",
       "databaseUrl",
       "encryptionKey",
+      "nextEncryptionKey",
       "selfReactionTeams",
       "siteUrl",
       "slackClientId",

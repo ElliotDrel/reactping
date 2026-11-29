@@ -9,6 +9,8 @@ import { log } from "./log.ts";
 import { createSlackApi } from "./slack.ts";
 
 let handler: Handler | undefined;
+/** Started on the first request after a deploy with ENCRYPTION_KEY_NEXT set; one pass per instance is enough. */
+let rotation: (() => Promise<void>) | undefined;
 
 /** Builds the shared handler once per function instance from environment variables. */
 function getHandler(): Handler {
@@ -26,9 +28,21 @@ function getHandler(): Handler {
   const pool = createPool(config.databaseUrl, config.databaseCa);
   // Lets Fluid compute release idle clients before an instance suspends.
   attachDatabasePool(pool);
+  const tokenKey = (key: Buffer) => deriveKey(key, "installation-tokens");
+  const next = config.nextEncryptionKey;
+  const store = next
+    ? new Store(pool, tokenKey(next), Date.now, tokenKey(config.encryptionKey))
+    : new Store(pool, tokenKey(config.encryptionKey));
+  if (next) {
+    rotation = () =>
+      store.rotateTokens().then(
+        (totals) => log("info", "key_rotation", totals),
+        (error: unknown) => log("error", "key_rotation_failed", { error: (error as Error)?.name }),
+      );
+  }
   return (handler = createHandler({
     config,
-    store: new Store(pool, deriveKey(config.encryptionKey, "installation-tokens")),
+    store,
     slack: createSlackApi({ clientId: config.slackClientId, clientSecret: config.slackClientSecret }),
     background: (task) => waitUntil(task()),
     alert: config.alertWebhookUrl ? (text) => postAlert(config.alertWebhookUrl!, text) : undefined,
@@ -39,5 +53,10 @@ function getHandler(): Handler {
 
 /** Entry for src/app/api/[...path]/route.ts: the shared handler checks method and path. */
 export function handle(request: Request): Promise<Response> {
-  return getHandler()(request);
+  const run = getHandler();
+  if (rotation) {
+    waitUntil(rotation());
+    rotation = undefined;
+  }
+  return run(request);
 }
