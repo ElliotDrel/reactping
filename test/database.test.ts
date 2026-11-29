@@ -102,6 +102,8 @@ describe("installations table", { skip: dbSkip }, () => {
       { rotated: 0, current: 3, changed: 0, failed: 1 },
       "an unknown key is counted",
     );
+    const kept = await db.pool().query("select 1 from reactping_slack.installations where team_id = 'T3'");
+    assert.equal(kept.rowCount, 1, "and never deleted");
   });
 
   it("reports a row reinstalled with the old key during rotation as changed, and rotates it on the next pass", async () => {

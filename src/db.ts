@@ -85,20 +85,24 @@ export class Store {
         totals.current++;
         continue;
       }
+      let bot: string, user: string;
       try {
-        const [bot, user] = fields.map(([payload, aad]) =>
-          encrypt(this.tokenKey, this.decryptToken(payload, aad), aad),
-        );
-        const result = await this.pool.query(
-          `update ${TABLE} set bot_token = $3, user_token = $4
-           where team_id = $1 and user_id = $2 and bot_token = $5 and user_token = $6`,
-          [teamId, userId, bot, user, row.bot_token, row.user_token],
-        );
-        if (result.rowCount === 1) totals.rotated++;
-        else totals.changed++;
+        [bot, user] = fields.map(([payload, aad]) => encrypt(this.tokenKey, this.decryptToken(payload, aad), aad)) as [
+          string,
+          string,
+        ];
       } catch {
+        // Readable with neither key: counted, never deleted. Database errors below reject the pass, so it retries.
         totals.failed++;
+        continue;
       }
+      const result = await this.pool.query(
+        `update ${TABLE} set bot_token = $3, user_token = $4
+         where team_id = $1 and user_id = $2 and bot_token = $5 and user_token = $6`,
+        [teamId, userId, bot, user, row.bot_token, row.user_token],
+      );
+      if (result.rowCount === 1) totals.rotated++;
+      else totals.changed++;
     }
     return totals;
   }
