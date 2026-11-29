@@ -93,3 +93,26 @@ After both fixes:
 **November 13, 2026: Slack-only version deployed.** Hosted checks without Slack calls passed: pages and security headers, 404s for removed routes, install redirect with a Secure HttpOnly cookie, callback without a cookie 400, unsigned or badly signed Slack requests 401. The previous account-backed backend (Supabase Auth, delivery cron, Vault secrets, unused Vercel variables) was then removed.
 
 Earlier builds (an October SQLite service and a November account-backed version) are in git history.
+
+## Workspace invitations ? November 29, 2026
+
+Verified in a separate Slack verification app, against the production Next.js build of the feature branch, a disposable local PostgreSQL database, and a temporary HTTPS callback tunnel. The production Slack app and production data were not modified. The account owner authorized testing with their own account and documenting remaining multi-user checks.
+
+| Check                                                                            | Result                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Slack verifies the signed event callback URL                                     | Verified                                               |
+| OAuth grants the roster scope and connects the account                           | Verified                                               |
+| Workspace owner receives admin welcome controls                                  | Verified                                               |
+| Manage invites and invite confirmation buttons deliver live callbacks            | Verified                                               |
+| Invitation DM includes Connect and Don't remind me                               | Verified                                               |
+| Weekly reminder arrives after eligibility                                        | Verified with the disposable timestamp aged eight days |
+| Opt-out persists and suppresses an overdue reminder                              | Verified, including an authenticated cron run          |
+| Opted-out recipient remains in the admin's unconnected list                      | Verified                                               |
+| Weekly and new-member settings persist                                           | Verified                                               |
+| Connected recipient leaves the unconnected list and receives no overdue reminder | Verified                                               |
+| Disconnect deletes the connection and stops invitation reminders                 | Verified                                               |
+| Independent non-admin session is denied admin controls                           | Automated coverage only; live check pending            |
+| A genuine new-member join triggers the welcome invitation                        | Live check pending                                     |
+| Separate recipient completes OAuth from an invitation                            | Live check pending                                     |
+
+The workspace had one active human member. To exercise an unconnected recipient, a temporary token-holder installation retained the verification bot token while the owner's connection was removed in the disposable database. All invitation delivery, button callbacks, OAuth, opt-out and disconnect interactions used real Slack APIs and the normal HTTP handler. The fixture does not establish coverage for a never-connected second member or an actual join event. Reminder timing was tested by aging disposable timestamps, without waiting a calendar week.
