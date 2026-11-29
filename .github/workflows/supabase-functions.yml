@@ -25,7 +25,13 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        # Always the latest main, not the run's own commit, so re-running an old run can't roll the function back.
+        with:
+          ref: main
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        # Pinned: CLI 3.4.0 began requiring --yes in CI, so a new release can't change the deploy unnoticed.
+        with:
+          version: 3.4.0
       - name: Deploy reactping-daily
         # The token is scoped to this step, not the whole job, so the other actions never see it.
         env:
@@ -46,4 +52,4 @@ jobs:
             echo "::error::SUPABASE_ACCESS_TOKEN is not a Supabase access token: prefix ${prefix}, ${#token} characters, ${#rest} after the prefix, ${#other} not lowercase hex. Expected sbp_, sbp_v0_ or sbp_oauth_ then 40 lowercase hex characters."
             exit 1
           fi
-          SUPABASE_ACCESS_TOKEN="$token" supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
+          SUPABASE_ACCESS_TOKEN="$token" supabase functions deploy reactping-daily --remote="$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api --yes
