@@ -31,5 +31,9 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-        # It checks its own bearer secret (from Vault), so Supabase's JWT check stays off.
-        run: supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
+        # The function checks its own bearer secret (from Vault), so Supabase's JWT check stays off. Whitespace is
+        # stripped from the token first: a secret stored from Windows can end in a carriage return, which the CLI
+        # rejects as an invalid token format (November 29, 2026).
+        run: |
+          SUPABASE_ACCESS_TOKEN="$(printf %s "$SUPABASE_ACCESS_TOKEN" | tr -d '[:space:]')" \
+            supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
