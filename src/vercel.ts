@@ -34,11 +34,15 @@ function getHandler(): Handler {
     ? new Store(pool, tokenKey(next), Date.now, tokenKey(config.encryptionKey))
     : new Store(pool, tokenKey(config.encryptionKey));
   if (next) {
-    rotation = () =>
+    const pass = (): Promise<void> =>
       store.rotateTokens().then(
         (totals) => log("info", "key_rotation", totals),
-        (error: unknown) => log("error", "key_rotation_failed", { error: (error as Error)?.name }),
+        (error: unknown) => {
+          log("error", "key_rotation_failed", { error: (error as Error)?.name });
+          rotation = pass; // A transient failure retries on this instance's next request.
+        },
       );
+    rotation = pass;
   }
   return (handler = createHandler({
     config,

@@ -35,6 +35,12 @@ describe("server configuration", () => {
     assert.equal(config().nextEncryptionKey, undefined);
     assert.equal(config({ ENCRYPTION_KEY_NEXT: "short" }).nextEncryptionKey, undefined);
     const next = randomBytes(32);
+    const typo = `${next.toString("base64").slice(0, 20)}!${next.toString("base64").slice(20)}`;
+    assert.equal(
+      config({ ENCRYPTION_KEY_NEXT: typo }).nextEncryptionKey,
+      undefined,
+      "decodes to 32 bytes, still a typo",
+    );
     assert.deepEqual(
       config({
         ENCRYPTION_KEY_NEXT: ` ${next.toString("base64")}
