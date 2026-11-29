@@ -31,11 +31,12 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-        # The function checks its own bearer secret (from Vault), so Supabase's JWT check stays off. Whitespace is
-        # stripped from the token first, and a token the CLI would reject is described by its shape (never its value),
+        # The function checks its own bearer secret (from Vault), so Supabase's JWT check stays off. Whitespace and
+        # byte-order marks are stripped from the token first, and a token the CLI would reject is described by its shape (never its value),
         # so a bad secret says what is wrong instead of only "Invalid access token format" (November 29, 2026).
         run: |
-          token="$(printf %s "$SUPABASE_ACCESS_TOKEN" | tr -d '[:space:]')"
+          # Windows PowerShell prepends a UTF-8 byte-order mark when piping into `gh secret set`, so drop any BOM too.
+          token="$(printf %s "$SUPABASE_ACCESS_TOKEN" | sed 's/\xEF\xBB\xBF//g' | tr -d '[:space:]')"
           if ! [[ "$token" =~ ^sbp_(oauth_|v0_)?[a-f0-9]{40}$ ]]; then
             # Only the known prefix is named, never the token's own characters, and every count is in characters.
             case "$token" in
