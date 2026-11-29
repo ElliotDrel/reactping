@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 export interface Config {
   /** Canonical public origin (no trailing slash). The OAuth redirect and Slack request URLs live under it. */
   siteUrl: string;

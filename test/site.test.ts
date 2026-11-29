@@ -54,7 +54,7 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /create table reactping_slack\.installations/,
     /primary key \(team_id, user_id\)/,
   ],
-  "src/db.ts#L143-L144": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
+  "src/db.ts#L144-L145": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
   "vercel.json#L9-L10": [/Content-Security-Policy/, /default-src 'none'/],
 };
 
