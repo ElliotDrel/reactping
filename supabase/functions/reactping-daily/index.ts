@@ -3,7 +3,7 @@
  * pg_cron calls it once a day (supabase/ops/daily-cron.sql) with the bearer secret it keeps in Vault.
  *
  * Secrets: ENCRYPTION_KEY (the same key Vercel uses); SUPABASE_DB_URL is provided by Supabase.
- * Deploy: supabase functions deploy reactping-daily --no-verify-jwt (it checks its own secret).
+ * Deployed by .github/workflows/supabase-functions.yml on every merge that changes it or src/.
  */
 import { Buffer } from "node:buffer";
 import { deriveKey } from "../../../src/crypto.ts";

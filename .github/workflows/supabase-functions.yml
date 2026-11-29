@@ -1,0 +1,32 @@
+name: Deploy Supabase function
+
+# The daily job (src/daily.ts) runs as the reactping-daily Supabase Edge Function, so every merge that changes it, or
+# the src/ modules it imports, redeploys it here, with no agent involved. Supabase bundles the relative imports.
+# Secrets: SUPABASE_ACCESS_TOKEN (a personal access token scoped to the ReactPing project, Edge Functions read-write)
+# and SUPABASE_PROJECT_ID. Re-run by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/**", "supabase/functions/**", ".github/workflows/supabase-functions.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - name: Deploy reactping-daily
+        # It checks its own bearer secret (from Vault), so Supabase's JWT check stays off.
+        run: supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
