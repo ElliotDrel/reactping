@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { daily } from "../src/daily.ts";
 import { BOT_SCOPES } from "../src/slack.ts";
 import { dbSkip, seed, SITE, startApp, useDatabase, type TestApp } from "./helpers.ts";
 
@@ -10,14 +11,16 @@ describe("reconnect reminders (daily cron)", { skip: dbSkip }, () => {
   const db = useDatabase();
   let app: TestApp;
   beforeEach(async () => {
-    app = startApp(db.pool(), { cronSecret: SECRET });
+    app = startApp(db.pool());
     await seed(app, "T1", "UAUTHOR");
     await seed(app, "T1", "UOTHER");
   });
 
-  const run = async (auth = `Bearer ${SECRET}`) => {
-    const res = await app.handler(
-      new Request(`${SITE}/api/cron/daily`, { headers: auth ? { authorization: auth } : {} }),
+  const deps = (secret: string | undefined = SECRET) => ({ store: app.store, slack: app.slack, siteUrl: SITE, secret });
+  const run = async (auth = `Bearer ${SECRET}`, secret: string | undefined = SECRET) => {
+    const res = await daily(
+      new Request("https://functions.example.test/reactping-daily", { headers: auth ? { authorization: auth } : {} }),
+      deps(secret),
     );
     return { status: res.status, body: res.status === 200 ? (await res.json()).reconnect : null };
   };
@@ -32,8 +35,7 @@ describe("reconnect reminders (daily cron)", { skip: dbSkip }, () => {
   it("refuses requests without the cron secret, and stays off when none is configured", async () => {
     assert.equal((await run("")).status, 401);
     assert.equal((await run("Bearer wrong")).status, 401);
-    app = startApp(db.pool());
-    assert.equal((await run()).status, 401);
+    assert.equal((await run(`Bearer ${SECRET}`, "")).status, 401, "no secret configured");
     assert.equal(app.slack.calls.length, 0);
   });
 

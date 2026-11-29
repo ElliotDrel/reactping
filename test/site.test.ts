@@ -47,7 +47,7 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /BOT_SCOPES = \["chat:write", "app_mentions:read", "commands"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L465-L499": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/handler.ts#L448-L482": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
   "src/engagement.ts#L82-L228": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
   "src/slack.ts#L143-L238": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
@@ -55,7 +55,7 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /primary key \(team_id, user_id\)/,
   ],
   "src/db.ts#L143-L144": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
-  "vercel.json#L10-L11": [/Content-Security-Policy/, /default-src 'none'/],
+  "vercel.json#L9-L10": [/Content-Security-Policy/, /default-src 'none'/],
 };
 
 describe("website", () => {
