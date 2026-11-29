@@ -6,7 +6,7 @@ Slack lists reactions in its Activity tab, but its notification settings cover D
 
 - Free forever: no paid plan or ads. MIT licensed.
 - Four permissions: user `reactions:read` and bot `chat:write`, `app_mentions:read`, and `commands`.
-- Never stores message text or tracks your Slack activity. The website uses PostHog for visits, referrals, install events, errors, and page speed.
+- Never stores message text or tracks your Slack activity. The website uses PostHog for visits, referral sources, install starts and completed installs tied to website visits, feedback submission starts, errors, and page speed.
 - Each person adds it for themselves. Your own reactions don't notify you.
 - Disconnect from ReactPing's Home tab in Slack.
 

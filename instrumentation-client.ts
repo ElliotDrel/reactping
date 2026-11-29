@@ -9,6 +9,7 @@ if (token && host) {
     api_host: host,
     defaults: "2026-08-30",
     capture_exceptions: true,
+    capture_performance: { web_vitals: true },
     // Keep analytics to visits, referrals, explicit install/feedback events, errors, and page speed.
     autocapture: false,
     capture_dead_clicks: false,

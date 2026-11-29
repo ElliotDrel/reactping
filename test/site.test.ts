@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import pg from "pg";
+import { WEBSITE_ANALYTICS_PURPOSES } from "../src/website-analytics.ts";
 import { homeView } from "../src/messages.ts";
 import { CONNECT_PATH, resultPage, type Outcome } from "../src/pages.ts";
 import { Browser, startApp } from "./helpers.ts";
@@ -143,7 +144,22 @@ describe("website", () => {
     }
     assert.match(html["privacy.html"]!, /PostHog/);
     assert.match(html["privacy.html"]!, /errors, and page speed/);
-    assert.match(read("public/llms.txt"), /website uses PostHog/);
+    const llms = read("public/llms.txt");
+    assert.match(llms, /website uses PostHog/);
+    assert.match(llms, /Never stores message text or tracks your Slack activity/);
+    assert.doesNotMatch(llms, /no tracking(?! of your Slack activity)/i);
+    assert.ok(
+      llms.includes(WEBSITE_ANALYTICS_PURPOSES),
+      "AI documentation must disclose every website analytics purpose",
+    );
+    for (const file of ["privacy.html", "security.html"]) {
+      assert.ok(
+        html[file]!.includes(WEBSITE_ANALYTICS_PURPOSES),
+        file + " must disclose every website analytics purpose",
+      );
+    }
+    const providerSection = /<h2>Service providers<\/h2>([\s\S]*?)<h2>/.exec(html["privacy.html"]!)![1]!;
+    assert.ok(providerSection.includes(WEBSITE_ANALYTICS_PURPOSES), "provider summary must match the full disclosure");
   });
 
   it("loads only Next's own script files, and lets the CSP reach only this site and PostHog", () => {

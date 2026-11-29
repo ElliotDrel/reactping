@@ -34,7 +34,7 @@ Requires Node 24+ and Docker for the database tests.
 npm ci
 npm run db:test:start                 # disposable Postgres on 127.0.0.1:54329
 export TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres
-npm run check                         # format:check, typecheck, lint, two fixture builds, test
+npm run check                         # format:check, icons:check, typecheck, lint, unavailable + fixture builds, full test suite
 npm run db:test:stop
 ```
 

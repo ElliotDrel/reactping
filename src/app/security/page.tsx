@@ -1,3 +1,4 @@
+import { WEBSITE_ANALYTICS_PURPOSES } from "../../website-analytics.ts";
 import { Footer, Header, pageMetadata } from "../site.tsx";
 
 export const metadata = pageMetadata({
@@ -76,9 +77,9 @@ export default function Security() {
 
         <h2>No tracking of your Slack activity</h2>
         <p>
-          ReactPing never tracks what you do in Slack. The website measures visits, referral sources, installs that
-          start from them, errors, and page speed, with PostHog, which sets its own cookie and never receives Slack
-          messages or tokens. The site's security policy allows scripts only from this site and PostHog.
+          ReactPing never tracks what you do in Slack. The website measures {WEBSITE_ANALYTICS_PURPOSES} with PostHog,
+          which sets its own cookie and never receives Slack messages or tokens. The site's security policy allows
+          scripts only from this site and PostHog.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href={`${CODE}vercel.json#L9-L10`}>
