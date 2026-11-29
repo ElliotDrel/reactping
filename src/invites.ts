@@ -24,7 +24,7 @@ const counts = () => ({ sent: 0, failed: 0, skipped: 0 });
 
 export function createInvites(
   store: Store,
-  slack: Pick<SlackApi, "postMessage" | "workspaceMembers" | "workspaceMember">,
+  slack: Pick<SlackApi, "postMessage" | "workspaceMembers" | "workspaceMember" | "respond">,
   site: string,
   now: () => number = Date.now,
 ) {
@@ -158,11 +158,6 @@ export function createInvites(
     };
   }
 
-  async function controls(team: string, user: string, token: string, notice?: string) {
-    const card = await controlCard(team, notice);
-    await slack.postMessage(token, user, card.text, { blocks: card.blocks });
-  }
-
   return {
     async welcome(team: string, user: string, token: string) {
       try {
@@ -172,14 +167,17 @@ export function createInvites(
       }
     },
 
-    async action(team: string, user: string, action: string, value?: unknown) {
+    async action(team: string, user: string, action: string, value?: unknown, response?: string) {
+      const token = await store.workspaceBot(team);
+      const reply = async (card: SlackMessage) => {
+        if (response) return slack.respond(response, card, { visibility: "in_channel", replaceOriginal: true });
+        if (token) return slack.postMessage(token, user, card.text, { blocks: card.blocks });
+      };
       if (action === "rp_invite_stop") {
         await store.stopInvites(team, user);
-        const token = await store.workspaceBot(team);
-        if (token) await slack.postMessage(token, user, "Invite reminders stopped for you in this workspace.");
+        await reply({ text: "Invite reminders stopped for you in this workspace." });
         return;
       }
-      const token = await store.workspaceBot(team);
       if (!token) return;
       let authorized: boolean;
       try {
@@ -189,42 +187,39 @@ export function createInvites(
           const card = message("Reconnect ReactPing to enable workspace invite controls.", [
             button("Reconnect", "rp_connect", installLink(site, team)),
           ]);
-          await slack.postMessage(token, user, card.text, { blocks: card.blocks });
+          await reply(card);
           return;
         }
         throw error;
       }
-      if (!authorized) return slack.postMessage(token, user, "Only workspace admins can manage invitations.");
+      if (!authorized) return reply({ text: "Only workspace admins can manage invitations." });
 
-      if (action === "rp_invite_manage") return controls(team, user, token);
+      if (action === "rp_invite_manage") return reply(await controlCard(team));
       if (action === "rp_invite_all") {
         const card = message(
           "Invite workspace members who haven't connected? Each invitation includes a connection link and a way to stop reminders.",
-          [button("Send invitations", "rp_invite_confirm"), button("Cancel", "rp_invite_manage")],
+          [button("Send invitations", "rp_invite_confirm"), button("Back to settings", "rp_invite_manage")],
         );
-        return slack.postMessage(token, user, card.text, { blocks: card.blocks });
+        return reply(card);
       }
       if (action === "rp_invite_confirm") {
         await store.startInviteScan(team);
         const roster = await scan(team, token);
         await drain(team, token, roster);
-        const card = message(
-          "Invitations queued. Large batches continue in the daily run or when you select Send invitations again. Send weekly reminders until members connect? Members can stop reminders at any time.",
-          [button("Yes, weekly", "rp_invite_weekly_on"), button("No reminders", "rp_invite_weekly_off")],
+        return reply(
+          await controlCard(
+            team,
+            ":white_check_mark: *Invitations queued.* Delivery continues in bounded batches. You can manage reminders and new-member invitations below.",
+          ),
         );
-        return slack.postMessage(token, user, card.text, { blocks: card.blocks });
       }
       if (action === "rp_invite_weekly_on" || action === "rp_invite_weekly_off") {
         await store.setInvites(team, "weekly", action.endsWith("_on"));
-        const card = message("Automatically invite new workspace members?", [
-          button("Yes", "rp_invite_new_on"),
-          button("No", "rp_invite_new_off"),
-        ]);
-        return slack.postMessage(token, user, card.text, { blocks: card.blocks });
+        return reply(await controlCard(team, ":white_check_mark: *Weekly reminder setting saved.*"));
       }
       if (action === "rp_invite_new_on" || action === "rp_invite_new_off") {
         await store.setInvites(team, "new_members", action.endsWith("_on"));
-        return controls(team, user, token, "Workspace invite settings saved.");
+        return reply(await controlCard(team, ":white_check_mark: *New-member invitation setting saved.*"));
       }
       if (action === "rp_invite_list") {
         if (value !== undefined && (typeof value !== "string" || value.length > 2000)) return;
@@ -236,7 +231,7 @@ export function createInvites(
             const card = message("This member page expired. Open the list again.", [
               button("Open member list", "rp_invite_list"),
             ]);
-            return slack.postMessage(token, user, card.text, { blocks: card.blocks });
+            return reply(card);
           }
           throw error;
         }
@@ -268,7 +263,8 @@ export function createInvites(
             type: "actions",
             elements: [button("Next members", "rp_invite_list", undefined, page.nextCursor)],
           });
-        await slack.postMessage(token, user, text, { blocks });
+        blocks.push({ type: "actions", elements: [button("Back to settings", "rp_invite_manage")] });
+        await reply({ text, blocks });
       }
     },
 

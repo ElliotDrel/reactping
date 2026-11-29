@@ -44,12 +44,15 @@ export default function Security() {
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L457-L491`}>
-            See the event handling
+            See reaction handling
+          </a>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L393-L397`}>
+            See new-member invitations
           </a>
           <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L230`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L170-L273`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L277`}>
             See every Slack call it makes
           </a>
         </p>

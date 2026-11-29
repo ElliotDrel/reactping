@@ -86,6 +86,16 @@ describe("Slack client adapter", () => {
     assert.match(requests[0]!.raw, /U1/);
   });
 
+  it("replaces an interactive message only when explicitly requested", async () => {
+    const { slack, requests } = api(() => new Response("ok"));
+    await slack.respond(
+      "https://hooks.slack.com/actions/T1/1/a",
+      { text: "updated", blocks: [] },
+      { visibility: "in_channel", replaceOriginal: true },
+    );
+    assert.equal(JSON.parse(requests[0]!.raw).replace_original, true);
+  });
+
   it("reads the reacted-to message's text and emoji totals with the user token via reactions.get", async () => {
     const message = { text: "hello", reactions: [{ name: "tada", count: 3, users: ["U1", "U2", "U3"] }] };
     const { slack, requests } = api(() => json({ ok: true, type: "message", message }));

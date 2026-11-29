@@ -136,3 +136,9 @@ After merging the current main branch, `npm run check` passed both site builds a
 ### Admin welcome clarity - November 29, 2026
 
 The verification app delivered the updated welcome through the real Slack API using the current welcome and invitation builders: one DM includes the admin configuration, four explained actions, current settings, a bold privacy/disconnect note, and privacy-policy/GitHub links. The best-effort sentence is removed from the welcome. The live panel was inspected in Chrome at 1920 x 911; review evidence is cropped to the admin panel to exclude account details. Both site builds and all 181 tests pass, including single-message admin onboarding, ordinary onboarding when admin lookup fails, and toggle-state explanations. Deno typechecking passes.
+
+### In-place admin navigation - November 29, 2026
+
+Live button callbacks in the verification app updated the same 6:26 PM message: weekly reminders changed off and back on, the member list replaced the panel, and Back to settings restored its controls. No new DM was added for those actions. The existing test conversation history was preserved. Both site builds and all 184 tests pass, including signed multi-page interactions producing zero new postMessage calls, opt-out handling and rejection of untrusted response URLs. Deno typechecking passes. The cropped screenshot shows the saved setting and current controls on the existing message.
+
+Design references: [Slack message replacement](https://docs.slack.dev/interactivity/handling-user-interaction/), [Slack App Home settings guidance](https://docs.slack.dev/surfaces/app-home/), [Simple Poll Home/form flow](https://simplepoll.rocks/guides/how-to-create-a-poll-in-slack/) and [Polly settings flow](https://www.polly.ai/help/slack/advanced-options). This change uses a paged interactive message; it does not move settings into App Home.

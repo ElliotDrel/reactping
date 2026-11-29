@@ -77,7 +77,11 @@ export interface SlackApi {
   ): Promise<void>;
   openView(botToken: string, triggerId: string, view: View): Promise<void>;
   /** Answers through a Slack response URL from a command, button, or modal. */
-  respond(url: string, message: SlackMessage, options: { visibility: "ephemeral" | "in_channel" }): Promise<void>;
+  respond(
+    url: string,
+    message: SlackMessage,
+    options: { visibility: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
+  ): Promise<void>;
   publishHome(botToken: string, userId: string, view: View): Promise<void>;
   revoke(token: string): Promise<void>;
   /** The reacted-to message (reactions.get with the author's user token), for the DM preview and emoji totals. */
@@ -223,14 +227,14 @@ export function createSlackApi(options: {
     async openView(botToken, triggerId, view) {
       await call(() => client.views.open({ token: botToken, trigger_id: triggerId, view }));
     },
-    async respond(url, message, { visibility }) {
+    async respond(url, message, { visibility, replaceOriginal = false }) {
       const res = await (options.fetch ?? fetch)(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...message,
           response_type: visibility,
-          replace_original: false,
+          replace_original: replaceOriginal,
           unfurl_links: false,
           unfurl_media: false,
         }),
