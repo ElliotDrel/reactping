@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Welcome message.** Admin invitation controls appear in the welcome DM, with explanations of workspace-wide settings and reminder behavior, clearer privacy information and links to the privacy policy and source code.
 - **Workspace invitations.** Workspace admins can invite members, enable weekly connection reminders with member opt-out, invite new members automatically, and view members who have not connected. Existing workspaces reconnect to approve the `users:read` permission.
 
 ## [1.9.0] - 2026-11-29

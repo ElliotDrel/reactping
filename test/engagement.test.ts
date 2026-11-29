@@ -75,16 +75,16 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     await signedEvent(app, mention("UOTHER", "<@U0BOT> invites"));
     await app.settle();
     const texts = app.slack.callsTo("postMessage").map((c) => String(c.args[2]));
-    assert.equal(texts.filter((text) => text === "Manage workspace invites").length, 2);
+    assert.equal(texts.filter((text) => text.includes("Workspace admin configuration")).length, 2);
     assert.equal(texts.filter((text) => text === "Only workspace admins can manage invitations.").length, 2);
     for (const [text, user] of [
-      ["Manage workspace invites", "UAUTHOR"],
+      ["Workspace admin configuration", "UAUTHOR"],
       ["Only workspace admins can manage invitations.", "UOTHER"],
-    ]) {
+    ] as const) {
       assert.deepEqual(
         app.slack
           .callsTo("postMessage")
-          .filter((call) => call.args[2] === text)
+          .filter((call) => String(call.args[2]).includes(text))
           .map((call) => call.args[1]),
         [user, user],
       );

@@ -46,6 +46,26 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     await invites.action("T1", "UNEW", "rp_invite_stop");
     assert.equal(await app.store.claimInvite("T1", "UNEW", true), undefined);
   });
+  it("explains workspace-wide admin authority and each invitation control with current settings", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    const invites = createInvites(app.store, app.slack, SITE);
+    await invites.action("T1", "UADMIN", "rp_invite_manage");
+    const off = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args);
+    assert.match(off, /Any workspace admin or owner can edit/);
+    assert.match(off, /once a week until they connect or choose Don't remind me/);
+    assert.match(off, /does not send a first invitation to everyone/);
+    assert.match(off, /Weekly invitation reminders: Off/);
+    assert.match(off, /Turn on weekly reminders/);
+    await app.store.setInvites("T1", "weekly", true);
+    await app.store.setInvites("T1", "new_members", true);
+    await invites.action("T1", "UADMIN", "rp_invite_manage");
+    const on = JSON.stringify(app.slack.callsTo("postMessage")[1]!.args);
+    assert.match(on, /Weekly invitation reminders: On/);
+    assert.match(on, /Turn off weekly reminders/);
+    assert.match(on, /Invite new members automatically: On/);
+    assert.match(on, /Turn off new-member invites/);
+  });
+
   it("removes workspace settings and recipient records on uninstall", async () => {
     await app.store.setInvites("T1", "weekly", true);
     await app.store.stopInvites("T1", "UNEW");

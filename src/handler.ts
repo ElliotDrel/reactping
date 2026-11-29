@@ -332,10 +332,11 @@ export function createHandler(deps: Deps | null): Handler {
     if (deps!.analytics) background("analytics", () => deps!.analytics!(request.headers.get("cookie")));
     background("activity", () => store.recordActivity(teamId, "connected"));
     background("welcome", async () => {
-      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl));
+      const adminWelcome = await invites.welcome(installation.teamId, installation.userId, installation.botToken);
+      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), adminWelcome?.blocks);
+      if (adminWelcome) welcome.text += "\n\n" + adminWelcome.text;
       await slack.postMessage(installation.botToken, installation.userId, welcome.text, { blocks: welcome.blocks });
       await home(installation, true);
-      await invites.welcome(installation.teamId, installation.userId, installation.botToken);
     });
     return page(200, "connected", destination);
   }

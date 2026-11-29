@@ -111,35 +111,65 @@ export function createInvites(
     return totals;
   }
 
-  async function controls(team: string, user: string, token: string, text = "Manage workspace invites") {
+  async function controlCard(team: string, notice?: string): Promise<SlackMessage> {
     const settings = await store.inviteSettings(team);
-    const card = message(text, [
-      button("Invite members now", "rp_invite_all"),
-      button(
-        settings.weekly ? "Stop weekly reminders" : "Enable weekly reminders",
-        settings.weekly ? "rp_invite_weekly_off" : "rp_invite_weekly_on",
-      ),
-      button(
-        settings.new_members ? "Stop new member invites" : "Invite new members",
-        settings.new_members ? "rp_invite_new_off" : "rp_invite_new_on",
-      ),
-      button("Who hasn't connected?", "rp_invite_list"),
-    ]);
+    const sections = [
+      {
+        text: ":outbox_tray: *Invite existing members*\nSend a connection link by DM to members who haven't connected. You'll confirm before invitations are sent. Members who stopped reminders are excluded.",
+        action: button("Invite members now", "rp_invite_all"),
+      },
+      {
+        text:
+          ":repeat: *Weekly invitation reminders: " +
+          (settings.weekly ? "On" : "Off") +
+          "*\nRemind previously invited members once a week until they connect or choose Don't remind me. This does not send a first invitation to everyone. Turning this off stops future weekly reminders.",
+        action: button(
+          settings.weekly ? "Turn off weekly reminders" : "Turn on weekly reminders",
+          settings.weekly ? "rp_invite_weekly_off" : "rp_invite_weekly_on",
+        ),
+      },
+      {
+        text:
+          ":wave: *Invite new members automatically: " +
+          (settings.new_members ? "On" : "Off") +
+          "*\nDM a connection link to people when they join this workspace. Existing members aren't invited by this setting. Members can stop reminders at any time.",
+        action: button(
+          settings.new_members ? "Turn off new-member invites" : "Turn on new-member invites",
+          settings.new_members ? "rp_invite_new_off" : "rp_invite_new_on",
+        ),
+      },
+      {
+        text: ":clipboard: *View connection status*\nSee which active members haven't connected, including members who stopped reminders. Their reminder preferences stay private.",
+        action: button("View unconnected members", "rp_invite_list"),
+      },
+    ];
+    const introduction =
+      ":gear: *Workspace admin configuration*\nThese invitation settings apply to your entire Slack workspace. Only Slack workspace admins and owners can change them. *Any workspace admin or owner can edit these settings.* Each member still connects their own account.";
+    return {
+      text: [notice, introduction, ...sections.map((section) => section.text)].filter(Boolean).join("\n\n"),
+      blocks: [
+        ...(notice ? [{ type: "section" as const, text: { type: "mrkdwn" as const, text: notice } }] : []),
+        { type: "section", text: { type: "mrkdwn", text: introduction } },
+        ...sections.flatMap((section) => [
+          { type: "section" as const, text: { type: "mrkdwn" as const, text: section.text } },
+          { type: "actions" as const, elements: [section.action] },
+        ]),
+      ],
+    };
+  }
+
+  async function controls(team: string, user: string, token: string, notice?: string) {
+    const card = await controlCard(team, notice);
     await slack.postMessage(token, user, card.text, { blocks: card.blocks });
   }
 
   return {
     async welcome(team: string, user: string, token: string) {
       try {
-        if (!(await admin(team, user, token))) return;
+        if (await admin(team, user, token)) return await controlCard(team);
       } catch (error) {
-        if (classifySlackError(error).message === "missing_scope") return;
-        throw error;
+        log("warn", "invite_welcome_unavailable", { error: classifySlackError(error).message });
       }
-      const card = message("You're a workspace admin. Want to invite members to connect to ReactPing?", [
-        button("Manage workspace invites", "rp_invite_manage"),
-      ]);
-      await slack.postMessage(token, user, card.text, { blocks: card.blocks });
     },
 
     async action(team: string, user: string, action: string, value?: unknown) {

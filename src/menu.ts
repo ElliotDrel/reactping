@@ -69,7 +69,7 @@ export function menu(site: string, team: string, connected: boolean, help = fals
   return { text, blocks: [section(text), ...connectedActions(site, "slack_menu")] };
 }
 
-export function welcomeMenu(site: string, fallback: string): SlackMessage {
+export function welcomeMenu(site: string, fallback: string, adminBlocks: Block[] = []): SlackMessage {
   return {
     text: fallback,
     blocks: [
@@ -77,12 +77,13 @@ export function welcomeMenu(site: string, fallback: string): SlackMessage {
         "Welcome to ReactPing! 🎉\n\nYou're all set. Whenever someone reacts to your messages, I'll notify you here.",
       ),
       ...connectedActions(site, "welcome_dm"),
+      ...adminBlocks,
       {
         type: "context",
         elements: [
           {
             type: "mrkdwn",
-            text: "Best effort: an occasional notification can be missed and nothing is backfilled. Message text is never stored. Disconnect from the Home tab. Replies to this DM aren't read.",
+            text: `*Message text is never stored. Disconnect from the Home tab. Replies to this DM aren't read.*\n<${site}/privacy|Privacy & data use> | <https://github.com/ElliotDrel/reactping|GitHub>`,
           },
         ],
       },

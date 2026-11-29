@@ -132,3 +132,7 @@ The cursor/identity follow-up migration and `supabase/ops/invite-scans.sql` were
 ### Review follow-up - November 29, 2026
 
 After merging the current main branch, `npm run check` passed both site builds and all 179 tests. Deno typechecking passed for the Edge Function. Added automated checks cover a missing-scope send releasing its claim and stopping after one recipient, permission loss cancelling the short-interval roster scan, signed member-list cursor forwarding, and source-link bounds. No additional live Slack coverage is claimed for these failure paths. After permission loss, an admin reconnects and confirms invitations again to restart discovery; queued recipients are retained.
+
+### Admin welcome clarity - November 29, 2026
+
+The verification app delivered the updated welcome through the real Slack API using the current welcome and invitation builders: one DM includes the admin configuration, four explained actions, current settings, a bold privacy/disconnect note, and privacy-policy/GitHub links. The best-effort sentence is removed from the welcome. The live panel was inspected in Chrome at 1920 x 911; review evidence is cropped to the admin panel to exclude account details. Both site builds and all 181 tests pass, including single-message admin onboarding, ordinary onboarding when admin lookup fails, and toggle-state explanations. Deno typechecking passes.

@@ -109,10 +109,11 @@ export function feedbackLink(siteUrl: string, medium: "welcome_dm" | "home_tab")
 export function welcomeText(siteUrl: string): string {
   return (
     "Welcome to ReactPing. You're connected in this workspace: when someone else reacts to one of your messages, " +
-    "I'll DM you here with the emoji, who reacted, and a link back. Notifications are best effort, so an occasional " +
-    "one can be missed, and nothing is backfilled. Open the ReactPing *Home* tab to disconnect.\n\n" +
+    "I'll DM you here with the emoji, who reacted, and a link back. *Message text is never stored. " +
+    "Open the ReactPing Home tab to disconnect.*\n\n" +
     `*Have feedback or found a bug?* Tell us with this short form: <${escapeMrkdwn(feedbackLink(siteUrl, "welcome_dm"))}|send feedback>. ` +
-    "Replies to this DM aren't read, so please use the form."
+    "*Replies to this DM aren't read, so please use the form.*\n" +
+    `<${escapeMrkdwn(siteUrl)}/privacy|Privacy & data use> | <https://github.com/ElliotDrel/reactping|GitHub>`
   );
 }
 

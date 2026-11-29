@@ -47,7 +47,7 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L456-L490": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/handler.ts#L457-L491": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
   "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
   "src/slack.ts#L170-L273": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
