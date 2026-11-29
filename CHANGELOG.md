@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Connected-user count.** The homepage shows current users counted per workspace, alongside workspaces and delivered reaction DMs, in crawlable HTML refreshed every five minutes.
+
+### Fixed
+
+- **Privacy wording.** Website copy, search descriptions, structured data, and AI documentation distinguish Slack activity privacy from website analytics.
+- **Analytics overhead.** Disabled unused PostHog surveys and automatic interaction, dead-click, and heatmap capture while retaining visit attribution, explicit events, errors, and web vitals.
+
 ## [1.8.0] - 2026-11-27
 
 ### Added

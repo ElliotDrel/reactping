@@ -24,7 +24,7 @@ Ship criteria (all met November 17, 2026): the hosted app works end to end in mo
 
 ## How it's built
 
-TypeScript on Node 24: a Next.js App Router app on Vercel. The pages in `src/app/` are prerendered at build time, and one catch-all API route (`src/app/api/[...path]/route.ts`) passes every request to one handler (`src/handler.ts`), with Supabase Postgres for storage. [Setup](docs/setup.md) covers the architecture, environment, and self-hosting.
+TypeScript on Node 24: a Next.js App Router app on Vercel. The pages in `src/app/` are prerendered at build time (the homepage refreshes its HTML usage totals every five minutes), and one catch-all API route (`src/app/api/[...path]/route.ts`) passes every request to one handler (`src/handler.ts`), with Supabase Postgres for storage. [Setup](docs/setup.md) covers the architecture, environment, and self-hosting.
 
 ## Development
 
@@ -34,11 +34,11 @@ Requires Node 24+ and Docker for the database tests.
 npm ci
 npm run db:test:start                 # disposable Postgres on 127.0.0.1:54329
 export TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres
-npm run check                         # format:check, typecheck, lint, build (next build), test
+npm run check                         # format:check, icons:check, typecheck, lint, unavailable + fixture builds, full test suite
 npm run db:test:stop
 ```
 
-The tests mock Slack, create and drop their own databases, and refuse remote hosts. Without `TEST_DATABASE_URL` the Postgres suites are skipped.
+The tests mock Slack, create and drop their own databases, and refuse remote hosts. `npm run check` requires this local database: it builds and tests the site once with an unavailable database and once with known usage totals, then runs the full suite. Its temporary fixture database is always removed. Run `npm test` after `npm run check` to reuse the healthy fixture build; without `TEST_DATABASE_URL` the other Postgres suites are skipped.
 
 ## Contributing, security, license
 

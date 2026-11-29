@@ -1,7 +1,9 @@
+import { publicStats } from "../public-stats.ts";
+import { UsageStats } from "./usage-stats.tsx";
 import { Footer, Header, pageMetadata, SITE_URL } from "./site.tsx";
 
 const DESCRIPTION =
-  "ReactPing DMs you when someone reacts to your Slack message: who reacted, the emoji, a preview, and a link back. Free forever, no tracking, and it never stores your messages.";
+  "ReactPing DMs you when someone reacts to your Slack message: who reacted, the emoji, a preview, and a link back. Free forever. No tracking of your Slack activity, and no stored messages.";
 
 export const metadata = pageMetadata({
   title: "ReactPing: reaction notifications for Slack",
@@ -55,7 +57,11 @@ const STRUCTURED_DATA = {
   ],
 };
 
-export default function Home() {
+// Keep the homepage crawlable and fast while refreshing its server-rendered usage totals.
+export const revalidate = 300;
+
+export default async function Home() {
+  const stats = await publicStats();
   return (
     <>
       <script
@@ -75,13 +81,7 @@ export default function Home() {
             <a className="btn btn-large" href="/connect">
               Add to Slack
             </a>
-            <img
-              className="stats"
-              src="/api/stats"
-              width="640"
-              height="32"
-              alt="Live count of workspaces using ReactPing and reaction notifications sent"
-            />
+            <UsageStats stats={stats} />
           </div>
 
           <figure className="ping" aria-label="Example: ReactPing DMs you that Sam reacted with a party popper">
@@ -122,7 +122,7 @@ export default function Home() {
 
         <section className="privacy" id="privacy" aria-labelledby="privacy-heading">
           <div className="wrap">
-            <h2 id="privacy-heading">No tracking. Your messages are never stored.</h2>
+            <h2 id="privacy-heading">No tracking of your Slack activity. Your messages are never stored.</h2>
             <p className="privacy-intro">Open source. Check the code.</p>
             <dl className="claims">
               <div>
@@ -138,7 +138,7 @@ export default function Home() {
                 <dd>Slack IDs, workspace URL, encrypted tokens.</dd>
               </div>
               <div>
-                <dt>No tracking</dt>
+                <dt>No Slack activity tracking</dt>
                 <dd>Nothing you do in Slack.</dd>
               </div>
             </dl>

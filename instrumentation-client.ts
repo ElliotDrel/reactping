@@ -9,7 +9,13 @@ if (token && host) {
     api_host: host,
     defaults: "2026-08-30",
     capture_exceptions: true,
-    // The privacy page promises visit counts and referrers, not recordings of what visitors do.
+    capture_performance: { web_vitals: true },
+    // Keep analytics to visits, referrals, explicit install/feedback events, errors, and page speed.
+    autocapture: false,
+    capture_dead_clicks: false,
+    capture_heatmaps: false,
+    disable_surveys: true,
+    // The privacy page promises no recordings of what visitors do.
     disable_session_recording: true,
     // reactping.com/?r=elliot counts like utm_source=elliot, so shared links stay short.
     custom_campaign_params: ["r"],

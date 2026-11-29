@@ -48,6 +48,21 @@ describe("usage counts", { skip: dbSkip }, () => {
     assert.ok(!columns.rows.some((r) => /user/.test(r.column_name)), "no user column");
   });
 
+  it("counts current users per workspace, without inflating reconnects or retaining removed users", async () => {
+    assert.deepEqual(await app.store.stats(), { users: 0, workspaces: 0, notifications: 0 });
+    await seed(app, "T1", "U1");
+    await seed(app, "T1", "U2");
+    await seed(app, "T2", "U1"); // Slack identities are per workspace, not globally deduplicated people.
+    await seed(app, "T1", "U1"); // Reconnect replaces the same connection.
+    assert.deepEqual(await app.store.stats(), { users: 3, workspaces: 2, notifications: 0 });
+    await signedAction(app, disconnectAction("T1", "U1"));
+    assert.deepEqual(await app.store.stats(), { users: 2, workspaces: 2, notifications: 0 });
+    await signedEvent(app, eventEnvelope("T1", { type: "app_uninstalled" }));
+    assert.deepEqual(await app.store.stats(), { users: 1, workspaces: 1, notifications: 0 });
+    await signedEvent(app, eventEnvelope("T2", { type: "tokens_revoked", tokens: { oauth: ["U1"] } }));
+    assert.deepEqual(await app.store.stats(), { users: 0, workspaces: 0, notifications: 0 });
+  });
+
   it("counts delivered notifications only, and reports totals as an SVG image", async () => {
     await seed(app, "T1", "UAUTHOR");
     await seed(app, "T2", "UAUTHOR");
@@ -59,7 +74,7 @@ describe("usage counts", { skip: dbSkip }, () => {
     };
     await signedEvent(app, reactionEvent("T2")); // failed delivery
     await app.settle();
-    assert.deepEqual(await app.store.stats(), { workspaces: 2, notifications: 1 });
+    assert.deepEqual(await app.store.stats(), { users: 2, workspaces: 2, notifications: 1 });
 
     const res = await app.handler(new Request(`${SITE}/api/stats`));
     assert.equal(res.status, 200);

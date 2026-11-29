@@ -114,10 +114,7 @@ export function resultPage(outcome: Outcome, status: number, cookie: string, des
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
-/**
- * The homepage's live counters as an SVG image: with no client code of its own, an <img> is the simplest way to show
- * a number that changes. Contains only two totals; cached at the edge so page views rarely reach the database.
- */
+/** Legacy stats image for existing consumers; the homepage now renders crawlable HTML totals. */
 export function statsImage(stats: { workspaces: number; notifications: number }): Response {
   const workspaces = plural(stats.workspaces, "workspace", "workspaces");
   const sent = plural(stats.notifications, "reaction notification", "reaction notifications");

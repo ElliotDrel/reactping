@@ -4,7 +4,7 @@ ReactPing is a Next.js App Router app on Vercel: prerendered pages plus one API 
 
 ## Architecture
 
-- **Website:** server components in `src/app/` (`/`, `/connect`, `/how-it-works`, `/security`, `/privacy`, `/feedback`, `/changelog`, and `not-found.tsx` for 404s), all prerendered to static HTML by `next build`. Shared header, footer, and head tags are in `src/app/site.tsx`; the hand-written stylesheet and static files (`assets/`, `sitemap.xml`, `robots.txt`, `llms.txt`, the IndexNow key) are served as-is from `public/`. Scripts are Next's own runtime plus PostHog analytics (`instrumentation-client.ts`: page views, referrers, UTM tags, and `?r=` short links), bundled into Next's chunks; the CSP allows this origin and `*.posthog.com`. PostHog is off unless `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` are set. A completed install is sent to PostHog from the server as `slack_installed`, under the visitor's PostHog ID (`src/analytics.ts`), with no Slack IDs, and only when that browser has a PostHog cookie: the event exists to tie installs to the visit and referrer that led there. Install totals come from Supabase (`installations`, `activity`), never PostHog. The pages work without JavaScript. The homepage's JSON-LD is data, generated from the same list as the visible FAQ. `llms.txt` summarizes the site for AI tools. `/changelog` is rendered from `CHANGELOG.md` at build time (`src/app/changelog/page.tsx`). Pages with a canonical URL are indexable and listed in `sitemap.xml`; the rest are `noindex`, and `robots.txt` keeps crawlers out of `/api/`. Every "Add to Slack" link opens `/connect`, which explains workspace choice and admin approval, then continues to `/api/slack/install`. `/security` links its claims to exact source lines; `test/site.test.ts` checks the built pages in `.next/server/app/` and fails if those lines stop matching.
+- **Website:** server components in `src/app/` (`/`, `/connect`, `/how-it-works`, `/security`, `/privacy`, `/feedback`, `/changelog`, and `not-found.tsx` for 404s), prerendered to HTML by `next build`. The homepage revalidates every five minutes to refresh its usage totals; other pages remain static. Shared header, footer, and head tags are in `src/app/site.tsx`; the hand-written stylesheet and static files (`assets/`, `sitemap.xml`, `robots.txt`, `llms.txt`, the IndexNow key) are served as-is from `public/`. Scripts are Next's own runtime plus PostHog analytics (`instrumentation-client.ts`: page views, referrers, UTM tags, `?r=` short links, errors, and web vitals; surveys, interaction autocapture, dead clicks, heatmaps, and session recording are disabled), bundled into Next's chunks; the CSP allows this origin and `*.posthog.com`. The privacy and security pages share the analytics-purpose list in `src/website-analytics.ts`; the site tests require `llms.txt` and the service-provider summary to match it. Web-vitals capture is explicitly enabled in the SDK, independent of project defaults. PostHog is off unless `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` are set. A completed install is sent to PostHog from the server as `slack_installed`, under the visitor's PostHog ID (`src/analytics.ts`), with no Slack IDs, and only when that browser has a PostHog cookie: the event exists to tie installs to the visit and referrer that led there. Install totals come from Supabase (`installations`, `activity`), never PostHog. The pages work without JavaScript. The homepage's JSON-LD is data, generated from the same list as the visible FAQ. `llms.txt` summarizes the site for AI tools. `/changelog` is rendered from `CHANGELOG.md` at build time (`src/app/changelog/page.tsx`). Pages with a canonical URL are indexable and listed in `sitemap.xml`; the rest are `noindex`, and `robots.txt` keeps crawlers out of `/api/`. Every "Add to Slack" link opens `/connect`, which explains workspace choice and admin approval, then continues to `/api/slack/install`. `/security` links its claims to exact source lines; `test/site.test.ts` checks the built pages in `.next/server/app/` and fails if those lines stop matching.
 - **API:** one catch-all route, `src/app/api/[...path]/route.ts`, exports `GET` and `POST` that call the shared handler in `src/handler.ts` through `src/vercel.ts`; it is `force-dynamic` (nothing cached) with a 30-second limit. The handler takes its dependencies as arguments, so tests run it directly with a mocked Slack API. Unknown methods and paths return 404.
 - **OAuth CSRF:** `state` is a random nonce, mirrored in an HttpOnly, Secure, `SameSite=Lax`, `__Host-` cookie with a 10-minute expiry, HMAC-signed with a key derived from `ENCRYPTION_KEY`. Wrong browser, expiry, or tampering fails. Nothing is stored.
 - **Install policy:** Enterprise Grid installs, missing scopes, and unverifiable workspaces are rejected, and the just-issued user grant is revoked unless an existing installation still uses it.
@@ -28,11 +28,11 @@ All tables are in the private `reactping_slack` schema with RLS on, no policies,
 | `announcements`     | Occasional DMs to everyone connected (see Operations): `text` (Slack mrkdwn), `send_after`, `created_at`.                                                                                                                                                                                                                                                         |
 | `feedback`          | Website form entries: message, optional name and email, `source` (`website`, `slack_welcome`, `slack_home`, `slack_menu`), `status`, `note`.                                                                                                                                                                                                                      |
 
-`GET /api/stats` renders the workspace and notification totals as an edge-cached SVG for the homepage. Feedback `source` comes from the UTM tags in the form page's Referer. Edit feedback `status` (`new`, `viewed`, `resolved`, `declined`) and `note` in the Supabase Table Editor; a trigger maintains `status_at`.
+The homepage renders connected-user, workspace, and all-time delivered-reaction-DM totals as HTML from the shared aggregate-only database query. Connected users count active `(team_id, user_id)` records, so one person in two workspaces counts twice; reconnects update the same record and disconnects/uninstalls reduce the current count. Next caches the rendered homepage for five minutes and keeps the last good page during a failed runtime refresh. If the database is absent or unavailable during the initial build, the page shows an unavailable message rather than invented zeros and retries through its five-minute revalidation. `GET /api/stats` remains an edge-cached SVG for existing consumers; crawlers remain blocked from `/api/`. Feedback `source` comes from the UTM tags in the form page's Referer. Edit feedback `status` (`new`, `viewed`, `resolved`, `declined`) and `note` in the Supabase Table Editor; a trigger maintains `status_at`.
 
 ## Run locally
 
-See [Development](../README.md#development). `npm run build` runs `next build`, and the site tests read its output, so build before `npm test` (`npm run check` does). `npm run dev` runs `next dev` and `npm start` serves the build; the API routes need the environment below. Slack requires HTTPS, so live Slack testing uses a deployed site.
+See [Development](../README.md#development). `npm run build` runs the ordinary production build. `npm run check` uses `scripts/check-site.mjs` and a required local `TEST_DATABASE_URL`: it checks a build with an explicitly unavailable database, then builds against a private synthetic fixture (3 workspace/user connections, 2 workspaces, 1,234 delivered DMs) and runs the full suite. The site tests assert the exact rendered values and reject an unexpected unavailable state. The runner drops only its generated fixture database and leaves the healthy HTML build for a later `npm test`. `npm run dev` runs `next dev` and `npm start` serves the build; the API routes need the environment below. Slack requires HTTPS, so live Slack testing uses a deployed site.
 
 ## Environment
 
@@ -57,16 +57,16 @@ If a required variable is missing or invalid, the function logs the variable nam
 
 ## Routes
 
-| Route                           | Used by                                 |
-| ------------------------------- | --------------------------------------- |
-| `GET /api/slack/install`        | `/connect`'s "Continue to Slack"        |
-| `GET /api/slack/oauth/callback` | OAuth & Permissions → Redirect URL      |
-| `POST /api/slack/events`        | Event Subscriptions → Request URL       |
-| `POST /api/slack/commands`      | Slash Commands → `/reactping` URL       |
-| `POST /api/slack/interactions`  | Interactivity & Shortcuts → Request URL |
-| `POST /api/feedback`            | The `/feedback` form                    |
-| `GET /api/stats`                | The homepage stats image                |
-| `GET /api/health`               | Outage summary (runbook)                |
+| Route                           | Used by                                   |
+| ------------------------------- | ----------------------------------------- |
+| `GET /api/slack/install`        | `/connect`'s "Continue to Slack"          |
+| `GET /api/slack/oauth/callback` | OAuth & Permissions → Redirect URL        |
+| `POST /api/slack/events`        | Event Subscriptions → Request URL         |
+| `POST /api/slack/commands`      | Slash Commands → `/reactping` URL         |
+| `POST /api/slack/interactions`  | Interactivity & Shortcuts → Request URL   |
+| `POST /api/feedback`            | The `/feedback` form                      |
+| `GET /api/stats`                | Legacy workspace/notification stats image |
+| `GET /api/health`               | Outage summary (runbook)                  |
 
 ## Self-hosting
 

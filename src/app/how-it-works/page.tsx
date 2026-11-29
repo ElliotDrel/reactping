@@ -64,7 +64,8 @@ export default function HowItWorks() {
 
         <h2>Built to respect your privacy</h2>
         <p>
-          Four permissions, no tracking, and your messages are never stored. Every claim links to the open-source code.
+          Four permissions, no tracking of your Slack activity, and your messages are never stored. Every claim links to
+          the open-source code.
         </p>
         <p className="actions">
           <a className="btn btn-quiet" href="/security">

@@ -290,10 +290,20 @@ a:hover {
 }
 
 .stats {
-  display: block;
-  max-width: 100%;
-  height: auto;
   margin-top: 1.5rem;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+
+.stats p {
+  margin: 0;
+}
+.stats strong {
+  color: var(--ink);
+}
+.stats .stats-note {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
 }
 
 .ping-quote {
