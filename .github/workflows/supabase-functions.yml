@@ -38,7 +38,7 @@ jobs:
           token="$(printf %s "$SUPABASE_ACCESS_TOKEN" | tr -d '[:space:]')"
           if ! [[ "$token" =~ ^sbp_(oauth_|v0_)?[a-f0-9]{40}$ ]]; then
             rest="${token#sbp_}"; rest="${rest#v0_}"; rest="${rest#oauth_}"
-            echo "::error::SUPABASE_ACCESS_TOKEN is not a Supabase access token: starts '${token:0:7}', ${#token} characters, ${#rest} after the prefix, $(printf %s "$rest" | tr -d 'a-f0-9' | wc -c) non-hex. Expected sbp_ or sbp_v0_ then 40 hex characters."
+            echo "::error::SUPABASE_ACCESS_TOKEN is not a Supabase access token: starts '${token:0:7}', ${#token} characters, ${#rest} after the prefix, $(printf %s "$rest" | tr -d 'a-f0-9' | wc -c) non-hex. Expected sbp_, sbp_v0_ or sbp_oauth_ then 40 hex characters."
             exit 1
           fi
           SUPABASE_ACCESS_TOKEN="$token" supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
