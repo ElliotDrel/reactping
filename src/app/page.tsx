@@ -126,7 +126,7 @@ export default function Home() {
             <p className="privacy-intro">Open source. Check the code.</p>
             <dl className="claims">
               <div>
-                <dt>Four permissions</dt>
+                <dt>Five permissions</dt>
                 <dd>Reactions, DMs, @mentions, /reactping.</dd>
               </div>
               <div>

@@ -38,7 +38,13 @@ describe("Slack client adapter", () => {
     const { slack, requests } = api((method, body) => {
       assert.equal(method, "users.list");
       return body.get("cursor") === "next"
-        ? json({ ok: true, members: [{ id: "UBOT", team_id: "T1", is_bot: true }] })
+        ? json({
+            ok: true,
+            members: [
+              { id: "UBOT", team_id: "T1", is_bot: true },
+              { id: "UDELETED", team_id: "T1", deleted: true },
+            ],
+          })
         : json({
             ok: true,
             members: [{ id: "UOWNER", team_id: "T1", is_owner: true }],
@@ -46,10 +52,11 @@ describe("Slack client adapter", () => {
           });
     });
     const members = await slack.workspaceMembers("xoxb-1");
-    assert.deepEqual(members, [
-      { id: "UOWNER", team: "T1", admin: true, active: true },
-      { id: "UBOT", team: "T1", admin: false, active: false },
-    ]);
+    assert.deepEqual(members.members, [{ id: "UOWNER", team: "T1", admin: true, active: true }]);
+    assert.equal(members.nextCursor, "next");
+    const next = await slack.workspaceMembers("xoxb-1", members.nextCursor);
+    assert.equal(next.members[0]!.active, false);
+    assert.equal(next.members[1]!.active, false);
     assert.equal(requests.length, 2);
     assert.equal(requests[1]!.body.get("cursor"), "next");
   });

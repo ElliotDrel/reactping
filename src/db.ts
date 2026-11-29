@@ -215,16 +215,62 @@ export class Store {
   }
 
   /** Claim before sending. Ambiguous network failures consume this week's attempt. */
-  async claimInvite(team: string, user: string, weekly: boolean): Promise<boolean> {
+  async claimInvite(team: string, user: string, weekly: boolean): Promise<Date | undefined> {
+    const claimedAt = new Date(this.now());
     const result = await this.pool.query(
       `insert into reactping_slack.invites (team_id, user_id, sent_at)
       select $1, $2, $3 where not exists (select 1 from ${TABLE} where team_id = $1 and user_id = $2)
       on conflict (team_id, user_id) do update set sent_at = excluded.sent_at
       where not invites.opted_out and (invites.sent_at is null or ($4 and invites.sent_at <= $5))
       returning user_id`,
-      [team, user, new Date(this.now()), weekly, new Date(this.now() - 7 * 86400000)],
+      [team, user, claimedAt, weekly, new Date(this.now() - 7 * 86400000)],
     );
-    return Boolean(result.rowCount);
+    return result.rowCount ? claimedAt : undefined;
+  }
+
+  /** Release only this attempt after Slack explicitly rejected it, preserving newer claims and opt-outs. */
+  async releaseInvite(team: string, user: string, claimedAt: Date): Promise<void> {
+    await this.pool.query(
+      "update reactping_slack.invites set sent_at = null where team_id = $1 and user_id = $2 and sent_at = $3 and not opted_out",
+      [team, user, claimedAt],
+    );
+  }
+
+  async startInviteScan(team: string): Promise<void> {
+    await this.pool.query(
+      `insert into reactping_slack.invite_settings (team_id, scan_pending) values ($1,true)
+      on conflict (team_id) do update set
+      scan_cursor = case when invite_settings.scan_pending then invite_settings.scan_cursor else null end,
+      scan_pending = true`,
+      [team],
+    );
+  }
+
+  async pendingInviteScan(team: string): Promise<{ cursor: string | null } | undefined> {
+    const { rows } = await this.pool.query(
+      "select scan_cursor as cursor from reactping_slack.invite_settings where team_id = $1 and scan_pending",
+      [team],
+    );
+    return rows[0];
+  }
+
+  async resetInviteScan(team: string, cursor: string): Promise<void> {
+    await this.pool.query(
+      "update reactping_slack.invite_settings set scan_cursor = null where team_id = $1 and scan_pending and scan_cursor = $2",
+      [team, cursor],
+    );
+  }
+
+  /** Advance a roster page and queue its members together. Concurrent scans cannot move an advanced cursor back. */
+  async advanceInviteScan(team: string, cursor: string | null, users: string[], nextCursor?: string): Promise<void> {
+    await this.pool.query(
+      `with scan as (
+      update reactping_slack.invite_settings set scan_cursor=$3, scan_pending=$3::text is not null
+      where team_id=$1 and scan_pending and scan_cursor is not distinct from $2::text returning team_id
+    ) insert into reactping_slack.invites (team_id,user_id)
+      select scan.team_id, member from scan cross join unnest($4::text[]) as member on conflict do nothing`,
+      [team, cursor, nextCursor ?? null, users],
+    );
   }
 
   /** Workspaces with at least one connection. */

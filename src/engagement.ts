@@ -41,7 +41,7 @@ export interface Interaction {
   api_app_id?: unknown;
   trigger_id?: unknown;
   response_url?: unknown;
-  actions?: { action_id?: unknown }[];
+  actions?: { action_id?: unknown; value?: unknown }[];
   channel?: { id?: unknown } | null;
   container?: { channel_id?: unknown; thread_ts?: unknown } | null;
   message?: { thread_ts?: unknown } | null;

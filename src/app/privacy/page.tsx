@@ -51,8 +51,9 @@ export default function Privacy() {
         <p>
           Only to deliver reaction notifications, send test notifications you ask for, answer when you @mention
           ReactPing or use /reactping, post its install card where you ask, remind you to reconnect when a new feature
-          needs it, send occasional announcements you can mute, and manage your connection. Reaction notifications stay
-          in the workspace where the reaction happened. No advertising or sale of data.
+          needs it, send occasional announcements you can mute, send admin-requested workspace invitations, weekly
+          connection reminders and new-member invitations, and manage your connection. Reaction notifications stay in
+          the workspace where the reaction happened. No advertising or sale of data.
         </p>
 
         <h2>Security and cookies</h2>
@@ -74,8 +75,9 @@ export default function Privacy() {
         <h2>Disconnect and delete</h2>
         <p>
           Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack. That deletes your connection record and
-          asks Slack to revoke your user token; other people's connections are unaffected. Removing ReactPing from a
-          workspace deletes all of that workspace's records when Slack notifies us.
+          asks Slack to revoke your user token. We retain your invitation opt-out so disconnecting also stops future
+          invitations. Other people's connections are unaffected. Removing ReactPing from a workspace deletes all of
+          that workspace's records when Slack notifies us.
         </p>
         <p>
           To see, export, or delete your data, including feedback, email elliotdrel@gmail.com or use the feedback form

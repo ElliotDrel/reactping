@@ -1,6 +1,6 @@
 # Verification
 
-Automated tests mock Slack. This page records what was observed live on the hosted app at [reactping.com](https://reactping.com). Change a row to Verified only after seeing the behavior yourself, and add a dated log entry.
+Automated tests mock Slack. Each section identifies the environment where behavior was observed. The production coverage below refers to the hosted app at [reactping.com](https://reactping.com). Isolated-fixture results establish coverage only for their named environment. Change a row to Verified only after seeing the behavior yourself, and add a dated log entry.
 
 ## Live coverage
 
@@ -96,29 +96,35 @@ Earlier builds (an October SQLite service and a November account-backed version)
 
 ## Workspace invitations - November 29, 2026
 
-Verified in a separate Slack verification app, against the production Next.js build of the feature branch, a disposable local PostgreSQL database, and a temporary HTTPS callback tunnel. The production Slack app and production data were not modified. The account owner authorized testing with their own account and documenting remaining multi-user checks.
+Verified in a separate Slack verification app, against the production Next.js build of the feature branch, a disposable local PostgreSQL database, and a temporary HTTPS callback tunnel. This test app used a separate database. Later production migration and Slack configuration changes are recorded below. The account owner authorized testing with their own account and documenting remaining multi-user checks.
 
-| Check                                                                            | Result                                                 |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Slack verifies the signed event callback URL                                     | Verified                                               |
-| OAuth grants the roster scope and connects the account                           | Verified                                               |
-| Workspace owner receives admin welcome controls                                  | Verified                                               |
-| Manage invites and invite confirmation buttons deliver live callbacks            | Verified                                               |
-| Invitation DM includes Connect and Don't remind me                               | Verified                                               |
-| Weekly reminder arrives after eligibility                                        | Verified with the disposable timestamp aged eight days |
-| Opt-out persists and suppresses an overdue reminder                              | Verified, including an authenticated cron run          |
-| Opted-out recipient remains in the admin's unconnected list                      | Verified                                               |
-| Weekly and new-member settings persist                                           | Verified                                               |
-| Connected recipient leaves the unconnected list and receives no overdue reminder | Verified                                               |
-| Disconnect deletes the connection and stops invitation reminders                 | Verified                                               |
-| Independent non-admin session is denied admin controls                           | Automated coverage only; live check pending            |
-| A genuine new-member join triggers the welcome invitation                        | Live check pending                                     |
-| Separate recipient completes OAuth from an invitation                            | Live check pending                                     |
+| Check                                                                            | Result                                                                                       |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Slack verifies the signed event callback URL                                     | Verified in isolated fixture                                                                 |
+| OAuth grants the roster scope and connects the account                           | Verified in isolated fixture                                                                 |
+| Workspace owner receives admin welcome controls                                  | Verified in isolated fixture                                                                 |
+| Manage invites and invite confirmation buttons deliver live callbacks            | Verified in isolated fixture                                                                 |
+| Invitation DM includes Connect and Don't remind me                               | Verified in isolated fixture                                                                 |
+| Weekly reminder arrives after eligibility                                        | Verified in isolated fixture through former `GET /api/cron/daily`, timestamp aged eight days |
+| Opt-out persists and suppresses an overdue reminder                              | Verified in isolated fixture through the former `GET /api/cron/daily` route                  |
+| Opted-out recipient remains in the admin's unconnected list                      | Verified in isolated fixture                                                                 |
+| Weekly and new-member settings persist                                           | Verified in isolated fixture                                                                 |
+| Connected recipient leaves the unconnected list and receives no overdue reminder | Verified in isolated fixture                                                                 |
+| Disconnect deletes the connection and stops invitation reminders                 | Verified in isolated fixture                                                                 |
+| Independent non-admin session is denied admin controls                           | Automated coverage only; live check pending                                                  |
+| A genuine new-member join triggers the welcome invitation                        | Live check pending                                                                           |
+| Separate recipient completes OAuth from an invitation                            | Live check pending                                                                           |
 
 The workspace had one active human member. To exercise an unconnected recipient, a temporary token-holder installation retained the verification bot token while the owner's connection was removed in the disposable database. All invitation delivery, button callbacks, OAuth, opt-out and disconnect interactions used real Slack APIs and the normal HTTP handler. The fixture does not establish coverage for a never-connected second member or an actual join event. Reminder timing was tested by aging disposable timestamps, without waiting a calendar week.
 
-The production invitation migration was applied through the authenticated Supabase CLI on November 29, 2026. Release preparation also integrated the worker with the Supabase Edge Function introduced by the current main branch. The former Vercel HTTP cron route is superseded. Multi-user and genuine join checks remain pending as listed above.
+The production invitation migration was applied through the authenticated Supabase CLI on November 29, 2026. Release preparation also integrated the worker with the Supabase Edge Function introduced by the current main branch. The former Vercel HTTP cron route is superseded. The live reminder delivery and suppression runs above used that local HTTP route before the worker moved. The updated shipping entry point was subsequently rechecked against live Slack, as recorded below. Multi-user and genuine join checks remain pending as listed above.
 
 The updated Supabase Edge Function entry point also passed Deno typechecking and a local Deno runtime smoke test against the disposable database: unauthenticated requests returned 401 and authenticated requests returned 200 with reconnect, announcement and invitation results. This smoke test had no connected recipients and does not replace the real Slack delivery checks above.
 
 Production Slack configuration was prepared using the individual permission and event controls: bot `users:read` and bot event `team_join` were added. The existing callback URL remains `https://reactping.com/api/slack/events`. Existing workspaces must reconnect before invitation controls can use the new permission. The feature application code and Edge Function deploy after merge.
+
+### Reviewed worker recheck - November 29, 2026
+
+After the pagination and claim-recovery review fixes, the actual `supabase/functions/reactping-daily/index.ts` entry point ran locally under Deno with the isolated database and the verification app's bot grant. Authenticated calls to `http://localhost:8000/` delivered one invitation and one weekly reminder to the same authorized account. The disposable reminder timestamp was aged eight days. Each response reported `invites.sent = 1` and `invites.failed = 0`. After setting that account's opt-out in the disposable fixture, another authenticated call reported `invites.sent = 0`. Delivery was observed in the verification app's Slack DM. This establishes live Slack delivery through the final worker source in a local Deno fixture, while deployment into the hosted Supabase runtime still occurs after merge. The independent second-user session and real join event remain pending.
+
+The cursor/identity follow-up migration and `supabase/ops/invite-scans.sql` were applied and verified through the production CLI on November 29, 2026. No production scans were pending. The scan-only Deno endpoint was also smoke-tested locally: `http://localhost:8000/?invitations=1` returned 200 with invitation counters only.

@@ -19,23 +19,32 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
         .length,
       1,
     );
-    assert.equal(await app.store.claimInvite("T1", "UNEW", true), false);
+    assert.equal(await app.store.claimInvite("T1", "UNEW", true), undefined);
     app.clock.t += 7 * 86400000;
-    assert.equal(await app.store.claimInvite("T1", "UNEW", true), true);
+    assert.ok(await app.store.claimInvite("T1", "UNEW", true));
   });
   it("never invites connected members, and isolates opt-outs by workspace", async () => {
-    assert.equal(await app.store.claimInvite("T1", "UADMIN", false), false);
+    assert.equal(await app.store.claimInvite("T1", "UADMIN", false), undefined);
     await app.store.stopInvites("T1", "UNEW");
     app.clock.t += 30 * 86400000;
-    assert.equal(await app.store.claimInvite("T1", "UNEW", true), false);
-    assert.equal(await app.store.claimInvite("T2", "UNEW", false), true);
+    assert.equal(await app.store.claimInvite("T1", "UNEW", true), undefined);
+    assert.ok(await app.store.claimInvite("T2", "UNEW", false));
   });
   it("rechecks admin authority and allows any member to stop reminders", async () => {
     const invites = createInvites(app.store, app.slack, SITE);
+    app.slack.workspaceMember = async (_token, user) => ({
+      id: user,
+      team: "T1",
+      active: true,
+      admin: user === "UADMIN",
+    });
     await invites.action("T1", "UADMIN", "rp_invite_weekly_on");
+    assert.equal((await app.store.inviteSettings("T1")).weekly, true);
+    await app.store.setInvites("T1", "weekly", false);
+    await invites.action("T1", "UOTHER", "rp_invite_weekly_on");
     assert.equal((await app.store.inviteSettings("T1")).weekly, false);
     await invites.action("T1", "UNEW", "rp_invite_stop");
-    assert.equal(await app.store.claimInvite("T1", "UNEW", true), false);
+    assert.equal(await app.store.claimInvite("T1", "UNEW", true), undefined);
   });
   it("removes workspace settings and recipient records on uninstall", async () => {
     await app.store.setInvites("T1", "weekly", true);
@@ -64,13 +73,146 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     await seed(app, "T2", "UADMIN");
     await app.store.queueInvites("T1", ["UNEW"]);
     await app.store.queueInvites("T2", ["UNEW"]);
-    app.slack.workspaceMembers = async (token) => {
+    app.slack.workspaceMember = async (token, user) => {
       if (token.includes("T1")) throw new SlackCallError("failed", "missing_scope");
-      return [{ id: "UNEW", team: "T2", active: true, admin: false }];
+      return { id: user, team: "T2", active: true, admin: false };
     };
-    assert.equal(await createInvites(app.store, app.slack, SITE).daily(), true);
+    const result = await createInvites(app.store, app.slack, SITE).daily();
+    assert.equal(result.sent, 1);
+    assert.equal(result.failed, 0);
     assert.equal(app.slack.callsTo("postMessage").length, 1);
     const row = await db.pool().query("select team_id from reactping_slack.invites where sent_at is not null");
     assert.deepEqual(row.rows, [{ team_id: "T2" }]);
+  });
+  it("drains more than 100 queued recipients across bounded runs", async () => {
+    const users = Array.from({ length: 101 }, (_, i) => "UMEMBER" + i);
+    await app.store.queueInvites("T1", users);
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+    const invites = createInvites(app.store, app.slack, SITE);
+    assert.equal((await invites.daily()).sent, 100);
+    assert.equal((await app.store.invitedUsers("T1", false)).length, 1);
+    assert.equal((await invites.daily()).sent, 1);
+    assert.equal(app.slack.callsTo("postMessage").length, 101);
+  });
+
+  it("leaves unsent recipients persisted when the send deadline expires", async () => {
+    await app.store.queueInvites("T1", ["UNEWA", "UNEWB"]);
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+    const original = app.slack.postMessage.bind(app.slack);
+    app.slack.postMessage = async (...args) => {
+      await original(...args);
+      app.clock.t += 15001;
+    };
+    const result = await createInvites(app.store, app.slack, SITE, app.clock.now).daily();
+    assert.equal(result.sent, 1);
+    assert.equal((await app.store.invitedUsers("T1", false)).length, 1);
+  });
+
+  it("resumes a roster cursor after a later page is rate limited", async () => {
+    await app.store.startInviteScan("T1");
+    const cursors: (string | undefined)[] = [];
+    let rejectNextPage = true;
+    app.slack.workspaceMembers = async (_token, cursor) => {
+      cursors.push(cursor);
+      if (!cursor) return { members: [{ id: "UNEWA", team: "T1", active: true, admin: false }], nextCursor: "next" };
+      if (rejectNextPage) throw new SlackCallError("rate_limited", "ratelimited");
+      return { members: [{ id: "UNEWB", team: "T1", active: true, admin: false }] };
+    };
+    const invites = createInvites(app.store, app.slack, SITE);
+    assert.equal((await invites.daily()).sent, 1);
+    assert.equal((await app.store.pendingInviteScan("T1"))?.cursor, "next");
+    assert.equal((await invites.daily()).failed, 1);
+    assert.equal((await app.store.pendingInviteScan("T1"))?.cursor, "next");
+    rejectNextPage = false;
+    assert.equal((await invites.daily()).sent, 1);
+    assert.equal(await app.store.pendingInviteScan("T1"), undefined);
+    assert.deepEqual(cursors, [undefined, "next", "next"]);
+  });
+
+  it("releases a definitively rejected send and keeps ambiguous attempts claimed", async () => {
+    await app.store.queueInvites("T1", ["UNEW"]);
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+    const original = app.slack.postMessage.bind(app.slack);
+    app.slack.postMessage = async () => {
+      throw new SlackCallError("rate_limited", "ratelimited");
+    };
+    const invites = createInvites(app.store, app.slack, SITE);
+    assert.equal((await invites.daily()).failed, 1);
+    assert.deepEqual(await app.store.invitedUsers("T1", false), ["UNEW"]);
+    app.slack.postMessage = original;
+    assert.equal((await invites.daily()).sent, 1);
+
+    await app.store.queueInvites("T1", ["UAMBIGUOUS"]);
+    app.slack.postMessage = async () => {
+      throw new Error("network timeout");
+    };
+    assert.equal((await invites.daily()).failed, 1);
+    assert.deepEqual(await app.store.invitedUsers("T1", false), []);
+  });
+
+  it("a late release cannot erase a newer claim or an opt-out", async () => {
+    const old = (await app.store.claimInvite("T1", "UNEW", false))!;
+    app.clock.t += 8 * 86400000;
+    const fresh = (await app.store.claimInvite("T1", "UNEW", true))!;
+    await app.store.releaseInvite("T1", "UNEW", old);
+    assert.equal(await app.store.claimInvite("T1", "UNEW", true), undefined);
+    await app.store.stopInvites("T1", "UNEW");
+    await app.store.releaseInvite("T1", "UNEW", fresh);
+    app.clock.t += 8 * 86400000;
+    assert.equal(await app.store.claimInvite("T1", "UNEW", true), undefined);
+  });
+
+  it("posts one member page per request without disclosing opt-out status", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    app.slack.workspaceMembers = async () => ({
+      members: Array.from({ length: 120 }, (_, i) => ({ id: "UMEMBER" + i, team: "T1", active: true, admin: false })),
+      nextCursor: "next",
+    });
+    const invites = createInvites(app.store, app.slack, SITE);
+    await invites.action("T1", "UADMIN", "rp_invite_list");
+    const first = app.slack.callsTo("postMessage")[0]!.args;
+    assert.equal(app.slack.callsTo("postMessage").length, 1);
+    assert.match(String(first[2]), /UMEMBER119/);
+    assert.match(JSON.stringify(first[3]), /Next members/);
+    await app.store.stopInvites("T1", "UMEMBER1");
+    await invites.action("T1", "UADMIN", "rp_invite_list");
+    assert.deepEqual(app.slack.callsTo("postMessage")[1]!.args, first);
+  });
+
+  it("skips optional-scope admin welcome failures and rejects malformed identities in storage", async () => {
+    app.slack.workspaceMember = async () => {
+      throw new SlackCallError("failed", "missing_scope");
+    };
+    await createInvites(app.store, app.slack, SITE).welcome("T1", "UADMIN", "test");
+    assert.equal(app.slack.callsTo("postMessage").length, 0);
+    await assert.rejects(app.store.stopInvites("bad", "UNEW"), { code: "23514" });
+    await assert.rejects(app.store.stopInvites("T1", "bad"), { code: "23514" });
+  });
+  it("recovers expired roster cursors without deleting already queued recipients", async () => {
+    await app.store.startInviteScan("T1");
+    await app.store.advanceInviteScan("T1", null, ["UNEWA"], "expired");
+    app.slack.workspaceMembers = async () => {
+      throw new SlackCallError("failed", "invalid_cursor");
+    };
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+    assert.equal((await createInvites(app.store, app.slack, SITE).daily()).sent, 1);
+    assert.equal((await app.store.pendingInviteScan("T1"))?.cursor, null);
+  });
+
+  it("scan-only wakeups run no reconnect or announcement campaign", async () => {
+    app.slack.authTest = async () => {
+      throw new Error("must not run reconnect checks");
+    };
+    app.store.dueAnnouncement = async () => {
+      throw new Error("must not run announcements");
+    };
+    const res = await daily(new Request(SITE + "?invitations=1", { headers: { authorization: "Bearer test" } }), {
+      store: app.store,
+      slack: app.slack,
+      siteUrl: SITE,
+      secret: "test",
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(Object.keys(await res.json()), ["invites"]);
   });
 });

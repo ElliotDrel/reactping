@@ -1,0 +1,17 @@
+-- Resume pending roster scans within Slack's cursor lifetime. No HTTP request is made when no scan is pending.
+-- Uses the daily worker's existing Vault URL and bearer secret, with its invitations-only mode.
+select cron.schedule(
+  'reactping-invite-scans',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'reactping_daily_url') || '?invitations=1',
+    headers := jsonb_build_object(
+      'authorization',
+      'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'reactping_daily_secret')
+    ),
+    timeout_milliseconds := 120000
+  )
+  where exists (select 1 from reactping_slack.invite_settings where scan_pending);
+  $$
+);

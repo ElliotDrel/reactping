@@ -545,7 +545,7 @@ export function createHandler(deps: Deps | null): Handler {
       (userTeam === undefined || userTeam === teamId);
     const inviteAction = payload.actions?.[0]?.action_id;
     if (valid && typeof inviteAction === "string" && inviteAction.startsWith("rp_invite_")) {
-      background("invite_action", () => invites.action(teamId, userId, inviteAction));
+      background("invite_action", () => invites.action(teamId, userId, inviteAction, payload.actions?.[0]?.value));
       return plain(200);
     }
     if (valid && payload.actions?.some((a) => a.action_id === MUTE_ACTION)) {

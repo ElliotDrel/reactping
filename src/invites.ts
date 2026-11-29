@@ -1,14 +1,15 @@
 import type { Store } from "./db.ts";
-import type { SlackApi } from "./slack.ts";
+import type { SlackApi, WorkspaceMember } from "./slack.ts";
 import { log } from "./log.ts";
 import { classifySlackError, USER_ID } from "./slack.ts";
 import { installLink, type SlackMessage } from "./menu.ts";
 
-const button = (label: string, action_id: string, url?: string) => ({
+const button = (label: string, action_id: string, url?: string, value?: string) => ({
   type: "button" as const,
   text: { type: "plain_text" as const, text: label },
   action_id,
   ...(url ? { url } : {}),
+  ...(value ? { value } : {}),
 });
 const message = (text: string, buttons: ReturnType<typeof button>[]): SlackMessage => ({
   text,
@@ -17,21 +18,24 @@ const message = (text: string, buttons: ReturnType<typeof button>[]): SlackMessa
     { type: "actions", elements: buttons },
   ],
 });
+const eligible = (person: WorkspaceMember, team: string) =>
+  person.active && person.team === team && USER_ID.test(person.id);
+const counts = () => ({ sent: 0, failed: 0, skipped: 0 });
 
 export function createInvites(
   store: Store,
   slack: Pick<SlackApi, "postMessage" | "workspaceMembers" | "workspaceMember">,
   site: string,
+  now: () => number = Date.now,
 ) {
   async function admin(team: string, user: string, token: string) {
     const person = await slack.workspaceMember(token, user);
-    return person.active && person.admin && person.team === team;
+    return eligible(person, team) && person.admin;
   }
-  async function members(team: string, token: string) {
-    return (await slack.workspaceMembers(token)).filter((p) => p.active && p.team === team && USER_ID.test(p.id));
-  }
+
   async function send(team: string, token: string, user: string, weekly: boolean) {
-    if (!(await store.claimInvite(team, user, weekly))) return;
+    const claimedAt = await store.claimInvite(team, user, weekly);
+    if (!claimedAt) return "skipped";
     const card = message(
       "Your workspace admin invited you to ReactPing. Connect to get a DM when someone reacts to your messages. You can stop invite reminders at any time.",
       [
@@ -41,22 +45,71 @@ export function createInvites(
     );
     try {
       await slack.postMessage(token, user, card.text, { blocks: card.blocks });
+      return "sent";
     } catch (error) {
-      log("warn", "invite_failed", { error: classifySlackError(error).message });
+      const failure = classifySlackError(error);
+      // Explicit Slack refusals are safe to try later. Network failures and HTTP 5xx can be ambiguous.
+      if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
+        await store.releaseInvite(team, user, claimedAt);
+      log("warn", "invite_failed", { error: failure.message });
+      return failure.kind === "rate_limited" ? "rate_limited" : "failed";
     }
   }
-  async function drain(team: string, token: string, roster?: Awaited<ReturnType<typeof members>>) {
+
+  async function scan(team: string, token: string) {
+    const pending = await store.pendingInviteScan(team);
+    if (!pending) return;
+    let page;
+    try {
+      page = await slack.workspaceMembers(token, pending.cursor ?? undefined);
+    } catch (error) {
+      if (pending.cursor && classifySlackError(error).message === "invalid_cursor") {
+        await store.resetInviteScan(team, pending.cursor);
+        return;
+      }
+      throw error;
+    }
+    await store.advanceInviteScan(
+      team,
+      pending.cursor,
+      page.members.filter((person) => eligible(person, team)).map((person) => person.id),
+      page.nextCursor,
+    );
+    return page.members;
+  }
+
+  async function drain(team: string, token: string, roster: WorkspaceMember[] = []) {
+    const totals = counts();
     const weekly = (await store.inviteSettings(team)).weekly;
     const pending = await store.invitedUsers(team, weekly);
-    if (!pending.length) return;
-    const eligible = new Set((roster ?? (await members(team, token))).map((p) => p.id));
-    const deadline = Date.now() + 15_000;
+    const known = new Map(roster.map((person) => [person.id, person]));
+    const deadline = now() + 15_000;
     for (const user of pending) {
-      if (Date.now() >= deadline) break;
-      if (eligible.has(user)) await send(team, token, user, weekly);
-      else await store.removeInactiveInvite(team, user);
+      if (now() >= deadline) break;
+      try {
+        const person = known.get(user) ?? (await slack.workspaceMember(token, user));
+        if (!eligible(person, team)) {
+          await store.removeInactiveInvite(team, user);
+          totals.skipped++;
+          continue;
+        }
+        const outcome = await send(team, token, user, weekly);
+        if (outcome === "rate_limited") {
+          totals.failed++;
+          break;
+        }
+        totals[outcome]++;
+      } catch (error) {
+        const failure = classifySlackError(error);
+        if (failure.message === "missing_scope") throw error;
+        totals.failed++;
+        log("warn", "invite_member_failed", { error: failure.message });
+        if (failure.kind === "rate_limited") break;
+      }
     }
+    return totals;
   }
+
   async function controls(team: string, user: string, token: string, text = "Manage workspace invites") {
     const settings = await store.inviteSettings(team);
     const card = message(text, [
@@ -73,16 +126,22 @@ export function createInvites(
     ]);
     await slack.postMessage(token, user, card.text, { blocks: card.blocks });
   }
+
   return {
     async welcome(team: string, user: string, token: string) {
-      if (await admin(team, user, token)) {
-        const card = message("You're a workspace admin. Want to invite members to connect to ReactPing?", [
-          button("Manage workspace invites", "rp_invite_manage"),
-        ]);
-        await slack.postMessage(token, user, card.text, { blocks: card.blocks });
+      try {
+        if (!(await admin(team, user, token))) return;
+      } catch (error) {
+        if (classifySlackError(error).message === "missing_scope") return;
+        throw error;
       }
+      const card = message("You're a workspace admin. Want to invite members to connect to ReactPing?", [
+        button("Manage workspace invites", "rp_invite_manage"),
+      ]);
+      await slack.postMessage(token, user, card.text, { blocks: card.blocks });
     },
-    async action(team: string, user: string, action: string) {
+
+    async action(team: string, user: string, action: string, value?: unknown) {
       if (action === "rp_invite_stop") {
         await store.stopInvites(team, user);
         const token = await store.workspaceBot(team);
@@ -108,24 +167,16 @@ export function createInvites(
 
       if (action === "rp_invite_manage") return controls(team, user, token);
       if (action === "rp_invite_all") {
-        const people = await members(team, token);
-        const pending = [];
-        const connected = await store.connectedUsers(team);
-        for (const person of people) if (!connected.has(person.id)) pending.push(person.id);
         const card = message(
-          `Invite up to ${pending.length} members who haven't connected? Each will receive a connection link and can stop reminders.`,
+          "Invite workspace members who haven't connected? Each invitation includes a connection link and a way to stop reminders.",
           [button("Send invitations", "rp_invite_confirm"), button("Cancel", "rp_invite_manage")],
         );
         return slack.postMessage(token, user, card.text, { blocks: card.blocks });
       }
       if (action === "rp_invite_confirm") {
-        const people = await members(team, token);
-        await store.queueInvites(
-          team,
-          people.map((p) => p.id),
-        );
-        await drain(team, token, people);
-
+        await store.startInviteScan(team);
+        const roster = await scan(team, token);
+        await drain(team, token, roster);
         const card = message(
           "Invitations queued. Large batches continue in the daily run or when you select Send invitations again. Send weekly reminders until members connect? Members can stop reminders at any time.",
           [button("Yes, weekly", "rp_invite_weekly_on"), button("No reminders", "rp_invite_weekly_off")],
@@ -145,41 +196,85 @@ export function createInvites(
         return controls(team, user, token, "Workspace invite settings saved.");
       }
       if (action === "rp_invite_list") {
-        const pending = [];
+        if (value !== undefined && (typeof value !== "string" || value.length > 2000)) return;
+        let page;
+        try {
+          page = await slack.workspaceMembers(token, typeof value === "string" ? value : undefined);
+        } catch (error) {
+          if (value && classifySlackError(error).message === "invalid_cursor") {
+            const card = message("This member page expired. Open the list again.", [
+              button("Open member list", "rp_invite_list"),
+            ]);
+            return slack.postMessage(token, user, card.text, { blocks: card.blocks });
+          }
+          throw error;
+        }
         const connected = await store.connectedUsers(team);
-        for (const person of await members(team, token)) if (!connected.has(person.id)) pending.push(`<@${person.id}>`);
-        for (let start = 0; start < pending.length; start += 40)
-          await slack.postMessage(
-            token,
-            user,
-            "Members who haven't connected:\n" + pending.slice(start, start + 40).join("\n"),
-          );
-        if (!pending.length) await slack.postMessage(token, user, "All active workspace members have connected.");
+        const pending = page.members.filter((person) => eligible(person, team) && !connected.has(person.id));
+        const text = pending.length
+          ? "Members who haven't connected:\n" + pending.map((person) => "<@" + person.id + ">").join("\n")
+          : "No unconnected members on this page.";
+        const blocks: NonNullable<SlackMessage["blocks"]> = [
+          {
+            type: "section",
+            text: { type: "mrkdwn", text: pending.length ? "Members who haven't connected:" : text },
+          },
+        ];
+        for (let start = 0; start < pending.length; start += 40) {
+          blocks.push({
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: pending
+                .slice(start, start + 40)
+                .map((person) => "<@" + person.id + ">")
+                .join("\n"),
+            },
+          });
+        }
+        if (page.nextCursor)
+          blocks.push({
+            type: "actions",
+            elements: [button("Next members", "rp_invite_list", undefined, page.nextCursor)],
+          });
+        await slack.postMessage(token, user, text, { blocks });
       }
     },
+
     async joined(team: string, user: string) {
       const settings = await store.inviteSettings(team);
       if (!settings.new_members) return;
       const token = await store.workspaceBot(team);
       if (!token) return;
       const person = await slack.workspaceMember(token, user);
-      if (person.active && person.team === team) await send(team, token, user, false);
+      if (eligible(person, team)) await send(team, token, user, false);
     },
+
     async daily() {
-      let failed = 0;
+      const totals = { workspaces: 0, ...counts() };
       await Promise.all(
         (await store.teams()).map(async (team) => {
+          totals.workspaces++;
           try {
             const token = await store.workspaceBot(team);
-            if (token) await drain(team, token);
+            if (!token) return;
+            const roster = await scan(team, token);
+            const result = await drain(team, token, roster);
+            totals.sent += result.sent;
+            totals.failed += result.failed;
+            totals.skipped += result.skipped;
           } catch (error) {
-            if (classifySlackError(error).message === "missing_scope") return;
-            failed++;
-            log("warn", "invite_workspace_failed", { error: classifySlackError(error).message });
+            const failure = classifySlackError(error);
+            if (failure.message === "missing_scope") {
+              totals.skipped++;
+              return;
+            }
+            totals.failed++;
+            log("warn", "invite_workspace_failed", { error: failure.message });
           }
         }),
       );
-      return failed === 0;
+      return totals;
     },
   };
 }

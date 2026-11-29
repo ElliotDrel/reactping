@@ -51,8 +51,12 @@ export interface WorkspaceMember {
   admin: boolean;
   active: boolean;
 }
+export interface WorkspaceMemberPage {
+  members: WorkspaceMember[];
+  nextCursor?: string;
+}
 export interface SlackApi {
-  workspaceMembers(botToken: string): Promise<WorkspaceMember[]>;
+  workspaceMembers(botToken: string, cursor?: string): Promise<WorkspaceMemberPage>;
   workspaceMember(botToken: string, user: string): Promise<WorkspaceMember>;
   oauthAccess(code: string, redirectUri: string): Promise<OAuthResult>;
   /** Workspace ID and URL that a bot token belongs to. */
@@ -164,15 +168,9 @@ export function createSlackApi(options: {
     active: !u.deleted && !u.is_bot && !u.is_app_user && u.id !== "USLACKBOT",
   });
   return {
-    async workspaceMembers(botToken) {
-      const people: WorkspaceMember[] = [];
-      let cursor: string | undefined;
-      do {
-        const res = await call(() => client.users.list({ token: botToken, limit: 200, cursor }));
-        people.push(...(res.members ?? []).map(member));
-        cursor = res.response_metadata?.next_cursor || undefined;
-      } while (cursor);
-      return people;
+    async workspaceMembers(botToken, cursor) {
+      const res = await call(() => client.users.list({ token: botToken, limit: 200, cursor }));
+      return { members: (res.members ?? []).map(member), nextCursor: res.response_metadata?.next_cursor || undefined };
     },
     async workspaceMember(botToken, user) {
       const res = await call(() => client.users.info({ token: botToken, user }));

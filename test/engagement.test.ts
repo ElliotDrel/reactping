@@ -62,6 +62,23 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
       return { url, visibility: options.visibility, text: message.text };
     });
 
+  it("routes slash commands and mentions to admin invite controls and denies non-admins", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({
+      id: user,
+      team: "T1",
+      active: true,
+      admin: user === "UAUTHOR",
+    });
+    await slash("UAUTHOR", "invites");
+    await slash("UOTHER", "invites");
+    await signedEvent(app, mention("UAUTHOR", "<@U0BOT> invites"));
+    await signedEvent(app, mention("UOTHER", "<@U0BOT> invites"));
+    await app.settle();
+    const texts = app.slack.callsTo("postMessage").map((c) => String(c.args[2]));
+    assert.equal(texts.filter((text) => text === "Manage workspace invites").length, 2);
+    assert.equal(texts.filter((text) => text === "Only workspace admins can manage invitations.").length, 2);
+  });
+
   it("flows 4, 5, 8: /reactping answers privately, and only `install` is public", async () => {
     await slash("UAUTHOR", "");
     await slash("UOTHER", "");

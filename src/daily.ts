@@ -1,5 +1,5 @@
 /**
- * The daily job: reconnect reminders, then any due announcement. It runs as a Supabase Edge Function on pg_cron
+ * The daily job: reconnect reminders, announcements and workspace invitations. It runs as a Supabase Edge Function on pg_cron
  * (supabase/functions/reactping-daily, supabase/ops/daily-cron.sql), not on Vercel, so it never uses Vercel's CPU
  * allowance. Plain Node-compatible code, so the tests run it directly.
  */
@@ -49,13 +49,27 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
     return new Response("unauthorized", { status: 401 });
   }
   const step = <T>(name: string, task: () => Promise<T>) => task().catch(failedStep(name));
+  // Pending roster scans resume promptly because Slack cursors expire. This path never runs other campaigns.
+  if (new URL(request.url).searchParams.get("invitations") === "1") {
+    const invites =
+      (await step("invite_batch", () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null;
+    log("info", "invite_batch", prefix("invite_", invites ?? {}));
+    return new Response(JSON.stringify({ invites }), {
+      status: invites && invites.failed === 0 ? 200 : 500,
+      headers: { "content-type": "application/json" },
+    });
+  }
   const totals = {
     reconnect: (await step("daily_reconnect", () => reconnectReminders(deps))) ?? null,
     announcement: (await step("daily_announcement", () => announce(deps))) ?? null,
     invites: (await step("daily_invites", () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null,
   };
-  log("info", "daily_cron", { ...totals.reconnect, ...prefix("announcement_", totals.announcement ?? {}) });
-  const status = totals.reconnect && totals.announcement && totals.invites ? 200 : 500;
+  log("info", "daily_cron", {
+    ...totals.reconnect,
+    ...prefix("announcement_", totals.announcement ?? {}),
+    ...prefix("invite_", totals.invites ?? {}),
+  });
+  const status = totals.reconnect && totals.announcement && totals.invites && totals.invites.failed === 0 ? 200 : 500;
   return new Response(JSON.stringify(totals), { status, headers: { "content-type": "application/json" } });
 }
 

@@ -36,6 +36,7 @@ const MIGRATIONS = [
   read("../supabase/migrations/20261125175220_reactping_reconnect_reminders.sql"),
   read("../supabase/migrations/20261125180120_reactping_announcements.sql"),
   read("../supabase/migrations/20261129000000_workspace_invites.sql"),
+  read("../supabase/migrations/20261129210000_reactping_invite_batches.sql"),
 ];
 
 export class Clock {
@@ -85,7 +86,7 @@ type Call = { method: string; args: unknown[] };
 
 /** In-memory Slack API double. Override any method per test. */
 export class FakeSlack implements SlackApi {
-  workspaceMembers: SlackApi["workspaceMembers"] = async () => [];
+  workspaceMembers: SlackApi["workspaceMembers"] = async () => ({ members: [] });
   workspaceMember: SlackApi["workspaceMember"] = async () => ({ id: "", admin: false, active: false });
   calls: Call[] = [];
   oauthResults = new Map<string, OAuthResult>();

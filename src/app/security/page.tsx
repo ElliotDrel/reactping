@@ -48,16 +48,17 @@ export default function Security() {
           <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L232`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L166-L276`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L170-L275`}>
             See every Slack call it makes
           </a>
         </p>
 
         <h2>Minimal storage</h2>
         <p>
-          One row per connected person: your Slack workspace and user IDs, the workspace URL, and encrypted access
-          tokens. Connection events record the workspace ID; reaction counts are hourly totals with no IDs; feedback you
-          send is kept separately.
+          For each connected person, we store Slack workspace and user IDs, the workspace URL, and encrypted access
+          tokens. We also store workspace invitation settings and roster-scan progress, plus invitation timestamps and
+          reminder opt-outs for invited members, including people who never connect. Connection events record the
+          workspace ID; reaction counts are hourly totals with no IDs; feedback you send is kept separately.
         </p>
         <p className="actions">
           <a
