@@ -2,24 +2,33 @@
  * ReactPing's daily job (src/daily.ts) as a Supabase Edge Function, so it never uses Vercel's CPU allowance.
  * pg_cron calls it once a day (supabase/ops/daily-cron.sql) with the bearer secret it keeps in Vault.
  *
- * Secrets: ENCRYPTION_KEY (the same key Vercel uses); SUPABASE_DB_URL is provided by Supabase.
+ * Secrets: ENCRYPTION_KEY (the same key Vercel uses), ENCRYPTION_KEY_NEXT only while rotating it, and optionally
+ * PUBLIC_SITE_URL (default https://reactping.com); SUPABASE_DB_URL is provided by Supabase.
  * Deployed by .github/workflows/supabase-functions.yml on every merge that changes it or src/.
  */
 import { Buffer } from "node:buffer";
+import { parseOrigin } from "../../../src/config.ts";
 import { deriveKey } from "../../../src/crypto.ts";
 import { daily } from "../../../src/daily.ts";
 import { createPool, Store } from "../../../src/db.ts";
 import { log } from "../../../src/log.ts";
 import { createSlackApi } from "../../../src/slack.ts";
 
-/** Where reconnect links point. */
-const SITE_URL = "https://reactping.com";
+/** Same rule as src/config.ts: only canonical base64 of 32 bytes counts, so a typo can't become a wrong key. */
+function readKey(name: string): Buffer | undefined {
+  const value = Deno.env.get(name)?.trim() ?? "";
+  const key = Buffer.from(value, "base64");
+  return key.length === 32 && key.toString("base64") === value ? key : undefined;
+}
+
+const tokenKey = (key: Buffer) => deriveKey(key, "installation-tokens");
 
 Deno.serve(async (request) => {
-  const key = Buffer.from(Deno.env.get("ENCRYPTION_KEY")?.trim() ?? "", "base64");
+  const key = readKey("ENCRYPTION_KEY");
+  const next = readKey("ENCRYPTION_KEY_NEXT");
   const databaseUrl = Deno.env.get("SUPABASE_DB_URL");
-  if (key.length !== 32 || !databaseUrl) {
-    log("error", "not_configured", { encryption_key: key.length === 32, database_url: !!databaseUrl });
+  if (!key || !databaseUrl) {
+    log("error", "not_configured", { encryption_key: !!key, database_url: !!databaseUrl });
     return new Response("not_configured", { status: 503 });
   }
   // Supabase's URL carries sslmode; createPool sets TLS itself (always verifying), so drop the URL's SSL options.
@@ -31,10 +40,11 @@ Deno.serve(async (request) => {
       "select decrypted_secret from vault.decrypted_secrets where name = 'reactping_daily_secret'",
     );
     return await daily(request, {
-      store: new Store(pool, deriveKey(key, "installation-tokens")),
+      // While rotating (docs/setup.md), read rows on either key, like Vercel does.
+      store: next ? new Store(pool, tokenKey(next), Date.now, tokenKey(key)) : new Store(pool, tokenKey(key)),
       // Only bot-token calls (auth.test, chat.postMessage); OAuth credentials aren't needed.
       slack: createSlackApi({ clientId: "", clientSecret: "" }),
-      siteUrl: SITE_URL,
+      siteUrl: parseOrigin(Deno.env.get("PUBLIC_SITE_URL")?.trim() || "https://reactping.com"),
       secret: rows[0]?.decrypted_secret,
     });
   } catch (error) {
