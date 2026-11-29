@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { daily } from "../src/daily.ts";
 import { BOT_SCOPES } from "../src/slack.ts";
 import { dbSkip, seed, signedAction, SITE, startApp, useDatabase, type TestApp } from "./helpers.ts";
 
@@ -12,7 +13,7 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
   let app: TestApp;
   beforeEach(async () => {
     await db.pool().query("truncate reactping_slack.announcements restart identity");
-    app = startApp(db.pool(), { cronSecret: SECRET });
+    app = startApp(db.pool());
     app.slack.botScopes = [...BOT_SCOPES];
     await seed(app, "T1", "UAUTHOR");
     await seed(app, "T2", "UOTHER");
@@ -27,9 +28,11 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
         sendAfter,
         createdAt,
       ]);
+  const deps = (secret: string | undefined = SECRET) => ({ store: app.store, slack: app.slack, siteUrl: SITE, secret });
   const run = async () => {
-    const res = await app.handler(
-      new Request(`${SITE}/api/cron/daily`, { headers: { authorization: `Bearer ${SECRET}` } }),
+    const res = await daily(
+      new Request("https://functions.example.test/reactping-daily", { headers: { authorization: `Bearer ${SECRET}` } }),
+      deps(),
     );
     return (await res.json()).announcement;
   };
@@ -78,10 +81,11 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
     app.store.teams = async () => {
       throw new Error("connection terminated");
     };
-    const res = await app.handler(
-      new Request(`${SITE}/api/cron/daily`, { headers: { authorization: `Bearer ${SECRET}` } }),
+    const res = await daily(
+      new Request("https://functions.example.test/reactping-daily", { headers: { authorization: `Bearer ${SECRET}` } }),
+      deps(),
     );
-    assert.equal(res.status, 500, "the run shows as failed in Vercel Cron");
+    assert.equal(res.status, 500, "the run shows as failed");
     const body = await res.json();
     assert.equal(body.reconnect, null);
     assert.deepEqual(body.announcement, { id: 1, sent: 2, failed: 0 });

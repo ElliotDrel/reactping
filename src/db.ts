@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+// @ts-types="npm:@types/pg@8.23.1"
 import pg from "pg";
 import { parseDatabaseUrl } from "./config.ts";
 import { decrypt, encrypt } from "./crypto.ts";
@@ -179,6 +181,13 @@ export class Store {
       [team, weekly, new Date(this.now() - 7 * 86400000)],
     );
     return rows.map((r) => String(r.user_id));
+  }
+
+  async removeInactiveInvite(team: string, user: string): Promise<void> {
+    await this.pool.query("delete from reactping_slack.invites where team_id = $1 and user_id = $2 and not opted_out", [
+      team,
+      user,
+    ]);
   }
 
   async inviteSettings(team: string): Promise<{ weekly: boolean; new_members: boolean }> {

@@ -18,7 +18,11 @@ const message = (text: string, buttons: ReturnType<typeof button>[]): SlackMessa
   ],
 });
 
-export function createInvites(store: Store, slack: SlackApi, site: string) {
+export function createInvites(
+  store: Store,
+  slack: Pick<SlackApi, "postMessage" | "workspaceMembers" | "workspaceMember">,
+  site: string,
+) {
   async function admin(team: string, user: string, token: string) {
     const person = await slack.workspaceMember(token, user);
     return person.active && person.admin && person.team === team;
@@ -41,12 +45,16 @@ export function createInvites(store: Store, slack: SlackApi, site: string) {
       log("warn", "invite_failed", { error: classifySlackError(error).message });
     }
   }
-  async function drain(team: string, token: string, deadline = Date.now() + 15_000) {
+  async function drain(team: string, token: string, roster?: Awaited<ReturnType<typeof members>>) {
     const weekly = (await store.inviteSettings(team)).weekly;
-    const eligible = new Set((await members(team, token)).map((p) => p.id));
-    for (const user of await store.invitedUsers(team, weekly)) {
+    const pending = await store.invitedUsers(team, weekly);
+    if (!pending.length) return;
+    const eligible = new Set((roster ?? (await members(team, token))).map((p) => p.id));
+    const deadline = Date.now() + 15_000;
+    for (const user of pending) {
       if (Date.now() >= deadline) break;
       if (eligible.has(user)) await send(team, token, user, weekly);
+      else await store.removeInactiveInvite(team, user);
     }
   }
   async function controls(team: string, user: string, token: string, text = "Manage workspace invites") {
@@ -116,7 +124,7 @@ export function createInvites(store: Store, slack: SlackApi, site: string) {
           team,
           people.map((p) => p.id),
         );
-        await drain(team, token);
+        await drain(team, token, people);
 
         const card = message(
           "Invitations queued. Large batches continue in the daily run or when you select Send invitations again. Send weekly reminders until members connect? Members can stop reminders at any time.",
@@ -159,17 +167,18 @@ export function createInvites(store: Store, slack: SlackApi, site: string) {
     },
     async daily() {
       let failed = 0;
-      const deadline = Date.now() + 15_000;
-      for (const team of await store.teams()) {
-        if (Date.now() >= deadline) break;
-        try {
-          const token = await store.workspaceBot(team);
-          if (token) await drain(team, token, deadline);
-        } catch (error) {
-          failed++;
-          log("warn", "invite_workspace_failed", { error: classifySlackError(error).message });
-        }
-      }
+      await Promise.all(
+        (await store.teams()).map(async (team) => {
+          try {
+            const token = await store.workspaceBot(team);
+            if (token) await drain(team, token);
+          } catch (error) {
+            if (classifySlackError(error).message === "missing_scope") return;
+            failed++;
+            log("warn", "invite_workspace_failed", { error: classifySlackError(error).message });
+          }
+        }),
+      );
       return failed === 0;
     },
   };

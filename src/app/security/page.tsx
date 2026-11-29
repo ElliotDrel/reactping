@@ -42,7 +42,7 @@ export default function Security() {
           with weekly reminders until you connect or stop reminders.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L473-L507`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L456-L490`}>
             See the event handling
           </a>
           <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L232`}>
@@ -71,7 +71,7 @@ export default function Security() {
         <h2>Encrypted tokens</h2>
         <p>Slack access tokens are encrypted with AES-256-GCM before they're saved.</p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L143-L144`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L145-L146`}>
             See the encryption
           </a>
         </p>
@@ -83,7 +83,7 @@ export default function Security() {
           policy allows scripts only from this site and PostHog.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}vercel.json#L10-L11`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}vercel.json#L9-L10`}>
             See the policy
           </a>
         </p>

@@ -85,12 +85,8 @@ type Call = { method: string; args: unknown[] };
 
 /** In-memory Slack API double. Override any method per test. */
 export class FakeSlack implements SlackApi {
-  async workspaceMembers() {
-    return [];
-  }
-  async workspaceMember() {
-    return { id: "", admin: false, active: false };
-  }
+  workspaceMembers: SlackApi["workspaceMembers"] = async () => [];
+  workspaceMember: SlackApi["workspaceMember"] = async () => ({ id: "", admin: false, active: false });
   calls: Call[] = [];
   oauthResults = new Map<string, OAuthResult>();
   workspaceUrl: string | null = "https://acme.slack.com/";

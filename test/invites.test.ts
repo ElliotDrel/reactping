@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { daily } from "../src/daily.ts";
+import { REQUIRED_BOT_SCOPES, SlackCallError } from "../src/slack.ts";
 import { createInvites } from "../src/invites.ts";
 import { dbSkip, seed, SITE, startApp, useDatabase, type TestApp } from "./helpers.ts";
 
@@ -41,5 +43,34 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     await app.store.deleteTeam("T1");
     assert.equal((await app.store.inviteSettings("T1")).weekly, false);
     assert.equal((await db.pool().query("select * from reactping_slack.invites")).rowCount, 0);
+  });
+  it("daily worker skips roster access and reconnect prompts when only the optional roster scope is absent", async () => {
+    app.slack.botScopes = [...REQUIRED_BOT_SCOPES];
+    app.slack.workspaceMembers = async () => {
+      throw new Error("roster must not be fetched");
+    };
+    const response = await daily(new Request(SITE, { headers: { authorization: "Bearer test" } }), {
+      store: app.store,
+      slack: app.slack,
+      siteUrl: SITE,
+      secret: "test",
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).reconnect.sent, 0);
+    assert.equal(app.slack.callsTo("postMessage").length, 0);
+  });
+
+  it("a workspace missing the optional scope does not fail or block another workspace's invitations", async () => {
+    await seed(app, "T2", "UADMIN");
+    await app.store.queueInvites("T1", ["UNEW"]);
+    await app.store.queueInvites("T2", ["UNEW"]);
+    app.slack.workspaceMembers = async (token) => {
+      if (token.includes("T1")) throw new SlackCallError("failed", "missing_scope");
+      return [{ id: "UNEW", team: "T2", active: true, admin: false }];
+    };
+    assert.equal(await createInvites(app.store, app.slack, SITE).daily(), true);
+    assert.equal(app.slack.callsTo("postMessage").length, 1);
+    const row = await db.pool().query("select team_id from reactping_slack.invites where sent_at is not null");
+    assert.deepEqual(row.rows, [{ team_id: "T2" }]);
   });
 });

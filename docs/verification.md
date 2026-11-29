@@ -94,7 +94,7 @@ After both fixes:
 
 Earlier builds (an October SQLite service and a November account-backed version) are in git history.
 
-## Workspace invitations ? November 29, 2026
+## Workspace invitations - November 29, 2026
 
 Verified in a separate Slack verification app, against the production Next.js build of the feature branch, a disposable local PostgreSQL database, and a temporary HTTPS callback tunnel. The production Slack app and production data were not modified. The account owner authorized testing with their own account and documenting remaining multi-user checks.
 
@@ -116,3 +116,7 @@ Verified in a separate Slack verification app, against the production Next.js bu
 | Separate recipient completes OAuth from an invitation                            | Live check pending                                     |
 
 The workspace had one active human member. To exercise an unconnected recipient, a temporary token-holder installation retained the verification bot token while the owner's connection was removed in the disposable database. All invitation delivery, button callbacks, OAuth, opt-out and disconnect interactions used real Slack APIs and the normal HTTP handler. The fixture does not establish coverage for a never-connected second member or an actual join event. Reminder timing was tested by aging disposable timestamps, without waiting a calendar week.
+
+The production invitation migration was applied through the authenticated Supabase CLI on November 29, 2026. Release preparation also integrated the worker with the Supabase Edge Function introduced by the current main branch. The former Vercel HTTP cron route is superseded. Multi-user and genuine join checks remain pending as listed above.
+
+The updated Supabase Edge Function entry point also passed Deno typechecking and a local Deno runtime smoke test against the disposable database: unauthenticated requests returned 401 and authenticated requests returned 200 with reconnect, announcement and invitation results. This smoke test had no connected recipients and does not replace the real Slack delivery checks above.
