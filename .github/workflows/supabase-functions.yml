@@ -25,6 +25,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        # Always the latest main, not the run's own commit, so re-running an old run can't roll the function back.
+        with:
+          ref: main
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         # Pinned: CLI 3.4.0 began requiring --yes in CI, so a new release can't change the deploy unnoticed.
         with:
