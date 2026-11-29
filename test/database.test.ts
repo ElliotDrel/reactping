@@ -37,15 +37,26 @@ describe("installations table", { skip: dbSkip }, () => {
   it("invalidates attempts even without existing rows, permits reinstall, and remembers older duplicate events", async () => {
     const store = new Store(db.pool(), randomBytes(32));
     const old = await store.beginInstallation();
-    assert.equal(await store.deleteTeam("T1", "EvFirst"), 0);
+    assert.equal(await store.deleteTeam("T1", "EvFirst", Math.floor(Date.now() / 1000)), 0);
     await assert.rejects(store.upsert(install("T1", "U1"), old), StaleInstallationError);
     await store.upsert(install("T2", "U2"), old);
     await persist(store, install("T1", "U1"));
-    assert.equal(await store.deleteTeam("T1", "EvSecond"), 1);
+    assert.equal(await store.deleteTeam("T1", "EvSecond", Math.floor(Date.now() / 1000)), 1);
     await persist(store, install("T1", "U1"));
-    for (const event of ["EvFirst", "EvSecond"]) assert.equal(await store.deleteTeam("T1", event), 0);
+    for (const event of ["EvFirst", "EvSecond"])
+      assert.equal(await store.deleteTeam("T1", event, Math.floor(Date.now() / 1000)), 0);
     assert.ok(await store.get("T1", "U1"));
     assert.ok(await store.get("T2", "U2"));
+  });
+
+  it("treats same-second chronology conservatively rather than preserving revoked credentials", async () => {
+    const store = new Store(db.pool(), randomBytes(32));
+    const attempt = await store.beginInstallation();
+    const eventTime = Math.floor(attempt.startedAt.getTime() / 1000);
+    await store.upsert(install("T1", "U1"), attempt);
+    assert.equal(await store.deleteTeam("T1", "EvSameSecond", eventTime), 1);
+    await assert.rejects(store.upsert(install("T1", "U1"), attempt), StaleInstallationError);
+    assert.equal(await store.get("T1", "U1"), undefined);
   });
 
   it("serializes concurrent cleanup and callback writes across Store instances", async () => {
@@ -56,7 +67,7 @@ describe("installations table", { skip: dbSkip }, () => {
       const generation = await first.beginInstallation();
       const results = await Promise.allSettled([
         first.upsert(install("T1", "U1"), generation),
-        second.deleteTeam("T1", "EvRace" + n),
+        second.deleteTeam("T1", "EvRace" + n, Math.floor(Date.now() / 1000)),
       ]);
       assert.equal(results[1]!.status, "fulfilled");
       const write = results[0]!;
@@ -199,8 +210,8 @@ describe("installations table", { skip: dbSkip }, () => {
     }
     assert.equal((await store.delete("T1", "U1"))?.userToken, "xoxp-T1-U1");
     assert.equal(await store.delete("T1", "U1"), undefined);
-    assert.equal(await store.deleteUsers("T2", ["U2"]), 0);
-    assert.equal(await store.deleteTeam("T1", "EvDirectTest"), 1);
+    assert.equal(await store.deleteUsers("T2", ["U2"], "EvUser", Math.floor(Date.now() / 1000)), 0);
+    assert.equal(await store.deleteTeam("T1", "EvDirectTest", Math.floor(Date.now() / 1000)), 1);
     assert.ok(await store.get("T2", "U1"));
 
     const seen = (await store.get("T2", "U1"))!;

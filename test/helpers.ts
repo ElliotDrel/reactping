@@ -285,6 +285,7 @@ export function eventEnvelope(teamId: string, event: Record<string, unknown>) {
     team_id: teamId,
     api_app_id: "AREACTPING",
     event_id: "Ev" + randomBytes(8).toString("hex"),
+    event_time: Math.floor(Date.now() / 1000),
     event,
   };
 }

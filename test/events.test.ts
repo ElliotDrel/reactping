@@ -283,6 +283,15 @@ describe("Slack events", { skip: dbSkip }, () => {
       }
     });
 
+    it("rejects missing or invalid lifecycle event times without deleting connections", async () => {
+      for (const event of [{ type: "app_uninstalled" }, { type: "tokens_revoked", tokens: { oauth: ["UAUTHOR"] } }]) {
+        for (const event_time of [undefined, 0, -1, "1800000000", 1.5, 253402300799]) {
+          assert.equal((await signedEvent(app, { ...eventEnvelope("T1", event), event_time })).status, 400);
+          assert.ok(await app.store.get("T1", "UOTHER"));
+        }
+      }
+    });
+
     it("returns an error (so Slack retries) when lifecycle cleanup cannot reach the database", async () => {
       app.store.deleteTeam = async () => {
         throw new Error("connection lost");

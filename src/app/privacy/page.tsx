@@ -31,8 +31,8 @@ export default function Privacy() {
         <p>
           We track when you connect and when you disconnect, and keep hourly totals of reactions handled and DMs sent,
           with no IDs, to catch outages. Workspace cleanup markers retain only the workspace ID, Slack event ID, and an
-          ordering number so a pending connection or repeated uninstall event cannot undo a removal. They contain no
-          user IDs, tokens, or messages.
+          event time and ordering number so a pending connection or repeated uninstall event cannot undo a removal. They
+          contain no user IDs, tokens, or messages.
         </p>
 
         <h2>Feedback</h2>
