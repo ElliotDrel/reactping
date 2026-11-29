@@ -31,5 +31,19 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-        # It checks its own bearer secret (from Vault), so Supabase's JWT check stays off.
-        run: supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
+        # The function checks its own bearer secret (from Vault), so Supabase's JWT check stays off. Whitespace and
+        # byte-order marks are stripped from the token first, and a token the CLI would reject is described by its shape (never its value),
+        # so a bad secret says what is wrong instead of only "Invalid access token format" (November 29, 2026).
+        run: |
+          # Windows PowerShell prepends a UTF-8 byte-order mark when piping into `gh secret set`, so drop any BOM too.
+          token="$(printf %s "$SUPABASE_ACCESS_TOKEN" | sed 's/\xEF\xBB\xBF//g' | tr -d '[:space:]')"
+          if ! [[ "$token" =~ ^sbp_(oauth_|v0_)?[a-f0-9]{40}$ ]]; then
+            # Only the known prefix is named, never the token's own characters, and every count is in characters.
+            case "$token" in
+              sbp_v0_*) prefix=sbp_v0_ ;; sbp_oauth_*) prefix=sbp_oauth_ ;; sbp_*) prefix=sbp_ ;; *) prefix=none ;;
+            esac
+            rest="${token#"${prefix#none}"}"; other="${rest//[a-f0-9]/}"
+            echo "::error::SUPABASE_ACCESS_TOKEN is not a Supabase access token: prefix ${prefix}, ${#token} characters, ${#rest} after the prefix, ${#other} not lowercase hex. Expected sbp_, sbp_v0_ or sbp_oauth_ then 40 lowercase hex characters."
+            exit 1
+          fi
+          SUPABASE_ACCESS_TOKEN="$token" supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
