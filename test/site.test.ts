@@ -102,7 +102,31 @@ describe("website", () => {
     // Whole-page limit was raised from 110 (Nov 16) to 150, 230, and 260 (Nov 17); then 235 words of <main> (its size
     // when the footer gained a link back to elliotdrel.com), and 265 for the search-intent Q&A "How do I get notified
     // when someone reacts to my Slack message?" (Nov 17). Long-form content belongs on /how-it-works and /security.
-    assert.ok(words <= 265, `homepage <main> has ${words} words`);
+    // The connected-user count and its per-workspace explanation add a small amount of useful copy.
+    assert.ok(words <= 295, `homepage <main> has ${words} words`);
+  });
+
+  it("renders usage totals as crawlable HTML, with an honest unavailable state", () => {
+    const page = html["index.html"]!;
+    assert.doesNotMatch(page, /<img[^>]+src="\/api\/stats"/);
+    assert.match(page, /class="stats"/);
+    const manifest = JSON.parse(read(".next/prerender-manifest.json"));
+    assert.equal(manifest.routes["/"].initialRevalidateSeconds, 300);
+    if (page.includes("Usage statistics are temporarily unavailable.")) return;
+    const stats = /<div class="stats">[\s\S]*?<\/div>/.exec(page)![0].replace(/<!--.*?-->/g, "");
+    assert.match(stats, /connected (?:user|users)/);
+    assert.match(page, /Users are counted per workspace/);
+    assert.match(stats, /reaction (?:DM|DMs)/);
+  });
+
+  it("qualifies tracking claims across copy, descriptions, structured data, and AI documentation", () => {
+    for (const [file, page] of Object.entries(html)) {
+      assert.doesNotMatch(page, /no tracking(?! of your Slack activity)/i, file);
+      assert.doesNotMatch(page, /runs no tracking/i, file);
+    }
+    assert.match(html["privacy.html"]!, /PostHog/);
+    assert.match(html["privacy.html"]!, /errors, and page speed/);
+    assert.match(read("public/llms.txt"), /website uses PostHog/);
   });
 
   it("loads only Next's own script files, and lets the CSP reach only this site and PostHog", () => {

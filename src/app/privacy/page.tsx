@@ -14,8 +14,8 @@ export default function Privacy() {
       <main id="main" className="page wrap prose">
         <h1>Privacy</h1>
         <p className="lede">
-          No tracking, and ReactPing never stores your messages. ReactPing is open source, so you can check everything
-          below.
+          No tracking of your Slack activity, and ReactPing never stores your messages. ReactPing is open source, so you
+          can check everything below.
         </p>
 
         <h2>What we store</h2>
@@ -58,8 +58,8 @@ export default function Privacy() {
         <p>
           Access tokens are encrypted with AES-256-GCM. While you add ReactPing, one signed, HttpOnly cookie links
           Slack's approval to your browser; it expires after 10 minutes and is cleared when you return. The website uses
-          PostHog to count visits and see which links bring people here; PostHog sets its own cookie and never receives
-          your Slack messages or tokens.
+          PostHog to measure visits, referral sources, installs that start from them, errors, and page speed; PostHog
+          sets its own cookie and never receives your Slack messages or tokens.
         </p>
 
         <h2>Service providers</h2>
