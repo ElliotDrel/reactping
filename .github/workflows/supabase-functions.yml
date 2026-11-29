@@ -37,8 +37,12 @@ jobs:
         run: |
           token="$(printf %s "$SUPABASE_ACCESS_TOKEN" | tr -d '[:space:]')"
           if ! [[ "$token" =~ ^sbp_(oauth_|v0_)?[a-f0-9]{40}$ ]]; then
-            rest="${token#sbp_}"; rest="${rest#v0_}"; rest="${rest#oauth_}"
-            echo "::error::SUPABASE_ACCESS_TOKEN is not a Supabase access token: starts '${token:0:7}', ${#token} characters, ${#rest} after the prefix, $(printf %s "$rest" | tr -d 'a-f0-9' | wc -c) non-hex. Expected sbp_, sbp_v0_ or sbp_oauth_ then 40 hex characters."
+            # Only the known prefix is named, never the token's own characters, and every count is in characters.
+            case "$token" in
+              sbp_v0_*) prefix=sbp_v0_ ;; sbp_oauth_*) prefix=sbp_oauth_ ;; sbp_*) prefix=sbp_ ;; *) prefix=none ;;
+            esac
+            rest="${token#"${prefix#none}"}"; other="${rest//[a-f0-9]/}"
+            echo "::error::SUPABASE_ACCESS_TOKEN is not a Supabase access token: prefix ${prefix}, ${#token} characters, ${#rest} after the prefix, ${#other} not lowercase hex. Expected sbp_, sbp_v0_ or sbp_oauth_ then 40 lowercase hex characters."
             exit 1
           fi
           SUPABASE_ACCESS_TOKEN="$token" supabase functions deploy reactping-daily --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt --use-api
