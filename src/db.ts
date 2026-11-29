@@ -59,11 +59,12 @@ export class Store {
   }
 
   /**
-   * Re-encrypts every row still on the previous key with the current one. Idempotent; a row reinstalled meanwhile is
-   * left alone (its new ciphertext is already on the current key). Counts only.
+   * Re-encrypts every row still on the previous key with the current one. Idempotent. A row written meanwhile (an
+   * install finishing on the previous deployment can still use the old key) is left alone and counted as `changed`;
+   * the next pass picks it up. Only a pass that finds every row `current` proves the old key can go. Counts only.
    */
-  async rotateTokens(): Promise<{ rotated: number; current: number; failed: number }> {
-    const totals = { rotated: 0, current: 0, failed: 0 };
+  async rotateTokens(): Promise<{ rotated: number; current: number; changed: number; failed: number }> {
+    const totals = { rotated: 0, current: 0, changed: 0, failed: 0 };
     const { rows } = await this.pool.query(`select team_id, user_id, bot_token, user_token from ${TABLE}`);
     for (const row of rows as Row[]) {
       const teamId = String(row.team_id);
@@ -74,7 +75,8 @@ export class Store {
       ] as const;
       const onCurrent = fields.every(([payload, aad]) => {
         try {
-          return decrypt(this.tokenKey, payload, aad) !== undefined;
+          decrypt(this.tokenKey, payload, aad);
+          return true;
         } catch {
           return false;
         }
@@ -87,12 +89,13 @@ export class Store {
         const [bot, user] = fields.map(([payload, aad]) =>
           encrypt(this.tokenKey, this.decryptToken(payload, aad), aad),
         );
-        await this.pool.query(
+        const result = await this.pool.query(
           `update ${TABLE} set bot_token = $3, user_token = $4
            where team_id = $1 and user_id = $2 and bot_token = $5 and user_token = $6`,
           [teamId, userId, bot, user, row.bot_token, row.user_token],
         );
-        totals.rotated++;
+        if (result.rowCount === 1) totals.rotated++;
+        else totals.changed++;
       } catch {
         totals.failed++;
       }

@@ -90,14 +90,39 @@ describe("installations table", { skip: dbSkip }, () => {
     assert.equal((await rotating.get("T1", "U1"))?.botToken, "xoxb-T1", "reads old rows during the rotation");
     await rotating.upsert(install("T2", "U1"));
 
-    assert.deepEqual(await rotating.rotateTokens(), { rotated: 2, current: 1, failed: 0 });
-    assert.deepEqual(await rotating.rotateTokens(), { rotated: 0, current: 3, failed: 0 }, "idempotent");
+    assert.deepEqual(await rotating.rotateTokens(), { rotated: 2, current: 1, changed: 0, failed: 0 });
+    assert.deepEqual(await rotating.rotateTokens(), { rotated: 0, current: 3, changed: 0, failed: 0 }, "idempotent");
     const after = new Store(db.pool(), newKey);
     assert.equal((await after.get("T1", "U2"))?.userToken, "xoxp-T1-U2", "the new key alone reads everything");
     await assert.rejects(new Store(db.pool(), oldKey).get("T1", "U1"));
 
     await new Store(db.pool(), randomBytes(32)).upsert(install("T3", "U1"));
-    assert.deepEqual(await rotating.rotateTokens(), { rotated: 0, current: 3, failed: 1 }, "an unknown key is counted");
+    assert.deepEqual(
+      await rotating.rotateTokens(),
+      { rotated: 0, current: 3, changed: 0, failed: 1 },
+      "an unknown key is counted",
+    );
+  });
+
+  it("reports a row reinstalled with the old key during rotation as changed, and rotates it on the next pass", async () => {
+    const [oldKey, newKey] = [randomBytes(32), randomBytes(32)];
+    const old = new Store(db.pool(), oldKey);
+    await old.upsert(install("T1", "U1"));
+    // An install finishing on the previous deployment writes between the rotation's read and its update.
+    const pool = db.pool();
+    const racing = Object.create(pool, {
+      query: {
+        value: async (text: string, values?: unknown[]) => {
+          if (text.trimStart().startsWith("update")) await old.upsert(install("T1", "U1"));
+          return pool.query(text, values);
+        },
+      },
+    });
+    const result = await new Store(racing, newKey, Date.now, oldKey).rotateTokens();
+    assert.deepEqual(result, { rotated: 0, current: 0, changed: 1, failed: 0 });
+    const rotating = new Store(db.pool(), newKey, Date.now, oldKey);
+    assert.deepEqual(await rotating.rotateTokens(), { rotated: 1, current: 0, changed: 0, failed: 0 });
+    assert.equal((await new Store(db.pool(), newKey).get("T1", "U1"))?.botToken, "xoxb-T1");
   });
 
   it("validates identities and workspace URLs in the schema as well", async () => {
