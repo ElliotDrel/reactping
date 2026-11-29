@@ -3,7 +3,7 @@ import { Footer, Header, pageMetadata } from "../site.tsx";
 export const metadata = pageMetadata({
   title: "How ReactPing protects your messages",
   description:
-    "ReactPing asks Slack for four permissions, never stores your messages, encrypts its tokens, and runs no tracking. Every claim links to the code.",
+    "ReactPing asks Slack for five permissions, never stores your messages, encrypts its tokens, and runs no tracking. Every claim links to the code.",
   path: "/security",
 });
 
@@ -22,13 +22,14 @@ export default function Security() {
           source, and every claim below links to the exact code.
         </p>
 
-        <h2>Four permissions</h2>
+        <h2>Five permissions</h2>
         <p>
           ReactPing asks Slack to see reactions, send messages as ReactPing, see messages that @mention ReactPing, and
-          add the /reactping command. It can't read channel history.
+          add the /reactping command, and read workspace members for admin-managed invitations. It can't read channel
+          history.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L4-L5`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L5-L6`}>
             See the permissions
           </a>
         </p>
@@ -37,16 +38,17 @@ export default function Security() {
         <p>
           When someone reacts to your message, ReactPing checks it's someone else's reaction to your message in the same
           workspace, then sends your DM. It answers only when you @mention it, type /reactping, or tap its buttons, and
-          your connection status is only ever shown to you.
+          workspace admins can see which members have not connected. Admin-enabled invitations can arrive when you join,
+          with weekly reminders until you connect or stop reminders.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L465-L499`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L473-L507`}>
             See the event handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L82-L228`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L232`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L143-L238`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L166-L276`}>
             See every Slack call it makes
           </a>
         </p>

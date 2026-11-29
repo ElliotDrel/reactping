@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Workspace admins can invite members, enable weekly connection reminders with member opt-out, invite new members automatically, and view members who have not connected.
+
 ## [1.8.0] - 2026-11-27
 
 ### Added

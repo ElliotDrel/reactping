@@ -43,13 +43,13 @@ const REPO = "https://github.com/ElliotDrel/reactping/blob/main/";
  * link is updated, so a privacy claim can never point readers at the wrong lines.
  */
 const SOURCE_LINKS: Record<string, RegExp[]> = {
-  "src/slack.ts#L4-L5": [
-    /BOT_SCOPES = \["chat:write", "app_mentions:read", "commands"\]/,
+  "src/slack.ts#L5-L6": [
+    /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L465-L499": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
-  "src/engagement.ts#L82-L228": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
-  "src/slack.ts#L143-L238": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
+  "src/handler.ts#L473-L507": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/engagement.ts#L83-L232": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
+  "src/slack.ts#L166-L276": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
     /create table reactping_slack\.installations/,
     /primary key \(team_id, user_id\)/,

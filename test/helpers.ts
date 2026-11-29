@@ -35,6 +35,7 @@ const MIGRATIONS = [
   read("../supabase/migrations/20261124164842_reactping_feedback_menu_source.sql"),
   read("../supabase/migrations/20261125175220_reactping_reconnect_reminders.sql"),
   read("../supabase/migrations/20261125180120_reactping_announcements.sql"),
+  read("../supabase/migrations/20261129000000_workspace_invites.sql"),
 ];
 
 export class Clock {
@@ -84,6 +85,12 @@ type Call = { method: string; args: unknown[] };
 
 /** In-memory Slack API double. Override any method per test. */
 export class FakeSlack implements SlackApi {
+  async workspaceMembers() {
+    return [];
+  }
+  async workspaceMember() {
+    return { id: "", admin: false, active: false };
+  }
   calls: Call[] = [];
   oauthResults = new Map<string, OAuthResult>();
   workspaceUrl: string | null = "https://acme.slack.com/";
@@ -157,7 +164,7 @@ export function oauthResult(teamId: string, userId: string, overrides: Partial<O
     enterpriseId: null,
     isEnterpriseInstall: false,
     botToken: `xoxb-${teamId}`,
-    botScopes: ["chat:write", "app_mentions:read", "commands"],
+    botScopes: ["chat:write", "app_mentions:read", "commands", "users:read"],
     userId,
     userToken: `xoxp-${teamId}-${userId}`,
     userScopes: ["reactions:read"],

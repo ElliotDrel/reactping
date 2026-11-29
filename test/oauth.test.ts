@@ -15,7 +15,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal(res.status, 302);
       const location = new URL(res.headers.get("location")!);
       assert.equal(location.origin + location.pathname, "https://slack.com/oauth/v2/authorize");
-      assert.equal(location.searchParams.get("scope"), "chat:write,app_mentions:read,commands");
+      assert.equal(location.searchParams.get("scope"), "chat:write,app_mentions:read,commands,users:read");
       assert.equal(location.searchParams.get("user_scope"), "reactions:read");
       assert.equal(location.searchParams.get("redirect_uri"), `${SITE}/api/slack/oauth/callback`);
       const state = location.searchParams.get("state")!;
@@ -93,7 +93,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal(app.slack.callsTo("revoke").length, 0);
       // The granted bot scopes are recorded, so the workspace counts as up to date for reconnect reminders.
       const { rows } = await app.store.pool.query("select bot_scopes from reactping_slack.installations");
-      assert.deepEqual(rows, [{ bot_scopes: ["chat:write", "app_mentions:read", "commands"] }]);
+      assert.deepEqual(rows, [{ bot_scopes: ["chat:write", "app_mentions:read", "commands", "users:read"] }]);
     });
 
     it("does not create Slack links from a missing or malformed app ID", async () => {

@@ -1,3 +1,4 @@
+import { createInvites } from "./invites.ts";
 import type { Config } from "./config.ts";
 import { deriveKey, hmac, safeEqual } from "./crypto.ts";
 import type { FeedbackSource, Installation, ReactionOutcome, Store } from "./db.ts";
@@ -23,6 +24,7 @@ import { resultPage, statsImage } from "./pages.ts";
 import {
   APP_ID,
   BOT_SCOPES,
+  REQUIRED_BOT_SCOPES,
   classifySlackError,
   SlackCallError,
   TEAM_ID,
@@ -158,6 +160,7 @@ export function createHandler(deps: Deps | null): Handler {
   const redirectUri = `${config.siteUrl}/api/slack/oauth/callback`;
   const siteHost = new URL(config.siteUrl).host;
   const lastAlert = new Map<string, number>();
+  const invites = createInvites(store, slack, config.siteUrl);
   const engagement = createEngagement(store, slack, config.siteUrl);
 
   /** Sends an operator alert after the response; `key` limits repeats of the same failure. */
@@ -200,7 +203,7 @@ export function createHandler(deps: Deps | null): Handler {
         log("warn", "home_scope_check_failed", { error: classifySlackError(error).message });
       }
     }
-    const upgrade = scopes !== undefined && BOT_SCOPES.some((scope) => !scopes.includes(scope));
+    const upgrade = scopes !== undefined && REQUIRED_BOT_SCOPES.some((scope) => !scopes.includes(scope));
     const reconnectUrl = upgrade ? installLink(config.siteUrl, installation.teamId) : undefined;
     await slack.publishHome(
       installation.botToken,
@@ -312,7 +315,7 @@ export function createHandler(deps: Deps | null): Handler {
     }
     if (
       !USER_SCOPES.every((s) => result.userScopes.includes(s)) ||
-      !BOT_SCOPES.every((s) => result.botScopes.includes(s))
+      !REQUIRED_BOT_SCOPES.every((s) => result.botScopes.includes(s))
     ) {
       await revokeRejectedGrant(result);
       return page(400, "scopes");
@@ -334,7 +337,7 @@ export function createHandler(deps: Deps | null): Handler {
     const installation = await store.upsert({ teamId, userId, workspaceUrl, botToken, userToken });
     // The grant carries every scope (checked above), and bot scopes belong to the workspace, so this marks the whole
     // workspace up to date and stops its reconnect reminders.
-    background("scopes", () => store.setBotScopes(teamId, result.botScopes, BOT_SCOPES));
+    background("scopes", () => store.setBotScopes(teamId, result.botScopes, REQUIRED_BOT_SCOPES));
     const appId = result.appId && APP_ID.test(result.appId) ? result.appId : null;
     const destination = appId ? { appId, teamId } : undefined;
     // Reconnecting refreshes the tokens without a second welcome DM (flow 7).
@@ -349,6 +352,7 @@ export function createHandler(deps: Deps | null): Handler {
       const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl));
       await slack.postMessage(installation.botToken, installation.userId, welcome.text, { blocks: welcome.blocks });
       await home(installation, true);
+      await invites.welcome(installation.teamId, installation.userId, installation.botToken);
     });
     return page(200, "connected", destination);
   }
@@ -402,7 +406,11 @@ export function createHandler(deps: Deps | null): Handler {
       if (event.type === "reaction_added") background("retry", () => store.countOutcome("retry"));
       return plain(200);
     }
-    if (event.type === "reaction_added") background("reaction", () => notify(teamId, event));
+    if (event.type === "team_join") {
+      const person = event.user as unknown as { id?: unknown };
+      if (typeof person?.id === "string" && USER_ID.test(person.id))
+        background("invite_join", () => invites.joined(teamId, person.id as string));
+    } else if (event.type === "reaction_added") background("reaction", () => notify(teamId, event));
     else if (event.type === "app_home_opened") background("home", () => openHome(teamId, event));
     else if (event.type === "app_mention")
       background("mention", () => engagement.mention(teamId, event, body.api_app_id));
@@ -509,10 +517,11 @@ export function createHandler(deps: Deps | null): Handler {
     const totals = {
       reconnect: (await step("daily_reconnect", reconnectReminders)) ?? null,
       announcement: (await step("daily_announcement", announce)) ?? null,
+      invites: (await step("daily_invites", () => invites.daily())) ?? null,
     };
     log("info", "daily_cron", { ...totals.reconnect, ...prefix("announcement_", totals.announcement ?? {}) });
     // A failed step still lets the other run, but fails the request so Vercel Cron shows the run as failed.
-    const status = totals.reconnect && totals.announcement ? 200 : 500;
+    const status = totals.invites && totals.reconnect && totals.announcement ? 200 : 500;
     return new Response(JSON.stringify(totals), { status, headers: { "content-type": "application/json" } });
   }
 
@@ -530,13 +539,18 @@ export function createHandler(deps: Deps | null): Handler {
         ? await slack.authTest(bot).then((r) => r.scopes, failedStep("reconnect_scope_check"))
         : undefined;
       if (!scopes) return;
-      await store.setBotScopes(teamId, scopes, BOT_SCOPES);
-      if (BOT_SCOPES.every((scope) => scopes.includes(scope))) return;
+      await store.setBotScopes(teamId, scopes, REQUIRED_BOT_SCOPES);
+      if (REQUIRED_BOT_SCOPES.every((scope) => scopes.includes(scope))) return;
       totals.outdated++;
       const link = installLink(config.siteUrl, teamId);
       const text = `New: mention @ReactPing or type /reactping to send yourself a test notification or share ReactPing with teammates. Reconnect to turn it on: ${link}`;
       // Claimed before sending, so a failed DM uses up that reminder; the follow-up still comes a week later.
-      for (const person of await store.claimReconnectPrompts(teamId, BOT_SCOPES, RECONNECT_PROMPTS, RECONNECT_GAP_MS)) {
+      for (const person of await store.claimReconnectPrompts(
+        teamId,
+        REQUIRED_BOT_SCOPES,
+        RECONNECT_PROMPTS,
+        RECONNECT_GAP_MS,
+      )) {
         await slack.postMessage(person.botToken, person.userId, text, { blocks: upgradeBlocks(link) }).then(
           () => totals.sent++,
           (error: unknown) => (failedStep("reconnect_dm")(error), totals.failed++),
@@ -623,6 +637,11 @@ export function createHandler(deps: Deps | null): Handler {
       typeof userId === "string" &&
       USER_ID.test(userId) &&
       (userTeam === undefined || userTeam === teamId);
+    const inviteAction = payload.actions?.[0]?.action_id;
+    if (valid && typeof inviteAction === "string" && inviteAction.startsWith("rp_invite_")) {
+      background("invite_action", () => invites.action(teamId, userId, inviteAction));
+      return plain(200);
+    }
     if (valid && payload.actions?.some((a) => a.action_id === MUTE_ACTION)) {
       await store.muteAnnouncements(teamId, userId);
       const response = responseUrl(payload.response_url);

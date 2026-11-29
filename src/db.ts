@@ -156,6 +156,68 @@ export class Store {
     return rows[0] ? this.toInstallation(rows[0] as Row) : undefined;
   }
 
+  async connectedUsers(team: string): Promise<Set<string>> {
+    const { rows } = await this.pool.query(`select user_id from ${TABLE} where team_id = $1`, [team]);
+    return new Set(rows.map((r) => String(r.user_id)));
+  }
+
+  async queueInvites(team: string, users: string[]): Promise<void> {
+    await this.pool.query(
+      `insert into reactping_slack.invites (team_id, user_id)
+      select $1, unnest($2::text[]) on conflict do nothing`,
+      [team, users],
+    );
+  }
+
+  async invitedUsers(team: string, weekly: boolean): Promise<string[]> {
+    const { rows } = await this.pool.query(
+      `select i.user_id from reactping_slack.invites i
+      where i.team_id = $1 and not i.opted_out
+        and (i.sent_at is null or ($2 and i.sent_at <= $3))
+        and not exists (select 1 from ${TABLE} c where c.team_id = i.team_id and c.user_id = i.user_id)
+      order by i.sent_at nulls first limit 100`,
+      [team, weekly, new Date(this.now() - 7 * 86400000)],
+    );
+    return rows.map((r) => String(r.user_id));
+  }
+
+  async inviteSettings(team: string): Promise<{ weekly: boolean; new_members: boolean }> {
+    const { rows } = await this.pool.query(
+      "select weekly, new_members from reactping_slack.invite_settings where team_id = $1",
+      [team],
+    );
+    return rows[0] ?? { weekly: false, new_members: false };
+  }
+
+  async setInvites(team: string, field: "weekly" | "new_members", enabled: boolean): Promise<void> {
+    await this.pool.query(
+      `insert into reactping_slack.invite_settings (team_id, ${field}) values ($1, $2)
+      on conflict (team_id) do update set ${field} = excluded.${field}`,
+      [team, enabled],
+    );
+  }
+
+  async stopInvites(team: string, user: string): Promise<void> {
+    await this.pool.query(
+      `insert into reactping_slack.invites (team_id, user_id, opted_out) values ($1, $2, true)
+      on conflict (team_id, user_id) do update set opted_out = true`,
+      [team, user],
+    );
+  }
+
+  /** Claim before sending. Ambiguous network failures consume this week's attempt. */
+  async claimInvite(team: string, user: string, weekly: boolean): Promise<boolean> {
+    const result = await this.pool.query(
+      `insert into reactping_slack.invites (team_id, user_id, sent_at)
+      select $1, $2, $3 where not exists (select 1 from ${TABLE} where team_id = $1 and user_id = $2)
+      on conflict (team_id, user_id) do update set sent_at = excluded.sent_at
+      where not invites.opted_out and (invites.sent_at is null or ($4 and invites.sent_at <= $5))
+      returning user_id`,
+      [team, user, new Date(this.now()), weekly, new Date(this.now() - 7 * 86400000)],
+    );
+    return Boolean(result.rowCount);
+  }
+
   /** Workspaces with at least one connection. */
   async teams(): Promise<string[]> {
     const { rows } = await this.pool.query(`select distinct team_id from ${TABLE}`);
@@ -239,6 +301,7 @@ export class Store {
 
   /** Deletes exactly this installation and returns it (for revoking its user grant), if it existed. */
   async delete(teamId: string, userId: string): Promise<Installation | undefined> {
+    await this.stopInvites(teamId, userId);
     const { rows } = await this.pool.query(`delete from ${TABLE} where team_id = $1 and user_id = $2 returning *`, [
       teamId,
       userId,
@@ -258,6 +321,7 @@ export class Store {
   /** Deletes the given users' installations in one workspace (their user grants were revoked). */
   async deleteUsers(teamId: string, userIds: string[]): Promise<number> {
     if (userIds.length === 0) return 0;
+    for (const user of userIds) await this.stopInvites(teamId, user);
     const result = await this.pool.query(`delete from ${TABLE} where team_id = $1 and user_id = any($2::text[])`, [
       teamId,
       userIds,
@@ -267,6 +331,8 @@ export class Store {
 
   /** Deletes every installation in one workspace (app uninstalled or bot token revoked). */
   async deleteTeam(teamId: string): Promise<number> {
+    await this.pool.query("delete from reactping_slack.invites where team_id = $1", [teamId]);
+    await this.pool.query("delete from reactping_slack.invite_settings where team_id = $1", [teamId]);
     const result = await this.pool.query(`delete from ${TABLE} where team_id = $1`, [teamId]);
     return result.rowCount ?? 0;
   }

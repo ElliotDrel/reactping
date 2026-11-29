@@ -6,13 +6,13 @@ A Slack app that DMs you when someone reacts to your messages. Free forever and 
 
 ## What it does
 
-When someone else reacts to a message you wrote, ReactPing's bot DMs you the emoji, who reacted, a link to the message, and a one-line preview of it. It asks for user `reactions:read` and bot `chat:write`, `app_mentions:read`, and `commands`.
+When someone else reacts to a message you wrote, ReactPing's bot DMs you the emoji, who reacted, a link to the message, and a one-line preview of it. It asks for user `reactions:read` and bot `chat:write`, `app_mentions:read`, `commands`, and `users:read`.
 
 Why it exists: Slack lists reactions in its Activity tab, but its [notification settings](https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications) alert you for DMs, mentions, thread replies, and keywords, not reactions. ReactPing fills that gap.
 
 - **Same workspace only.** A reaction notifies only that workspace's connected author. There is no cross-workspace routing.
 - **Slack is the account.** You are your Slack workspace ID plus user ID. No email or password.
-- **Stores no messages.** The preview is fetched when the DM is sent and never stored or logged. ReactPing stores encrypted tokens, granted permissions, and reconnect reminders sent, and announcement delivery and mute status per connected person, workspace-level connect and disconnect events, a total of notifications sent, and hourly counts of reaction outcomes for outage alerts.
+- **Stores no messages.** The preview is fetched when the DM is sent and never stored or logged. ReactPing stores encrypted tokens, granted permissions, and reconnect reminders sent, announcement delivery and mute status per connected person, workspace invite settings and per-member invitation timestamps and opt-outs, workspace-level connect and disconnect events, a total of notifications sent, and hourly counts of reaction outcomes for outage alerts.
 - **Best effort.** Slack's request is acknowledged immediately and the DM is sent right after. Nothing is queued, retried, or backfilled, so an occasional notification can be lost.
 - **Disconnect anytime** from ReactPing's Home tab in Slack, or remove the app from the workspace.
 

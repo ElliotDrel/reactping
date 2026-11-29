@@ -1,7 +1,8 @@
 import { ErrorCode, LogLevel, WebClient, type Logger, type View, type WebClientOptions } from "@slack/web-api";
 import type { SlackMessage } from "./menu.ts";
 
-export const BOT_SCOPES = ["chat:write", "app_mentions:read", "commands"];
+export const REQUIRED_BOT_SCOPES = ["chat:write", "app_mentions:read", "commands"];
+export const BOT_SCOPES = [...REQUIRED_BOT_SCOPES, "users:read"];
 export const USER_SCOPES = ["reactions:read"];
 export const SLACK_TIMEOUT_MS = 5_000;
 
@@ -44,7 +45,15 @@ export interface ReactedMessage {
   counts: Record<string, number>;
 }
 
+export interface WorkspaceMember {
+  id: string;
+  team?: string;
+  admin: boolean;
+  active: boolean;
+}
 export interface SlackApi {
+  workspaceMembers(botToken: string): Promise<WorkspaceMember[]>;
+  workspaceMember(botToken: string, user: string): Promise<WorkspaceMember>;
   oauthAccess(code: string, redirectUri: string): Promise<OAuthResult>;
   /** Workspace ID and URL that a bot token belongs to. */
   /** The bot's workspace and URL, plus the scopes it holds (from Slack's `x-oauth-scopes` header) when Slack sends them. */
@@ -140,7 +149,35 @@ export function createSlackApi(options: {
     }
   }
 
+  const member = (u: {
+    id?: string;
+    team_id?: string;
+    is_admin?: boolean;
+    is_owner?: boolean;
+    deleted?: boolean;
+    is_bot?: boolean;
+    is_app_user?: boolean;
+  }): WorkspaceMember => ({
+    id: u.id ?? "",
+    team: u.team_id,
+    admin: u.is_admin === true || u.is_owner === true,
+    active: !u.deleted && !u.is_bot && !u.is_app_user && u.id !== "USLACKBOT",
+  });
   return {
+    async workspaceMembers(botToken) {
+      const people: WorkspaceMember[] = [];
+      let cursor: string | undefined;
+      do {
+        const res = await call(() => client.users.list({ token: botToken, limit: 200, cursor }));
+        people.push(...(res.members ?? []).map(member));
+        cursor = res.response_metadata?.next_cursor || undefined;
+      } while (cursor);
+      return people;
+    },
+    async workspaceMember(botToken, user) {
+      const res = await call(() => client.users.info({ token: botToken, user }));
+      return member(res.user ?? {});
+    },
     async oauthAccess(code, redirectUri) {
       const res = await call(() =>
         client.oauth.v2.access({

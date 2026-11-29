@@ -25,7 +25,8 @@ export default function Privacy() {
           send your DMs. We also note which Slack permissions your workspace has granted ReactPing, and how many
           reminders to reconnect we've sent you (at most two) when a new feature needs a permission your workspace
           hasn't approved yet. For occasional announcements, we note the last one we sent you and whether you muted
-          them.
+          them. For workspace invitations, we store workspace settings, invited member IDs, the last invitation time,
+          and reminder opt-outs. Admins can see which active members have not connected.
         </p>
         <p>
           We track when you connect and when you disconnect, and keep hourly totals of reactions handled and DMs sent,
