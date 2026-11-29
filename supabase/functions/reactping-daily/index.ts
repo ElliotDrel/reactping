@@ -9,7 +9,7 @@
 import { Buffer } from "node:buffer";
 import { parseOrigin } from "../../../src/config.ts";
 import { deriveKey } from "../../../src/crypto.ts";
-import { daily } from "../../../src/daily.ts";
+import { daily, errorCode } from "../../../src/daily.ts";
 import { createPool, Store } from "../../../src/db.ts";
 import { log } from "../../../src/log.ts";
 import { createSlackApi } from "../../../src/slack.ts";
@@ -23,6 +23,10 @@ function readKey(name: string): Buffer | undefined {
 
 const tokenKey = (key: Buffer) => deriveKey(key, "installation-tokens");
 
+/** Kept for the worker's life: idle connections close after 5s, and an unauthenticated request costs no query. */
+let pool: ReturnType<typeof createPool> | undefined;
+let secret: Promise<string | undefined> | undefined;
+
 Deno.serve(async (request) => {
   const key = readKey("ENCRYPTION_KEY");
   const next = readKey("ENCRYPTION_KEY_NEXT");
@@ -31,26 +35,27 @@ Deno.serve(async (request) => {
     log("error", "not_configured", { encryption_key: !!key, database_url: !!databaseUrl });
     return new Response("not_configured", { status: 503 });
   }
-  // Supabase's URL carries sslmode; createPool sets TLS itself (always verifying), so drop the URL's SSL options.
-  const url = new URL(databaseUrl);
-  for (const option of ["ssl", "sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(option);
-  const pool = createPool(url.href);
+  if (!pool) {
+    // Supabase's URL carries sslmode; createPool sets TLS itself (always verifying), so drop the URL's SSL options.
+    const url = new URL(databaseUrl);
+    for (const option of ["ssl", "sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(option);
+    pool = createPool(url.href);
+  }
   try {
-    const { rows } = await pool.query(
-      "select decrypted_secret from vault.decrypted_secrets where name = 'reactping_daily_secret'",
-    );
+    secret ??= pool
+      .query("select decrypted_secret from vault.decrypted_secrets where name = 'reactping_daily_secret'")
+      .then(({ rows }) => rows[0]?.decrypted_secret);
     return await daily(request, {
       // While rotating (docs/setup.md), read rows on either key, like Vercel does.
       store: next ? new Store(pool, tokenKey(next), Date.now, tokenKey(key)) : new Store(pool, tokenKey(key)),
       // Only bot-token calls (auth.test, chat.postMessage); OAuth credentials aren't needed.
       slack: createSlackApi({ clientId: "", clientSecret: "" }),
       siteUrl: parseOrigin(Deno.env.get("PUBLIC_SITE_URL")?.trim() || "https://reactping.com"),
-      secret: rows[0]?.decrypted_secret,
+      secret: await secret,
     });
   } catch (error) {
-    log("error", "daily_failed", { error: (error as Error)?.name });
+    secret = undefined; // A failed lookup is retried on the next request.
+    log("error", "daily_failed", { error: errorCode(error) });
     return new Response("error", { status: 500 });
-  } finally {
-    await pool.end();
   }
 });

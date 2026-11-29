@@ -27,18 +27,17 @@ const prefix = (p: string, o: Record<string, number>) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [p + k, v]));
 
 /**
- * Logs a failed step by its error code only, and yields undefined so the caller can carry on. Slack client errors
- * carry a "slack_*" code; Postgres errors a five-character SQLSTATE (logged as `db_42P01`); anything else its name.
+ * A loggable code for an error, never its message: Slack client errors carry a "slack_*" code; Postgres errors a
+ * five-character SQLSTATE (logged as `db_42P01`); anything else its name. failedStep logs it and yields undefined.
  */
-const failedStep = (step: string) => (error: unknown) => {
+export function errorCode(error: unknown): string {
   const code = String((error as { code?: unknown })?.code);
-  const name =
-    error instanceof SlackCallError || code.startsWith("slack_")
-      ? classifySlackError(error).message
-      : /^[0-9A-Z]{5}$/.test(code)
-        ? `db_${code}`
-        : (error as Error)?.name;
-  log("warn", "step_failed", { step, error: name });
+  if (error instanceof SlackCallError || code.startsWith("slack_")) return classifySlackError(error).message;
+  return /^[0-9A-Z]{5}$/.test(code) ? `db_${code}` : String((error as Error)?.name);
+}
+
+const failedStep = (step: string) => (error: unknown) => {
+  log("warn", "step_failed", { step, error: errorCode(error) });
   return undefined;
 };
 

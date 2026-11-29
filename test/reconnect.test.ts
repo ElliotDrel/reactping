@@ -16,8 +16,14 @@ describe("reconnect reminders (daily cron)", { skip: dbSkip }, () => {
     await seed(app, "T1", "UOTHER");
   });
 
-  const deps = (secret: string | undefined = SECRET) => ({ store: app.store, slack: app.slack, siteUrl: SITE, secret });
-  const run = async (auth = `Bearer ${SECRET}`, secret: string | undefined = SECRET) => {
+  // null means no secret configured (undefined would pick up the default).
+  const deps = (secret: string | null = SECRET) => ({
+    store: app.store,
+    slack: app.slack,
+    siteUrl: SITE,
+    secret: secret ?? undefined,
+  });
+  const run = async (auth = `Bearer ${SECRET}`, secret: string | null = SECRET) => {
     const res = await daily(
       new Request("https://functions.example.test/reactping-daily", { headers: auth ? { authorization: auth } : {} }),
       deps(secret),
@@ -35,7 +41,8 @@ describe("reconnect reminders (daily cron)", { skip: dbSkip }, () => {
   it("refuses requests without the cron secret, and stays off when none is configured", async () => {
     assert.equal((await run("")).status, 401);
     assert.equal((await run("Bearer wrong")).status, 401);
-    assert.equal((await run(`Bearer ${SECRET}`, "")).status, 401, "no secret configured");
+    assert.equal((await run(`Bearer ${SECRET}`, null)).status, 401, "no secret configured");
+    assert.equal((await run("Bearer ", "")).status, 401, "an empty secret never matches");
     assert.equal(app.slack.calls.length, 0);
   });
 
