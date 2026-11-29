@@ -1,6 +1,12 @@
 import type { Config } from "./config.ts";
 import { deriveKey, hmac, safeEqual } from "./crypto.ts";
-import type { FeedbackSource, Installation, ReactionOutcome, Store } from "./db.ts";
+import {
+  StaleInstallationError,
+  type FeedbackSource,
+  type Installation,
+  type ReactionOutcome,
+  type Store,
+} from "./db.ts";
 import { log } from "./log.ts";
 import {
   DISCONNECT_ACTION,
@@ -265,6 +271,7 @@ export function createHandler(deps: Deps | null): Handler {
     const code = url.searchParams.get("code");
     if (!code || !OAUTH_CODE.test(code)) return page(400, "failed");
 
+    const generation = await store.beginInstallation();
     let result: OAuthResult;
     try {
       result = await slack.oauthAccess(code, redirectUri);
@@ -314,7 +321,15 @@ export function createHandler(deps: Deps | null): Handler {
     }
 
     const existing = await store.get(teamId, userId);
-    const installation = await store.upsert({ teamId, userId, workspaceUrl, botToken, userToken });
+    let installation: Installation;
+    try {
+      installation = await store.upsert({ teamId, userId, workspaceUrl, botToken, userToken }, generation);
+    } catch (error) {
+      if (!(error instanceof StaleInstallationError)) throw error;
+      // Uninstall already revokes the old grants. A newer install may reuse this token, so do not revoke it here.
+      log("info", "oauth_install_invalidated", { teamId });
+      return page(409, "failed");
+    }
     // The grant carries every scope (checked above), and bot scopes belong to the workspace, so this marks the whole
     // workspace up to date and stops its reconnect reminders.
     background("scopes", () => store.setBotScopes(teamId, result.botScopes, BOT_SCOPES));
@@ -341,7 +356,14 @@ export function createHandler(deps: Deps | null): Handler {
   async function events(request: Request): Promise<Response> {
     const raw = await signedBody(request);
     if (raw instanceof Response) return raw;
-    let body: { type?: unknown; challenge?: unknown; team_id?: unknown; event?: SlackEvent; api_app_id?: unknown };
+    let body: {
+      type?: unknown;
+      challenge?: unknown;
+      team_id?: unknown;
+      event_id?: unknown;
+      event?: SlackEvent;
+      api_app_id?: unknown;
+    };
     try {
       body = JSON.parse(raw);
     } catch {
@@ -356,10 +378,14 @@ export function createHandler(deps: Deps | null): Handler {
       return plain(200);
     }
 
+    const lifecycleId =
+      typeof body.event_id === "string" && /^Ev[A-Za-z0-9]{1,198}$/.test(body.event_id) ? body.event_id : undefined;
+
     // Lifecycle cleanup is idempotent and runs before the 200, so Slack's retries are welcome here.
     // Activity is recorded only for rows actually deleted, so a retried event never counts twice.
     if (event.type === "app_uninstalled") {
-      const removed = await store.deleteTeam(teamId);
+      if (!lifecycleId) return plain(400, "invalid_event_id");
+      const removed = await store.deleteTeam(teamId, lifecycleId);
       log("info", "app_uninstalled", { teamId, installations: removed });
       background("activity", () => store.recordActivity(teamId, "uninstalled", removed));
       return plain(200);
@@ -367,8 +393,9 @@ export function createHandler(deps: Deps | null): Handler {
     if (event.type === "tokens_revoked") {
       // A revoked bot token means nobody in the workspace can be DMed; revoked user tokens stop those users only.
       const botRevoked = strings(event.tokens?.bot).length > 0;
+      if (botRevoked && !lifecycleId) return plain(400, "invalid_event_id");
       const removed = botRevoked
-        ? await store.deleteTeam(teamId)
+        ? await store.deleteTeam(teamId, lifecycleId!)
         : await store.deleteUsers(
             teamId,
             strings(event.tokens?.oauth).filter((id) => USER_ID.test(id)),

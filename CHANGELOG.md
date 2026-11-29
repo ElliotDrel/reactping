@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Uninstall during OAuth.** Workspace cleanup now atomically invalidates pending connections across server instances, preventing removed users from reappearing in usage totals. Later reinstalls remain possible, and repeated cleanup events cannot delete them.
+
 ## [1.9.0] - 2026-11-29
 
 ### Added

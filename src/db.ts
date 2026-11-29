@@ -36,6 +36,10 @@ export function createPool(connectionString: string, ca?: string): pg.Pool {
   return pool;
 }
 
+export class StaleInstallationError extends Error {
+  override name = "StaleInstallationError";
+}
+
 export class Store {
   readonly pool: pg.Pool;
   private readonly tokenKey: Buffer;
@@ -126,27 +130,65 @@ export class Store {
     };
   }
 
-  /** Creates or replaces this Slack user's installation in this workspace only. */
-  async upsert(install: NewInstallation): Promise<Installation> {
-    const { teamId, userId } = install;
-    const now = new Date(this.now());
+  /** Reserve before exchanging the OAuth code, while the authorized workspace is still unknown. */
+  async beginInstallation(): Promise<string> {
     const { rows } = await this.pool.query(
-      `insert into ${TABLE} (team_id, user_id, workspace_url, bot_token, user_token, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $6)
-       on conflict (team_id, user_id) do update set
-         workspace_url = excluded.workspace_url, bot_token = excluded.bot_token,
-         user_token = excluded.user_token, updated_at = excluded.updated_at
-       returning *`,
-      [
-        teamId,
-        userId,
-        install.workspaceUrl,
-        encrypt(this.tokenKey, install.botToken, this.aad(teamId, userId, "bot")),
-        encrypt(this.tokenKey, install.userToken, this.aad(teamId, userId, "user")),
-        now,
-      ],
+      "select nextval('reactping_slack.installation_generation')::text as generation",
     );
-    return this.toInstallation(rows[0] as Row);
+    return String(rows[0]!.generation);
+  }
+
+  /** A short, workspace-scoped transaction. No Slack calls run while this lock is held. */
+  private async workspaceWrite<T>(teamId: string, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    let discard = false;
+    try {
+      // A fresh snapshot after waiting for the lock is required for the lifecycle guard.
+      await client.query("begin isolation level read committed");
+      await client.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", ["reactping:workspace:" + teamId]);
+      const value = await work(client);
+      await client.query("commit");
+      return value;
+    } catch (error) {
+      try {
+        await client.query("rollback");
+      } catch {
+        discard = true;
+      }
+      throw error;
+    } finally {
+      client.release(discard);
+    }
+  }
+
+  /** Complete only an OAuth attempt that predates no cleanup of its authorized workspace. */
+  async upsert(install: NewInstallation, generation: string): Promise<Installation> {
+    return this.workspaceWrite(install.teamId, async (client) => {
+      const { teamId, userId } = install;
+      const now = new Date(this.now());
+      const { rows } = await client.query(
+        `insert into ${TABLE} (team_id, user_id, workspace_url, bot_token, user_token, created_at, updated_at)
+         select $1, $2, $3, $4, $5, $6, $6
+         where not exists (
+           select 1 from reactping_slack.workspace_invalidations where team_id = $1 and generation > $7::bigint
+         )
+         on conflict (team_id, user_id) do update set
+           workspace_url = excluded.workspace_url, bot_token = excluded.bot_token,
+           user_token = excluded.user_token, updated_at = excluded.updated_at
+         returning *`,
+        [
+          teamId,
+          userId,
+          install.workspaceUrl,
+          encrypt(this.tokenKey, install.botToken, this.aad(teamId, userId, "bot")),
+          encrypt(this.tokenKey, install.userToken, this.aad(teamId, userId, "user")),
+          now,
+          generation,
+        ],
+      );
+      if (!rows[0]) throw new StaleInstallationError("Workspace was removed during OAuth");
+      return this.toInstallation(rows[0] as Row);
+    });
   }
 
   async get(teamId: string, userId: string): Promise<Installation | undefined> {
@@ -266,10 +308,19 @@ export class Store {
     return result.rowCount ?? 0;
   }
 
-  /** Deletes every installation in one workspace (app uninstalled or bot token revoked). */
-  async deleteTeam(teamId: string): Promise<number> {
-    const result = await this.pool.query(`delete from ${TABLE} where team_id = $1`, [teamId]);
-    return result.rowCount ?? 0;
+  /** Invalidate callbacks and remove connections atomically; duplicate Slack events cannot undo a reinstall. */
+  async deleteTeam(teamId: string, eventId: string): Promise<number> {
+    return this.workspaceWrite(teamId, async (client) => {
+      const invalidation = await client.query(
+        `insert into reactping_slack.workspace_invalidations (team_id, event_id, generation)
+         values ($1, $2, nextval('reactping_slack.installation_generation'))
+         on conflict (team_id, event_id) do nothing returning generation`,
+        [teamId, eventId],
+      );
+      if (invalidation.rowCount === 0) return 0;
+      const result = await client.query(`delete from ${TABLE} where team_id = $1`, [teamId]);
+      return result.rowCount ?? 0;
+    });
   }
 
   /** Logs a connection change for a workspace. No user IDs: only the workspace, the event, and how many installs. */

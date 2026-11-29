@@ -41,7 +41,7 @@ export default function Security() {
           your connection status is only ever shown to you.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L448-L482`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L475-L509`}>
             See the event handling
           </a>
           <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L82-L228`}>
@@ -56,7 +56,9 @@ export default function Security() {
         <p>
           One row per connected person: your Slack workspace and user IDs, the workspace URL, and encrypted access
           tokens. Connection events record the workspace ID; reaction counts are hourly totals with no IDs; feedback you
-          send is kept separately.
+          send is kept separately. Workspace cleanup markers keep a workspace ID, Slack event ID, and ordering number so
+          pending connections and repeated uninstall events cannot undo a removal. No user IDs or tokens are kept in
+          those markers.
         </p>
         <p className="actions">
           <a
@@ -70,7 +72,7 @@ export default function Security() {
         <h2>Encrypted tokens</h2>
         <p>Slack access tokens are encrypted with AES-256-GCM before they're saved.</p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L144-L145`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L183-L184`}>
             See the encryption
           </a>
         </p>

@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { Store } from "../src/db.ts";
+import { StaleInstallationError, Store, type NewInstallation } from "../src/db.ts";
+
 import { Clock, dbSkip, useDatabase } from "./helpers.ts";
+
+const persist = async (store: Store, value: NewInstallation) => store.upsert(value, await store.beginInstallation());
 
 describe("installations table", { skip: dbSkip }, () => {
   const db = useDatabase();
@@ -13,6 +16,53 @@ describe("installations table", { skip: dbSkip }, () => {
     workspaceUrl: "https://acme.slack.com/",
     botToken: `xoxb-${teamId}`,
     userToken: `xoxp-${teamId}-${userId}`,
+  });
+
+  it("keeps workspace cleanup markers private, with no API-role sequence access", async () => {
+    const pool = db.pool();
+    const { rows } = await pool.query(
+      "select relrowsecurity as rls from pg_class where oid = 'reactping_slack.workspace_invalidations'::regclass",
+    );
+    assert.deepEqual(rows, [{ rls: true }]);
+    for (const role of ["anon", "authenticated"]) {
+      const result = await pool.query(
+        `select has_table_privilege($1, 'reactping_slack.workspace_invalidations', 'select,insert,update,delete') as table_access,
+        has_sequence_privilege($1, 'reactping_slack.installation_generation', 'usage,select,update') as sequence_access`,
+        [role],
+      );
+      assert.deepEqual(result.rows, [{ table_access: false, sequence_access: false }]);
+    }
+  });
+
+  it("invalidates attempts even without existing rows, permits reinstall, and remembers older duplicate events", async () => {
+    const store = new Store(db.pool(), randomBytes(32));
+    const old = await store.beginInstallation();
+    assert.equal(await store.deleteTeam("T1", "EvFirst"), 0);
+    await assert.rejects(store.upsert(install("T1", "U1"), old), StaleInstallationError);
+    await store.upsert(install("T2", "U2"), old);
+    await persist(store, install("T1", "U1"));
+    assert.equal(await store.deleteTeam("T1", "EvSecond"), 1);
+    await persist(store, install("T1", "U1"));
+    for (const event of ["EvFirst", "EvSecond"]) assert.equal(await store.deleteTeam("T1", event), 0);
+    assert.ok(await store.get("T1", "U1"));
+    assert.ok(await store.get("T2", "U2"));
+  });
+
+  it("serializes concurrent cleanup and callback writes across Store instances", async () => {
+    const key = randomBytes(32);
+    const first = new Store(db.pool(), key);
+    const second = new Store(db.pool(), key);
+    for (let n = 0; n < 12; n++) {
+      const generation = await first.beginInstallation();
+      const results = await Promise.allSettled([
+        first.upsert(install("T1", "U1"), generation),
+        second.deleteTeam("T1", "EvRace" + n),
+      ]);
+      assert.equal(results[1]!.status, "fulfilled");
+      const write = results[0]!;
+      if (write.status === "rejected") assert.ok(write.reason instanceof StaleInstallationError);
+      assert.equal(await first.get("T1", "U1"), undefined);
+    }
   });
 
   it("is private: RLS on, no policies, and no privileges for anon or authenticated", async () => {
@@ -45,7 +95,7 @@ describe("installations table", { skip: dbSkip }, () => {
   it("cleanup removes the legacy schema and preserves encrypted Slack installations", async () => {
     const pool = db.pool();
     const store = new Store(pool, randomBytes(32));
-    await store.upsert(install("T1", "U1"));
+    await persist(store, install("T1", "U1"));
     // Recreate the legacy objects alongside a connected Slack user, as during a rolling deployment.
     await pool.query(
       readFileSync(new URL("../supabase/migrations/20261110000000_reactping.sql", import.meta.url), "utf8"),
@@ -64,8 +114,8 @@ describe("installations table", { skip: dbSkip }, () => {
   it("stores tokens only as ciphertext bound to their row and field", async () => {
     const key = randomBytes(32);
     const store = new Store(db.pool(), key, new Clock().now);
-    await store.upsert(install("T1", "U1"));
-    await store.upsert(install("T1", "U2"));
+    await persist(store, install("T1", "U1"));
+    await persist(store, install("T1", "U2"));
     const { rows } = await db.pool().query("select * from reactping_slack.installations order by user_id");
     assert.ok(!JSON.stringify(rows).includes("xox"));
 
@@ -78,17 +128,17 @@ describe("installations table", { skip: dbSkip }, () => {
     await db.pool().query("update reactping_slack.installations set user_token = bot_token where user_id = 'U2'");
     await assert.rejects(store.get("T1", "U2"));
     // A different key cannot read anything.
-    await store.upsert(install("T2", "U1"));
+    await persist(store, install("T2", "U1"));
     await assert.rejects(new Store(db.pool(), randomBytes(32)).get("T2", "U1"));
   });
 
   it("rotates stored tokens to a new key without disconnecting anyone", async () => {
     const [oldKey, newKey] = [randomBytes(32), randomBytes(32)];
-    await new Store(db.pool(), oldKey).upsert(install("T1", "U1"));
-    await new Store(db.pool(), oldKey).upsert(install("T1", "U2"));
+    await persist(new Store(db.pool(), oldKey), install("T1", "U1"));
+    await persist(new Store(db.pool(), oldKey), install("T1", "U2"));
     const rotating = new Store(db.pool(), newKey, Date.now, oldKey);
     assert.equal((await rotating.get("T1", "U1"))?.botToken, "xoxb-T1", "reads old rows during the rotation");
-    await rotating.upsert(install("T2", "U1"));
+    await persist(rotating, install("T2", "U1"));
 
     assert.deepEqual(await rotating.rotateTokens(), { rotated: 2, current: 1, changed: 0, failed: 0 });
     assert.deepEqual(await rotating.rotateTokens(), { rotated: 0, current: 3, changed: 0, failed: 0 }, "idempotent");
@@ -96,7 +146,7 @@ describe("installations table", { skip: dbSkip }, () => {
     assert.equal((await after.get("T1", "U2"))?.userToken, "xoxp-T1-U2", "the new key alone reads everything");
     await assert.rejects(new Store(db.pool(), oldKey).get("T1", "U1"));
 
-    await new Store(db.pool(), randomBytes(32)).upsert(install("T3", "U1"));
+    await persist(new Store(db.pool(), randomBytes(32)), install("T3", "U1"));
     assert.deepEqual(
       await rotating.rotateTokens(),
       { rotated: 0, current: 3, changed: 0, failed: 1 },
@@ -109,13 +159,13 @@ describe("installations table", { skip: dbSkip }, () => {
   it("reports a row reinstalled with the old key during rotation as changed, and rotates it on the next pass", async () => {
     const [oldKey, newKey] = [randomBytes(32), randomBytes(32)];
     const old = new Store(db.pool(), oldKey);
-    await old.upsert(install("T1", "U1"));
+    await persist(old, install("T1", "U1"));
     // An install finishing on the previous deployment writes between the rotation's read and its update.
     const pool = db.pool();
     const racing = Object.create(pool, {
       query: {
         value: async (text: string, values?: unknown[]) => {
-          if (text.trimStart().startsWith("update")) await old.upsert(install("T1", "U1"));
+          if (text.trimStart().startsWith("update")) await persist(old, install("T1", "U1"));
           return pool.query(text, values);
         },
       },
@@ -129,10 +179,10 @@ describe("installations table", { skip: dbSkip }, () => {
 
   it("validates identities and workspace URLs in the schema as well", async () => {
     const store = new Store(db.pool(), randomBytes(32));
-    await assert.rejects(store.upsert(install("t1", "U1")), /check constraint/);
-    await assert.rejects(store.upsert(install("T1", "B1")), /check constraint/);
+    await assert.rejects(persist(store, install("t1", "U1")), /check constraint/);
+    await assert.rejects(persist(store, install("T1", "B1")), /check constraint/);
     await assert.rejects(
-      store.upsert({ ...install("T1", "U1"), workspaceUrl: "https://evil.test/" }),
+      persist(store, { ...install("T1", "U1"), workspaceUrl: "https://evil.test/" }),
       /check constraint/,
     );
   });
@@ -145,17 +195,17 @@ describe("installations table", { skip: dbSkip }, () => {
       ["T1", "U2"],
       ["T2", "U1"],
     ] as const) {
-      await store.upsert(install(team, user));
+      await persist(store, install(team, user));
     }
     assert.equal((await store.delete("T1", "U1"))?.userToken, "xoxp-T1-U1");
     assert.equal(await store.delete("T1", "U1"), undefined);
     assert.equal(await store.deleteUsers("T2", ["U2"]), 0);
-    assert.equal(await store.deleteTeam("T1"), 1);
+    assert.equal(await store.deleteTeam("T1", "EvDirectTest"), 1);
     assert.ok(await store.get("T2", "U1"));
 
     const seen = (await store.get("T2", "U1"))!;
     clock.t += 1000;
-    await store.upsert(install("T2", "U1"));
+    await persist(store, install("T2", "U1"));
     assert.equal(await store.deleteIfUnchanged(seen), false, "a newer install survives");
     assert.equal(await store.deleteIfUnchanged((await store.get("T2", "U1"))!), true);
   });
