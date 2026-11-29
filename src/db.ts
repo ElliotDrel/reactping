@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import pg from "pg";
 import { parseDatabaseUrl } from "./config.ts";
 import { decrypt, encrypt } from "./crypto.ts";

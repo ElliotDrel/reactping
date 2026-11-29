@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 export interface Config {
   /** Canonical public origin (no trailing slash). The OAuth redirect and Slack request URLs live under it. */
   siteUrl: string;
@@ -14,8 +15,6 @@ export interface Config {
   selfReactionTeams: string[];
   /** Optional Slack incoming webhook for operator alerts (new feedback, failed DMs). */
   alertWebhookUrl?: string;
-  /** Optional: Vercel Cron sends it as a bearer token. Unset means the cron routes are off. */
-  cronSecret?: string;
 }
 
 export type ConfigResult = { ok: true; config: Config } | { ok: false; problems: string[] };
@@ -86,7 +85,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     alertWebhookUrl: env.ALERT_WEBHOOK_URL?.trim().startsWith("https://hooks.slack.com/")
       ? env.ALERT_WEBHOOK_URL.trim()
       : undefined,
-    cronSecret: env.CRON_SECRET?.trim() || undefined,
     // Optional and never takes the service down: anything but canonical base64 of 32 bytes means no rotation. Node's
     // decoder skips invalid characters, so a typo could otherwise still decode to 32 bytes of the wrong key.
     nextEncryptionKey: ((value) => {
