@@ -1,9 +1,10 @@
+import { WEBSITE_ANALYTICS_PURPOSES } from "../../website-analytics.ts";
 import { Footer, Header, pageMetadata } from "../site.tsx";
 
 export const metadata = pageMetadata({
   title: "How ReactPing protects your messages",
   description:
-    "ReactPing asks Slack for five permissions, never stores your messages, encrypts its tokens, and runs no tracking. Every claim links to the code.",
+    "ReactPing asks Slack for five permissions, never stores your messages, encrypts its tokens, and never tracks your Slack activity. Every claim links to the code.",
   path: "/security",
 });
 
@@ -18,8 +19,8 @@ export default function Security() {
       <main id="main" className="page wrap prose">
         <h1>How ReactPing protects your messages</h1>
         <p className="lede">
-          No tracking, and your messages are never stored. You don't have to take our word for it: ReactPing is open
-          source, and every claim below links to the exact code.
+          No tracking of your Slack activity, and your messages are never stored. You don't have to take our word for
+          it: ReactPing is open source, and every claim below links to the exact code.
         </p>
 
         <h2>Five permissions</h2>
@@ -45,10 +46,10 @@ export default function Security() {
           <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L456-L490`}>
             See the event handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L232`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L230`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L170-L275`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L170-L273`}>
             See every Slack call it makes
           </a>
         </p>
@@ -65,7 +66,19 @@ export default function Security() {
             className="btn btn-quiet btn-small"
             href={`${CODE}supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24`}
           >
-            See the table
+            See the connection table
+          </a>
+          <a
+            className="btn btn-quiet btn-small"
+            href={`${CODE}supabase/migrations/20261129000000_workspace_invites.sql#L2-L16`}
+          >
+            See invitation storage
+          </a>
+          <a
+            className="btn btn-quiet btn-small"
+            href={`${CODE}supabase/migrations/20261129210000_reactping_invite_batches.sql#L2-L8`}
+          >
+            See roster progress
           </a>
         </p>
 
@@ -77,11 +90,11 @@ export default function Security() {
           </a>
         </p>
 
-        <h2>No tracking</h2>
+        <h2>No tracking of your Slack activity</h2>
         <p>
-          ReactPing never tracks what you do in Slack. The website counts visits, and installs that start from them,
-          with PostHog, which sets its own cookie and never receives Slack messages or tokens. The site's security
-          policy allows scripts only from this site and PostHog.
+          ReactPing never tracks what you do in Slack. The website measures {WEBSITE_ANALYTICS_PURPOSES} with PostHog,
+          which sets its own cookie and never receives Slack messages or tokens. The site's security policy allows
+          scripts only from this site and PostHog.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href={`${CODE}vercel.json#L9-L10`}>
@@ -91,8 +104,8 @@ export default function Security() {
 
         <h2>Leave any time</h2>
         <p>
-          Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack and your record is deleted. Full details
-          are in the privacy policy.
+          Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack and your connection data is deleted. An
+          invitation opt-out remains to stop future reminders. Full details are in the privacy policy.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href="/privacy">

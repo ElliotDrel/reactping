@@ -51,6 +51,7 @@ export function createInvites(
       // Explicit Slack refusals are safe to try later. Network failures and HTTP 5xx can be ambiguous.
       if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
         await store.releaseInvite(team, user, claimedAt);
+      if (failure.message === "missing_scope") throw error;
       log("warn", "invite_failed", { error: failure.message });
       return failure.kind === "rate_limited" ? "rate_limited" : "failed";
     }
@@ -266,6 +267,7 @@ export function createInvites(
           } catch (error) {
             const failure = classifySlackError(error);
             if (failure.message === "missing_scope") {
+              await store.cancelInviteScan(team);
               totals.skipped++;
               return;
             }

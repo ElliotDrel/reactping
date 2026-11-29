@@ -55,8 +55,14 @@ describe("Slack client adapter", () => {
     assert.deepEqual(members.members, [{ id: "UOWNER", team: "T1", admin: true, active: true }]);
     assert.equal(members.nextCursor, "next");
     const next = await slack.workspaceMembers("xoxb-1", members.nextCursor);
-    assert.equal(next.members[0]!.active, false);
-    assert.equal(next.members[1]!.active, false);
+    assert.deepEqual(
+      next.members.map((person) => [person.id, person.active]),
+      [
+        ["UBOT", false],
+        ["UDELETED", false],
+      ],
+    );
+    assert.equal(next.nextCursor, undefined);
     assert.equal(requests.length, 2);
     assert.equal(requests[1]!.body.get("cursor"), "next");
   });

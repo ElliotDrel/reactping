@@ -77,6 +77,35 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     const texts = app.slack.callsTo("postMessage").map((c) => String(c.args[2]));
     assert.equal(texts.filter((text) => text === "Manage workspace invites").length, 2);
     assert.equal(texts.filter((text) => text === "Only workspace admins can manage invitations.").length, 2);
+    for (const [text, user] of [
+      ["Manage workspace invites", "UAUTHOR"],
+      ["Only workspace admins can manage invitations.", "UOTHER"],
+    ]) {
+      assert.deepEqual(
+        app.slack
+          .callsTo("postMessage")
+          .filter((call) => call.args[2] === text)
+          .map((call) => call.args[1]),
+        [user, user],
+      );
+    }
+  });
+
+  it("forwards member-list button cursors through signed interactions", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    const cursors: (string | undefined)[] = [];
+    app.slack.workspaceMembers = async (_token, cursor) => {
+      cursors.push(cursor);
+      return { members: [] };
+    };
+    const response = await signedAction(
+      app,
+      button("rp_invite_list", { actions: [{ action_id: "rp_invite_list", value: "next-page" }] }),
+    );
+    assert.equal(response.status, 200);
+    await app.settle();
+    assert.deepEqual(cursors, ["next-page"]);
+    assert.equal(app.slack.callsTo("postMessage")[0]!.args[1], "UAUTHOR");
   });
 
   it("flows 4, 5, 8: /reactping answers privately, and only `install` is public", async () => {

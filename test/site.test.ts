@@ -48,11 +48,21 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /USER_SCOPES = \["reactions:read"\]/,
   ],
   "src/handler.ts#L456-L490": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
-  "src/engagement.ts#L83-L232": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
-  "src/slack.ts#L170-L275": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
+  "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
+  "src/slack.ts#L170-L273": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
     /create table reactping_slack\.installations/,
     /primary key \(team_id, user_id\)/,
+  ],
+  "supabase/migrations/20261129000000_workspace_invites.sql#L2-L16": [
+    /create table reactping_slack.invite_settings/,
+    /create table reactping_slack.invites/,
+    /opted_out/,
+  ],
+  "supabase/migrations/20261129210000_reactping_invite_batches.sql#L2-L8": [
+    /alter table reactping_slack.invite_settings/,
+    /scan_cursor/,
+    /scan_pending/,
   ],
   "src/db.ts#L145-L146": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
   "vercel.json#L9-L10": [/Content-Security-Policy/, /default-src 'none'/],
@@ -102,7 +112,72 @@ describe("website", () => {
     // Whole-page limit was raised from 110 (Nov 16) to 150, 230, and 260 (Nov 17); then 235 words of <main> (its size
     // when the footer gained a link back to elliotdrel.com), and 265 for the search-intent Q&A "How do I get notified
     // when someone reacts to my Slack message?" (Nov 17). Long-form content belongs on /how-it-works and /security.
-    assert.ok(words <= 265, `homepage <main> has ${words} words`);
+    // The connected-user count and its per-workspace explanation add a small amount of useful copy.
+    assert.ok(words <= 295, `homepage <main> has ${words} words`);
+  });
+
+  it("renders exact fixture totals, or the explicitly requested unavailable state", () => {
+    const page = html["index.html"]!;
+    assert.doesNotMatch(page, /<img[^>]+src="\/api\/stats"/);
+    const manifest = JSON.parse(read(".next/prerender-manifest.json"));
+    assert.equal(manifest.routes["/"].initialRevalidateSeconds, 300);
+    if (process.env.REACTPING_SITE_STATS === "unavailable") {
+      assert.match(page, /<p class="stats">Usage statistics are temporarily unavailable\.<\/p>/);
+      assert.doesNotMatch(page, /<div class="stats">/);
+    } else {
+      assert.doesNotMatch(
+        page,
+        /Usage statistics are temporarily unavailable/,
+        "healthy fixture build must render totals; use npm run check",
+      );
+      const stats = /<div class="stats">[\s\S]*?<\/div>/.exec(page)![0].replace(/<!--.*?-->/g, "");
+      const text = stats
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      assert.deepEqual(
+        [...stats.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]),
+        ["3", "2", "1,234"],
+      );
+      assert.match(
+        text,
+        /^3 connected users · 2 workspaces · 1,234 reaction DMs sent Users are counted per workspace\.$/,
+      );
+    }
+  });
+
+  it("qualifies tracking claims across copy, descriptions, structured data, and AI documentation", () => {
+    for (const [file, page] of Object.entries(html)) {
+      assert.doesNotMatch(page, /no tracking(?! of your Slack activity)/i, file);
+      assert.doesNotMatch(page, /runs no tracking/i, file);
+    }
+    assert.match(html["privacy.html"]!, /PostHog/);
+    assert.match(html["privacy.html"]!, /errors, and page speed/);
+    const llms = read("public/llms.txt");
+    assert.match(llms, /website uses PostHog/);
+    assert.match(llms, /Never stores message text or tracks your Slack activity/);
+    assert.doesNotMatch(llms, /no tracking(?! of your Slack activity)/i);
+    const providerSection = /<h2>Service providers<\/h2>([\s\S]*?)<h2>/.exec(html["privacy.html"]!)![1]!;
+    // Independent requirements: production wording must not also define what this test expects.
+    const requiredPurposes = [
+      "visits",
+      "referral sources",
+      "install starts",
+      "completed installs tied to website visits",
+      "feedback submission starts",
+      "errors",
+      "page speed",
+    ];
+    const disclosures = [
+      ["llms.txt", llms],
+      ["privacy.html", html["privacy.html"]!],
+      ["security.html", html["security.html"]!],
+      ["provider summary", providerSection],
+    ];
+    for (const [name, disclosure] of disclosures) {
+      for (const purpose of requiredPurposes)
+        assert.ok(disclosure!.includes(purpose), name + " must disclose " + purpose);
+    }
   });
 
   it("loads only Next's own script files, and lets the CSP reach only this site and PostHog", () => {
@@ -134,10 +209,9 @@ describe("website", () => {
     for (const [link, patterns] of Object.entries(SOURCE_LINKS)) {
       const [path, range] = link.split("#");
       const [from, to] = range!.match(/\d+/g)!.map(Number);
-      const lines = read(path!)
-        .split("\n")
-        .slice(from! - 1, to)
-        .join("\n");
+      const sourceLines = read(path!).trimEnd().split("\n");
+      assert.ok(from! >= 1 && to! >= from! && to! <= sourceLines.length, `${link} exceeds source bounds`);
+      const lines = sourceLines.slice(from! - 1, to).join("\n");
       // The range must start exactly where the code does, so drift of even one line fails.
       assert.match(lines.split("\n")[0]!, patterns[0]!, `${link} no longer starts at ${patterns[0]}`);
       for (const pattern of patterns) assert.match(lines, pattern, `${link} no longer shows ${pattern}`);

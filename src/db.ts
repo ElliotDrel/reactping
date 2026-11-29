@@ -246,6 +246,14 @@ export class Store {
     );
   }
 
+  /** Stop short-interval discovery when permissions disappear. An admin can restart after reconnecting. */
+  async cancelInviteScan(team: string): Promise<void> {
+    await this.pool.query(
+      "update reactping_slack.invite_settings set scan_pending = false, scan_cursor = null where team_id = $1",
+      [team],
+    );
+  }
+
   async pendingInviteScan(team: string): Promise<{ cursor: string | null } | undefined> {
     const { rows } = await this.pool.query(
       "select scan_cursor as cursor from reactping_slack.invite_settings where team_id = $1 and scan_pending",
@@ -446,15 +454,25 @@ export class Store {
     );
   }
 
-  /** Public totals: workspaces with at least one connected person, and reaction DMs delivered all time. */
+  /** Current per-workspace connections and workspaces; delivered reaction DMs all time. */
   async stats(): Promise<Stats> {
-    const { rows } = await this.pool.query(
-      `select (select count(distinct team_id) from ${TABLE})::int as workspaces,
-              (select value from reactping_slack.counters where name = 'notifications_sent')::bigint as notifications`,
-    );
-    const row = rows[0] as Row;
-    return { workspaces: Number(row.workspaces ?? 0), notifications: Number(row.notifications ?? 0) };
+    return readStats(this.pool);
   }
+}
+
+/** Aggregate-only query shared by the public homepage and legacy stats image. Never reads tokens or identities. */
+export async function readStats(pool: pg.Pool): Promise<Stats> {
+  const { rows } = await pool.query(
+    `select count(*)::int as users, count(distinct team_id)::int as workspaces,
+            (select value from reactping_slack.counters where name = 'notifications_sent')::bigint as notifications
+       from ${TABLE}`,
+  );
+  const row = rows[0] as Row;
+  return {
+    users: Number(row.users ?? 0),
+    workspaces: Number(row.workspaces ?? 0),
+    notifications: Number(row.notifications ?? 0),
+  };
 }
 
 /**
@@ -477,6 +495,8 @@ export interface Feedback {
 
 export type ActivityEvent = "connected" | "disconnected" | "uninstalled";
 export interface Stats {
+  /** One active connection per (workspace, user); not unique people across workspaces. */
+  users: number;
   workspaces: number;
   notifications: number;
 }

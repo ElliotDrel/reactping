@@ -84,6 +84,35 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     const row = await db.pool().query("select team_id from reactping_slack.invites where sent_at is not null");
     assert.deepEqual(row.rows, [{ team_id: "T2" }]);
   });
+  it("stops a missing-scope send after one attempt and cancels short-interval discovery", async () => {
+    await app.store.startInviteScan("T1");
+    app.slack.workspaceMembers = async () => ({
+      members: ["UNEWA", "UNEWB"].map((id) => ({ id, team: "T1", active: true, admin: false })),
+      nextCursor: "next",
+    });
+    let attempts = 0;
+    app.slack.postMessage = async () => {
+      attempts++;
+      throw new SlackCallError("failed", "missing_scope");
+    };
+    const result = await createInvites(app.store, app.slack, SITE).daily();
+    assert.equal(result.failed, 0);
+    assert.equal(result.skipped, 1);
+    assert.equal(attempts, 1);
+    assert.equal(await app.store.pendingInviteScan("T1"), undefined);
+    assert.equal((await app.store.invitedUsers("T1", false)).length, 2);
+    await app.store.startInviteScan("T1");
+    assert.equal((await app.store.pendingInviteScan("T1"))?.cursor, null);
+  });
+  it("cancels discovery when roster access loses its scope", async () => {
+    await app.store.startInviteScan("T1");
+    app.slack.workspaceMembers = async () => {
+      throw new SlackCallError("failed", "missing_scope");
+    };
+    assert.equal((await createInvites(app.store, app.slack, SITE).daily()).skipped, 1);
+    assert.equal(await app.store.pendingInviteScan("T1"), undefined);
+  });
+
   it("drains more than 100 queued recipients across bounded runs", async () => {
     const users = Array.from({ length: 101 }, (_, i) => "UMEMBER" + i);
     await app.store.queueInvites("T1", users);

@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Workspace invitations.** Workspace admins can invite members, enable weekly connection reminders with member opt-out, invite new members automatically, and view members who have not connected. Existing workspaces reconnect to approve the `users:read` permission.
 
+## [1.9.0] - 2026-11-29
+
+### Added
+
+- **Connected-user count.** The homepage shows current users counted per workspace, alongside workspaces and delivered reaction DMs, in crawlable HTML refreshed every five minutes.
+
+### Fixed
+
+- **Privacy wording.** Website copy, search descriptions, structured data, and AI documentation distinguish Slack activity privacy from website analytics.
+- **Analytics overhead.** Disabled unused PostHog surveys and automatic interaction, dead-click, and heatmap capture while retaining visit attribution, explicit events, errors, and web vitals.
+
 ## [1.8.0] - 2026-11-27
 
 ### Added
@@ -134,7 +145,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.8.0...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/ElliotDrel/reactping/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/ElliotDrel/reactping/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/ElliotDrel/reactping/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/ElliotDrel/reactping/compare/v1.5.0...v1.6.0

@@ -1,3 +1,4 @@
+import { WEBSITE_ANALYTICS_PURPOSES } from "../../website-analytics.ts";
 import { Footer, Header, pageMetadata } from "../site.tsx";
 
 export const metadata = pageMetadata({
@@ -14,8 +15,8 @@ export default function Privacy() {
       <main id="main" className="page wrap prose">
         <h1>Privacy</h1>
         <p className="lede">
-          No tracking, and ReactPing never stores your messages. ReactPing is open source, so you can check everything
-          below.
+          No tracking of your Slack activity, and ReactPing never stores your messages. ReactPing is open source, so you
+          can check everything below.
         </p>
 
         <h2>What we store</h2>
@@ -60,16 +61,16 @@ export default function Privacy() {
         <p>
           Access tokens are encrypted with AES-256-GCM. While you add ReactPing, one signed, HttpOnly cookie links
           Slack's approval to your browser; it expires after 10 minutes and is cleared when you return. The website uses
-          PostHog to count visits and see which links bring people here; PostHog sets its own cookie and never receives
-          your Slack messages or tokens.
+          PostHog to measure {WEBSITE_ANALYTICS_PURPOSES}; PostHog sets its own cookie and never receives your Slack
+          messages or tokens.
         </p>
 
         <h2>Service providers</h2>
         <p>
           Vercel hosts the website and API. Supabase stores connection records. Slack sends reaction events and delivers
-          DMs. PostHog counts website visits and the installs that start from them. They may keep operational logs such
-          as IP addresses and request times. ReactPing's own logs contain workspace IDs and error codes, never tokens,
-          authorization codes, or message content.
+          DMs. PostHog measures {WEBSITE_ANALYTICS_PURPOSES}. They may keep operational logs such as IP addresses and
+          request times. ReactPing's own logs contain workspace IDs and error codes, never tokens, authorization codes,
+          or message content.
         </p>
 
         <h2>Disconnect and delete</h2>
