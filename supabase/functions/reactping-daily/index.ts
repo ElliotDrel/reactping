@@ -22,7 +22,10 @@ Deno.serve(async (request) => {
     log("error", "not_configured", { encryption_key: key.length === 32, database_url: !!databaseUrl });
     return new Response("not_configured", { status: 503 });
   }
-  const pool = createPool(databaseUrl);
+  // Supabase's URL carries sslmode; createPool sets TLS itself (always verifying), so drop the URL's SSL options.
+  const url = new URL(databaseUrl);
+  for (const option of ["ssl", "sslmode", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(option);
+  const pool = createPool(url.href);
   try {
     const { rows } = await pool.query(
       "select decrypted_secret from vault.decrypted_secrets where name = 'reactping_daily_secret'",
