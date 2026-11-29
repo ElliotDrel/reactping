@@ -59,6 +59,32 @@ describe("installations table", { skip: dbSkip }, () => {
     assert.equal(await store.get("T1", "U1"), undefined);
   });
 
+  it("does not replace newer credentials when an older callback finishes last, even with equal timestamps", async () => {
+    const store = new Store(db.pool(), randomBytes(32));
+    const old = await store.beginInstallation();
+    const fresh = await store.beginInstallation();
+    fresh.startedAt = old.startedAt;
+    const current = { ...install("T1", "U1"), userToken: "xoxp-newest" };
+    await store.upsert(current, fresh);
+    await assert.rejects(store.upsert(install("T1", "U1"), old), StaleInstallationError);
+    assert.equal((await store.get("T1", "U1"))?.userToken, current.userToken);
+    const { rows } = await db
+      .pool()
+      .query("select oauth_generation::text as generation from reactping_slack.installations");
+    assert.deepEqual(rows, [{ generation: fresh.generation }]);
+  });
+
+  it("keeps deployed main's plain workspace deletion compatible with the additive lifecycle schema", async () => {
+    const pool = db.pool();
+    const store = new Store(pool, randomBytes(32));
+    await persist(store, install("T1", "U1"));
+    await persist(store, install("T2", "U2"));
+    // The released API has no workspace_invalidations INSERT; this is its exact cleanup statement.
+    const result = await pool.query("delete from reactping_slack.installations where team_id = $1", ["T1"]);
+    assert.equal(result.rowCount, 1);
+    assert.ok(await store.get("T2", "U2"));
+  });
+
   it("serializes concurrent cleanup and callback writes across Store instances", async () => {
     const key = randomBytes(32);
     const first = new Store(db.pool(), key);

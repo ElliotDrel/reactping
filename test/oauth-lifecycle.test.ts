@@ -196,6 +196,35 @@ describe("OAuth callback lifecycle ordering", { skip: dbSkip }, () => {
     );
   }
 
+  it("returns retry when an older callback finishes after a newer same-user callback", async () => {
+    const entered = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const persist = app.store.upsert.bind(app.store);
+    app.store.upsert = async (...args) => {
+      entered.resolve();
+      await resume.promise;
+      return persist(...args);
+    };
+    const old = new Browser(app).connect("T1", "UAUTHOR");
+    await entered.promise;
+    const fresh = startApp(db.pool(), app.config);
+    try {
+      assert.equal(
+        (await new Browser(fresh).connect("T1", "UAUTHOR", { userToken: "xoxp-latest", botToken: "xoxb-T1-latest" }))
+          .status,
+        200,
+      );
+    } finally {
+      resume.resolve();
+    }
+    assert.equal((await old).status, 409);
+    assert.equal((await fresh.store.get("T1", "UAUTHOR"))?.userToken, "xoxp-latest");
+    assert.equal((await fresh.store.get("T1", "UAUTHOR"))?.botToken, "xoxb-T1-latest");
+    await app.settle();
+    assert.equal(app.installs.length, 0);
+    assert.equal(app.slack.callsTo("postMessage").length, 0);
+  });
+
   it("does not invalidate a callback for a different workspace", async () => {
     const entered = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();

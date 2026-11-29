@@ -279,6 +279,7 @@ describe("Slack events", { skip: dbSkip }, () => {
           const envelope = { ...eventEnvelope("T1", event), event_id };
           assert.equal((await signedEvent(app, envelope)).status, 400);
           assert.ok(await app.store.get("T1", "UOTHER"));
+          assert.ok(await app.store.get("T1", "UAUTHOR"));
         }
       }
     });
@@ -288,6 +289,7 @@ describe("Slack events", { skip: dbSkip }, () => {
         for (const event_time of [undefined, 0, -1, "1800000000", 1.5, 253402300799]) {
           assert.equal((await signedEvent(app, { ...eventEnvelope("T1", event), event_time })).status, 400);
           assert.ok(await app.store.get("T1", "UOTHER"));
+          assert.ok(await app.store.get("T1", "UAUTHOR"));
         }
       }
     });

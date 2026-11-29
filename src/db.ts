@@ -173,15 +173,17 @@ export class Store {
       const { teamId, userId } = install;
       const now = new Date(this.now());
       const { rows } = await client.query(
-        `insert into ${TABLE} (team_id, user_id, workspace_url, bot_token, user_token, created_at, updated_at, oauth_started_at)
-         select $1, $2, $3, $4, $5, $6, $6, $8
+        `insert into ${TABLE} (team_id, user_id, workspace_url, bot_token, user_token, created_at, updated_at, oauth_started_at, oauth_generation)
+         select $1, $2, $3, $4, $5, $6, $6, $8, $7
          where not exists (
            select 1 from reactping_slack.workspace_invalidations where team_id = $1 and generation > $7::bigint
              and event_time >= floor(extract(epoch from $8::timestamptz))
          )
          on conflict (team_id, user_id) do update set
            workspace_url = excluded.workspace_url, bot_token = excluded.bot_token,
-           user_token = excluded.user_token, updated_at = excluded.updated_at, oauth_started_at = excluded.oauth_started_at
+           user_token = excluded.user_token, updated_at = excluded.updated_at, oauth_started_at = excluded.oauth_started_at,
+           oauth_generation = excluded.oauth_generation
+         where installations.oauth_generation < excluded.oauth_generation
          returning *`,
         [
           teamId,
@@ -194,7 +196,7 @@ export class Store {
           attempt.startedAt,
         ],
       );
-      if (!rows[0]) throw new StaleInstallationError("Workspace was removed during OAuth");
+      if (!rows[0]) throw new StaleInstallationError("OAuth attempt was removed or superseded");
       return this.toInstallation(rows[0] as Row);
     });
   }

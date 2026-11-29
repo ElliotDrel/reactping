@@ -78,7 +78,7 @@ export default function Security() {
         <h2>Encrypted tokens</h2>
         <p>Slack access tokens are encrypted with AES-256-GCM before they're saved.</p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L190-L191`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L192-L193`}>
             See the encryption
           </a>
         </p>

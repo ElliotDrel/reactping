@@ -17,4 +17,5 @@ revoke all on sequence reactping_slack.installation_generation from public, anon
 
 -- Existing rows have no provable OAuth start time and remain eligible for cleanup.
 alter table reactping_slack.installations
-  add column oauth_started_at timestamptz not null default '-infinity';
+  add column oauth_started_at timestamptz not null default '-infinity',
+  add column oauth_generation bigint not null default 0 check (oauth_generation >= 0);

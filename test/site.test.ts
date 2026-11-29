@@ -62,7 +62,7 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /enable row level security/,
     /revoke all on reactping_slack\.workspace_invalidations/,
   ],
-  "src/db.ts#L190-L191": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
+  "src/db.ts#L192-L193": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
   "vercel.json#L9-L10": [/Content-Security-Policy/, /default-src 'none'/],
 };
 
