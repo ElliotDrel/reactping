@@ -34,11 +34,11 @@ Requires Node 24+ and Docker for the database tests.
 npm ci
 npm run db:test:start                 # disposable Postgres on 127.0.0.1:54329
 export TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres
-npm run check                         # format:check, typecheck, lint, build (next build), test
+npm run check                         # format:check, typecheck, lint, two fixture builds, test
 npm run db:test:stop
 ```
 
-The tests mock Slack, create and drop their own databases, and refuse remote hosts. Without `TEST_DATABASE_URL` the Postgres suites are skipped.
+The tests mock Slack, create and drop their own databases, and refuse remote hosts. `npm run check` requires this local database: it builds and tests the site once with an unavailable database and once with known usage totals, then runs the full suite. Its temporary fixture database is always removed. Run `npm test` after `npm run check` to reuse the healthy fixture build; without `TEST_DATABASE_URL` the other Postgres suites are skipped.
 
 ## Contributing, security, license
 

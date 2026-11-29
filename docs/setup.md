@@ -32,7 +32,7 @@ The homepage renders connected-user, workspace, and all-time delivered-reaction-
 
 ## Run locally
 
-See [Development](../README.md#development). `npm run build` runs `next build`, and the site tests read its output, so build before `npm test` (`npm run check` does). `npm run dev` runs `next dev` and `npm start` serves the build; the API routes need the environment below. Slack requires HTTPS, so live Slack testing uses a deployed site.
+See [Development](../README.md#development). `npm run build` runs the ordinary production build. `npm run check` uses `scripts/check-site.mjs` and a required local `TEST_DATABASE_URL`: it checks a build with an explicitly unavailable database, then builds against a private synthetic fixture (3 workspace/user connections, 2 workspaces, 1,234 delivered DMs) and runs the full suite. The site tests assert the exact rendered values and reject an unexpected unavailable state. The runner drops only its generated fixture database and leaves the healthy HTML build for a later `npm test`. `npm run dev` runs `next dev` and `npm start` serves the build; the API routes need the environment below. Slack requires HTTPS, so live Slack testing uses a deployed site.
 
 ## Environment
 

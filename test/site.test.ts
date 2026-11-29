@@ -106,17 +106,34 @@ describe("website", () => {
     assert.ok(words <= 295, `homepage <main> has ${words} words`);
   });
 
-  it("renders usage totals as crawlable HTML, with an honest unavailable state", () => {
+  it("renders exact fixture totals, or the explicitly requested unavailable state", () => {
     const page = html["index.html"]!;
     assert.doesNotMatch(page, /<img[^>]+src="\/api\/stats"/);
-    assert.match(page, /class="stats"/);
     const manifest = JSON.parse(read(".next/prerender-manifest.json"));
     assert.equal(manifest.routes["/"].initialRevalidateSeconds, 300);
-    if (page.includes("Usage statistics are temporarily unavailable.")) return;
-    const stats = /<div class="stats">[\s\S]*?<\/div>/.exec(page)![0].replace(/<!--.*?-->/g, "");
-    assert.match(stats, /connected (?:user|users)/);
-    assert.match(page, /Users are counted per workspace/);
-    assert.match(stats, /reaction (?:DM|DMs)/);
+    if (process.env.REACTPING_SITE_STATS === "unavailable") {
+      assert.match(page, /<p class="stats">Usage statistics are temporarily unavailable\.<\/p>/);
+      assert.doesNotMatch(page, /<div class="stats">/);
+    } else {
+      assert.doesNotMatch(
+        page,
+        /Usage statistics are temporarily unavailable/,
+        "healthy fixture build must render totals; use npm run check",
+      );
+      const stats = /<div class="stats">[\s\S]*?<\/div>/.exec(page)![0].replace(/<!--.*?-->/g, "");
+      const text = stats
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      assert.deepEqual(
+        [...stats.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]),
+        ["3", "2", "1,234"],
+      );
+      assert.match(
+        text,
+        /^3 connected users · 2 workspaces · 1,234 reaction DMs sent Users are counted per workspace\.$/,
+      );
+    }
   });
 
   it("qualifies tracking claims across copy, descriptions, structured data, and AI documentation", () => {
