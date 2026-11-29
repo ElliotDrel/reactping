@@ -150,4 +150,4 @@ Automatic new-member invitations and weekly reminders are disabled by default. M
 
 If a roster scan loses its Slack permission, discovery stops to avoid minute-by-minute retries. After reconnecting, an admin selects **Invite members now** and confirms again to restart discovery. Already queued invitations remain available to the daily worker.
 
-Invitation controls use one interactive message as a paged panel. Buttons replace that message through the signed Slack interaction response URL; toggles redraw current settings, and confirmation/member-list pages return to settings. Response URLs are validated and never persisted. Opening controls through a fresh command creates the initial panel.
+Invitation controls use one interactive message as a paged panel. Buttons replace that message through the Slack interaction `response_url`; toggles redraw current settings, and confirmation/member-list pages return to settings. The interaction request signature is verified; response URLs are checked for an allowed origin and format, and never persisted. Opening controls through a fresh command creates the initial panel.
