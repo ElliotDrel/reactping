@@ -51,17 +51,29 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     const invites = createInvites(app.store, app.slack, SITE);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
     const off = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args);
-    assert.match(off, /Any workspace admin or owner can edit/);
-    assert.match(off, /once a week until they connect or choose Don't remind me/);
-    assert.match(off, /does not send a first invitation to everyone/);
+    assert.match(off, /Any Slack workspace admin or owner can edit/);
+    assert.match(off, /Remind invited members weekly until they connect or opt out/);
+
     assert.match(off, /Weekly invitation reminders: Off/);
     assert.match(off, /Turn on weekly reminders/);
+    const offBlocks = (
+      app.slack.callsTo("postMessage")[0]!.args[3] as {
+        blocks: { type: string; elements?: { text: { text: string } }[] }[];
+      }
+    ).blocks;
+    assert.ok(offBlocks.filter((block) => block.type === "actions")[1]!.elements![0]!.text.text.startsWith("⚪"));
     await app.store.setInvites("T1", "weekly", true);
     await app.store.setInvites("T1", "new_members", true);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
     const on = JSON.stringify(app.slack.callsTo("postMessage")[1]!.args);
     assert.match(on, /Weekly invitation reminders: On/);
     assert.match(on, /Turn off weekly reminders/);
+    const onBlocks = (
+      app.slack.callsTo("postMessage")[1]!.args[3] as {
+        blocks: { type: string; elements?: { text: { text: string } }[] }[];
+      }
+    ).blocks;
+    assert.ok(onBlocks.filter((block) => block.type === "actions")[1]!.elements![0]!.text.text.startsWith("🟢"));
     assert.match(on, /Invite new members automatically: On/);
     assert.match(on, /Turn off new-member invites/);
   });

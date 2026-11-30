@@ -6,7 +6,7 @@ import { installLink, type SlackMessage } from "./menu.ts";
 
 const button = (label: string, action_id: string, url?: string, value?: string) => ({
   type: "button" as const,
-  text: { type: "plain_text" as const, text: label },
+  text: { type: "plain_text" as const, text: label, emoji: true },
   action_id,
   ...(url ? { url } : {}),
   ...(value ? { value } : {}),
@@ -115,16 +115,16 @@ export function createInvites(
     const settings = await store.inviteSettings(team);
     const sections = [
       {
-        text: ":outbox_tray: *Invite existing members*\nSend a connection link by DM to members who haven't connected. You'll confirm before invitations are sent. Members who stopped reminders are excluded.",
-        action: button("Invite members now", "rp_invite_all"),
+        text: ":outbox_tray: *Invite existing members*\nDM a connection link to unconnected members who haven't opted out.",
+        action: button("📤 Invite members now", "rp_invite_all"),
       },
       {
         text:
           ":repeat: *Weekly invitation reminders: " +
           (settings.weekly ? "On" : "Off") +
-          "*\nRemind previously invited members once a week until they connect or choose Don't remind me. This does not send a first invitation to everyone. Turning this off stops future weekly reminders.",
+          "*\nRemind invited members weekly until they connect or opt out.",
         action: button(
-          settings.weekly ? "Turn off weekly reminders" : "Turn on weekly reminders",
+          settings.weekly ? "🟢 Turn off weekly reminders" : "⚪ Turn on weekly reminders",
           settings.weekly ? "rp_invite_weekly_off" : "rp_invite_weekly_on",
         ),
       },
@@ -132,19 +132,19 @@ export function createInvites(
         text:
           ":wave: *Invite new members automatically: " +
           (settings.new_members ? "On" : "Off") +
-          "*\nDM a connection link to people when they join this workspace. Existing members aren't invited by this setting. Members can stop reminders at any time.",
+          "*\nAutomatically DM a connection link to each new workspace member.",
         action: button(
-          settings.new_members ? "Turn off new-member invites" : "Turn on new-member invites",
+          settings.new_members ? "🟢 Turn off new-member invites" : "⚪ Turn on new-member invites",
           settings.new_members ? "rp_invite_new_off" : "rp_invite_new_on",
         ),
       },
       {
-        text: ":clipboard: *View connection status*\nSee which active members haven't connected, including members who stopped reminders. Their reminder preferences stay private.",
-        action: button("View unconnected members", "rp_invite_list"),
+        text: ":clipboard: *View connection status*\nView unconnected members without exposing their reminder preferences.",
+        action: button("👥 View unconnected members", "rp_invite_list"),
       },
     ];
     const introduction =
-      ":gear: *Workspace admin configuration*\nThese invitation settings apply to your entire Slack workspace. Only Slack workspace admins and owners can change them. *Any workspace admin or owner can edit these settings.* Each member still connects their own account.";
+      ":gear: *Workspace admin configuration*\n*Any Slack workspace admin or owner can edit these workspace-wide invitation settings.*";
     return {
       text: [notice, introduction, ...sections.map((section) => section.text)].filter(Boolean).join("\n\n"),
       blocks: [
@@ -198,7 +198,7 @@ export function createInvites(
       if (action === "rp_invite_all") {
         const card = message(
           "Invite workspace members who haven't connected? Each invitation includes a connection link and a way to stop reminders.",
-          [button("Send invitations", "rp_invite_confirm"), button("Back to settings", "rp_invite_manage")],
+          [button("📤 Send invitations", "rp_invite_confirm"), button("⬅️ Back to settings", "rp_invite_manage")],
         );
         return reply(card);
       }
@@ -261,9 +261,9 @@ export function createInvites(
         if (page.nextCursor)
           blocks.push({
             type: "actions",
-            elements: [button("Next members", "rp_invite_list", undefined, page.nextCursor)],
+            elements: [button("➡️ Next members", "rp_invite_list", undefined, page.nextCursor)],
           });
-        blocks.push({ type: "actions", elements: [button("Back to settings", "rp_invite_manage")] });
+        blocks.push({ type: "actions", elements: [button("⬅️ Back to settings", "rp_invite_manage")] });
         await reply({ text, blocks });
       }
     },
