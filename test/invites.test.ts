@@ -5,6 +5,13 @@ import { REQUIRED_BOT_SCOPES, SlackCallError } from "../src/slack.ts";
 import { createInvites } from "../src/invites.ts";
 import { dbSkip, seed, SITE, startApp, useDatabase, type TestApp } from "./helpers.ts";
 
+function actionText(options: unknown, actionId: string): string {
+  const { blocks } = options as { blocks: { elements?: { action_id: string; text: { text: string } }[] }[] };
+  const action = blocks.flatMap((block) => block.elements ?? []).find((element) => element.action_id === actionId);
+  assert.ok(action, `Missing admin button: ${actionId}`);
+  return action.text.text;
+}
+
 describe("workspace invite claims", { skip: dbSkip }, () => {
   const db = useDatabase();
   let app: TestApp;
@@ -56,24 +63,22 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
 
     assert.match(off, /Weekly invitation reminders: Off/);
     assert.match(off, /Turn on weekly reminders/);
-    const offBlocks = (
-      app.slack.callsTo("postMessage")[0]!.args[3] as {
-        blocks: { type: string; elements?: { text: { text: string } }[] }[];
-      }
-    ).blocks;
-    assert.ok(offBlocks.filter((block) => block.type === "actions")[1]!.elements![0]!.text.text.startsWith("⚪"));
+    for (const actionId of ["rp_invite_weekly_on", "rp_invite_new_on"])
+      assert.ok(
+        actionText(app.slack.callsTo("postMessage")[0]!.args[3], actionId).startsWith("⚪"),
+        `${actionId} should show the off emoji`,
+      );
     await app.store.setInvites("T1", "weekly", true);
     await app.store.setInvites("T1", "new_members", true);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
     const on = JSON.stringify(app.slack.callsTo("postMessage")[1]!.args);
     assert.match(on, /Weekly invitation reminders: On/);
     assert.match(on, /Turn off weekly reminders/);
-    const onBlocks = (
-      app.slack.callsTo("postMessage")[1]!.args[3] as {
-        blocks: { type: string; elements?: { text: { text: string } }[] }[];
-      }
-    ).blocks;
-    assert.ok(onBlocks.filter((block) => block.type === "actions")[1]!.elements![0]!.text.text.startsWith("🟢"));
+    for (const actionId of ["rp_invite_weekly_off", "rp_invite_new_off"])
+      assert.ok(
+        actionText(app.slack.callsTo("postMessage")[1]!.args[3], actionId).startsWith("🟢"),
+        `${actionId} should show the on emoji`,
+      );
     assert.match(on, /Invite new members automatically: On/);
     assert.match(on, /Turn off new-member invites/);
   });
