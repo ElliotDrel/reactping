@@ -4,20 +4,9 @@ export const DISCONNECT_ACTION = "disconnect";
 export const MUTE_ACTION = "rp_mute";
 export const MUTED_TEXT = "🔕 Announcements muted. Your reaction DMs keep coming.";
 
-/** An announcement DM: the text as written (Slack mrkdwn), with a way to stop future ones. */
+/** An announcement DM contains only the supplied text; legacy mute buttons remain supported by the handler. */
 export function announcementMessage(text: string): { text: string; blocks: View["blocks"] } {
-  return {
-    text,
-    blocks: [
-      { type: "section", text: { type: "mrkdwn", text } },
-      {
-        type: "actions",
-        elements: [
-          { type: "button", action_id: MUTE_ACTION, text: { type: "plain_text", text: "Mute announcements" } },
-        ],
-      },
-    ],
-  };
+  return { text, blocks: [{ type: "section", text: { type: "mrkdwn", text } }] };
 }
 
 const CHANNEL_ID = /^[CGD][A-Z0-9]{2,31}$/;

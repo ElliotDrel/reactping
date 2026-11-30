@@ -96,7 +96,7 @@ Sources: [adaptive SVG](https://web.dev/articles/building/an-adaptive-favicon), 
 
 ## Operations
 
-- **Sending an announcement (updates, holiday notes):** add a row in Supabase. The next daily run (16:00 UTC, the `reactping-daily` Edge Function below) DMs it once to everyone connected before the row was created who hasn't tapped **Mute announcements**. Only the newest due row goes out; older unsent ones are skipped. Keep them rare. Each DM is claimed before it's sent, so a failed DM isn't retried. Check the function's `daily_cron` log line for `announcement_sent`.
+- **Sending an announcement (updates, holiday notes):** add a row in Supabase. The next daily run (16:00 UTC, the `reactping-daily` Edge Function below) DMs it once to everyone connected before the row was created who has not previously muted announcements. New announcement messages have no mute button; existing mute preferences and buttons on older messages remain supported. Only the newest due row goes out; older unsent ones are skipped. Keep them rare. Each DM is claimed before it's sent, so a failed DM isn't retried. Check the function's `daily_cron` log line for `announcement_sent`.
 
   ```sql
   insert into reactping_slack.announcements (text, send_after)
