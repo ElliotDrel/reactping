@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-11-30
+
 ### Added
 
 - **Admin navigation.** Invitation buttons update the same settings message, with confirmation and member-list pages that return to settings.
@@ -157,7 +159,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.9.1...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/ElliotDrel/reactping/compare/v1.9.1...v1.10.0
 [1.9.1]: https://github.com/ElliotDrel/reactping/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/ElliotDrel/reactping/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/ElliotDrel/reactping/compare/v1.7.0...v1.8.0
