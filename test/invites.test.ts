@@ -81,10 +81,41 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
   it("removes workspace settings and recipient records on uninstall", async () => {
     await app.store.setInvites("T1", "weekly", true);
     await app.store.stopInvites("T1", "UNEW");
-    await app.store.deleteTeam("T1");
+    await app.store.deleteTeam("T1", "EvINVITEUNINSTALL", Math.floor(app.clock.t / 1000));
     assert.equal((await app.store.inviteSettings("T1")).weekly, false);
     assert.equal((await db.pool().query("select * from reactping_slack.invites")).rowCount, 0);
   });
+  it("preserves invitation settings and recipients when an older uninstall follows a later connection", async () => {
+    await app.store.setInvites("T1", "weekly", true);
+    await app.store.queueInvites("T1", ["UNEW"]);
+    const current = await app.store.beginInstallation();
+    assert.equal(
+      await app.store.deleteTeam("T1", "EvSTALEINVITE", Math.floor(current.startedAt.getTime() / 1000) - 60),
+      0,
+    );
+    assert.ok(await app.store.get("T1", "UADMIN"));
+    assert.equal((await app.store.inviteSettings("T1")).weekly, true);
+    assert.deepEqual(await app.store.invitedUsers("T1", false), ["UNEW"]);
+  });
+  it("opts out only users actually removed by a token revocation", async () => {
+    const current = await app.store.beginInstallation();
+    assert.equal(
+      await app.store.deleteUsers("T1", ["UADMIN"], "EvSTALEUSER", Math.floor(current.startedAt.getTime() / 1000) - 60),
+      0,
+    );
+    assert.equal((await db.pool().query("select 1 from reactping_slack.invites where user_id='UADMIN'")).rowCount, 0);
+    assert.equal(
+      await app.store.deleteUsers(
+        "T1",
+        ["UADMIN"],
+        "EvCURRENTUSER",
+        Math.floor(current.startedAt.getTime() / 1000) + 60,
+      ),
+      1,
+    );
+    assert.equal(await app.store.claimInvite("T1", "UADMIN", true), undefined);
+  });
+
   it("daily worker skips roster access and reconnect prompts when only the optional roster scope is absent", async () => {
     app.slack.botScopes = [...REQUIRED_BOT_SCOPES];
     app.slack.workspaceMembers = async () => {

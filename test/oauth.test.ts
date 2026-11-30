@@ -216,21 +216,18 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal((await db.pool().query("select 1 from reactping_slack.installations")).rowCount, 0);
     });
 
-    it("rejects Enterprise Grid and revokes only the new user grant", async () => {
+    it("rejects Enterprise Grid and discards credentials without risking a reused grant", async () => {
       for (const overrides of [{ isEnterpriseInstall: true }, { enterpriseId: "E123" }]) {
         app.slack.calls = [];
         const res = await new Browser(app).connect("T1", "UAUTHOR", overrides);
         assert.equal(res.status, 400);
         assert.match(await res.text(), /Enterprise Grid/);
-        assert.deepEqual(
-          app.slack.callsTo("revoke").map((c) => c.args[0]),
-          ["xoxp-T1-UAUTHOR"],
-        );
+        assert.equal(app.slack.callsTo("revoke").length, 0);
       }
       assert.equal(await app.store.get("T1", "UAUTHOR"), undefined);
     });
 
-    it("rejects missing scopes or incomplete identity, never revoking the shared bot token", async () => {
+    it("rejects missing scopes or incomplete identity, without revoking potentially reused grants", async () => {
       const cases = [
         { userScopes: [] },
         { botScopes: ["users:read"] },
@@ -242,7 +239,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
         app.slack.calls = [];
         const res = await new Browser(app).connect("T1", "UNEW", overrides);
         assert.ok([400, 502].includes(res.status), JSON.stringify(overrides));
-        assert.ok(!app.slack.callsTo("revoke").some((c) => String(c.args[0]).startsWith("xoxb")));
+        assert.equal(app.slack.callsTo("revoke").length, 0);
       }
       assert.equal(await app.store.get("T1", "UNEW"), undefined);
     });

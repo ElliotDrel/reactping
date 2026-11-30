@@ -273,6 +273,27 @@ describe("Slack events", { skip: dbSkip }, () => {
       assert.ok(await app.store.get("T2", "UAUTHOR"));
     });
 
+    it("rejects missing or malformed lifecycle event IDs before deleting connections", async () => {
+      for (const event of [{ type: "app_uninstalled" }, { type: "tokens_revoked", tokens: { bot: ["UBOT"] } }]) {
+        for (const event_id of [undefined, "", 42, "Ev" + "x".repeat(200)]) {
+          const envelope = { ...eventEnvelope("T1", event), event_id };
+          assert.equal((await signedEvent(app, envelope)).status, 400);
+          assert.ok(await app.store.get("T1", "UOTHER"));
+          assert.ok(await app.store.get("T1", "UAUTHOR"));
+        }
+      }
+    });
+
+    it("rejects missing or invalid lifecycle event times without deleting connections", async () => {
+      for (const event of [{ type: "app_uninstalled" }, { type: "tokens_revoked", tokens: { oauth: ["UAUTHOR"] } }]) {
+        for (const event_time of [undefined, 0, -1, "1800000000", 1.5, 253402300799]) {
+          assert.equal((await signedEvent(app, { ...eventEnvelope("T1", event), event_time })).status, 400);
+          assert.ok(await app.store.get("T1", "UOTHER"));
+          assert.ok(await app.store.get("T1", "UAUTHOR"));
+        }
+      }
+    });
+
     it("returns an error (so Slack retries) when lifecycle cleanup cannot reach the database", async () => {
       app.store.deleteTeam = async () => {
         throw new Error("connection lost");

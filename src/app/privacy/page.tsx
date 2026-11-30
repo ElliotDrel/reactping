@@ -31,7 +31,9 @@ export default function Privacy() {
         </p>
         <p>
           We track when you connect and when you disconnect, and keep hourly totals of reactions handled and DMs sent,
-          with no IDs, to catch outages.
+          with no IDs, to catch outages. Workspace cleanup markers retain only the workspace ID, Slack event ID, and an
+          event time and ordering number so a pending connection or repeated uninstall event cannot undo a removal. They
+          contain no user IDs, tokens, or messages.
         </p>
 
         <h2>Feedback</h2>
@@ -77,8 +79,9 @@ export default function Privacy() {
         <p>
           Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack. That deletes your connection record and
           asks Slack to revoke your user token. We retain your invitation opt-out so disconnecting also stops future
-          invitations. Other people's connections are unaffected. Removing ReactPing from a workspace deletes all of
-          that workspace's records when Slack notifies us.
+          invitations. Other people's connections are unaffected. Removing ReactPing from a workspace deletes that
+          workspace's connection and invitation records when Slack notifies us. Workspace-only connection events and
+          cleanup markers remain to operate the service safely; they contain no user IDs or tokens.
         </p>
         <p>
           To see, export, or delete your data, including feedback, email elliotdrel@gmail.com or use the feedback form

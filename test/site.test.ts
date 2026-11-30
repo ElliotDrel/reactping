@@ -47,8 +47,8 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L393-L397": [/if \(event.type === "team_join"\)/, /invites\.joined/],
-  "src/handler.ts#L457-L491": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/handler.ts#L417-L421": [/if \(event.type === "team_join"\)/, /invites\.joined/],
+  "src/handler.ts#L481-L515": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
   "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
   "src/slack.ts#L174-L277": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
@@ -65,7 +65,15 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /scan_cursor/,
     /scan_pending/,
   ],
-  "src/db.ts#L145-L146": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
+  "src/db.ts#L193-L194": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
+  "supabase/migrations/20261129230000_reactping_installation_lifecycle.sql#L6-L16": [
+    /create table reactping_slack\.workspace_invalidations/,
+    /event_id text/,
+    /event_time bigint/,
+    /generation bigint/,
+    /enable row level security/,
+    /revoke all on reactping_slack\.workspace_invalidations/,
+  ],
   "vercel.json#L9-L10": [/Content-Security-Policy/, /default-src 'none'/],
 };
 

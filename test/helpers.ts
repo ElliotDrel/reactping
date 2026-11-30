@@ -37,6 +37,8 @@ const MIGRATIONS = [
   read("../supabase/migrations/20261125180120_reactping_announcements.sql"),
   read("../supabase/migrations/20261129000000_workspace_invites.sql"),
   read("../supabase/migrations/20261129210000_reactping_invite_batches.sql"),
+
+  read("../supabase/migrations/20261129230000_reactping_installation_lifecycle.sql"),
 ];
 
 export class Clock {
@@ -68,7 +70,7 @@ export function useDatabase(): { pool: () => pg.Pool } {
   });
   beforeEach(async () => {
     await pool.query(
-      "truncate reactping_slack.installations, reactping_slack.activity, reactping_slack.feedback, reactping_slack.reaction_outcomes",
+      "truncate reactping_slack.installations, reactping_slack.activity, reactping_slack.feedback, reactping_slack.reaction_outcomes, reactping_slack.workspace_invalidations",
     );
     await pool.query("update reactping_slack.counters set value = 0");
   });
@@ -200,9 +202,9 @@ export interface TestApp {
 
 export function startApp(pool: pg.Pool, overrides: Partial<Config> = {}): TestApp {
   const clock = new Clock();
-  const store = new Store(pool, randomBytes(32), clock.now);
-  const slack = new FakeSlack();
   const config = makeConfig(overrides);
+  const store = new Store(pool, config.encryptionKey, clock.now);
+  const slack = new FakeSlack();
   const pending: (() => Promise<unknown>)[] = [];
   const alerts: string[] = [];
   const installs: (string | null)[] = [];
@@ -237,14 +239,18 @@ export function startApp(pool: pg.Pool, overrides: Partial<Config> = {}): TestAp
   };
 }
 
-export function seed(app: TestApp, teamId: string, userId: string): Promise<Installation> {
-  return app.store.upsert({
-    teamId,
-    userId,
-    workspaceUrl: "https://acme.slack.com/",
-    botToken: `xoxb-${teamId}`,
-    userToken: `xoxp-${teamId}-${userId}`,
-  });
+export async function seed(app: TestApp, teamId: string, userId: string): Promise<Installation> {
+  const generation = await app.store.beginInstallation();
+  return app.store.upsert(
+    {
+      teamId,
+      userId,
+      workspaceUrl: "https://acme.slack.com/",
+      botToken: `xoxb-${teamId}`,
+      userToken: `xoxp-${teamId}-${userId}`,
+    },
+    generation,
+  );
 }
 
 /** A Slack-signed POST, as Slack would send it. */
@@ -279,7 +285,14 @@ export function signedAction(app: TestApp, payload: unknown): Promise<Response> 
 }
 
 export function eventEnvelope(teamId: string, event: Record<string, unknown>) {
-  return { type: "event_callback", team_id: teamId, api_app_id: "AREACTPING", event_id: "Ev0001", event };
+  return {
+    type: "event_callback",
+    team_id: teamId,
+    api_app_id: "AREACTPING",
+    event_id: "Ev" + randomBytes(8).toString("hex"),
+    event_time: Math.floor(Date.now() / 1000),
+    event,
+  };
 }
 
 export function reactionEvent(
