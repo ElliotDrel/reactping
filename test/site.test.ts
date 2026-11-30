@@ -43,17 +43,29 @@ const REPO = "https://github.com/ElliotDrel/reactping/blob/main/";
  * link is updated, so a privacy claim can never point readers at the wrong lines.
  */
 const SOURCE_LINKS: Record<string, RegExp[]> = {
-  "src/slack.ts#L4-L5": [
-    /BOT_SCOPES = \["chat:write", "app_mentions:read", "commands"\]/,
+  "src/slack.ts#L5-L6": [
+    /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L472-L506": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
-  "src/engagement.ts#L82-L228": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
-  "src/slack.ts#L143-L238": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
+  "src/handler.ts#L417-L421": [/if \(event.type === "team_join"\)/, /invites\.joined/],
+  "src/handler.ts#L481-L515": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
+  "src/slack.ts#L174-L277": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
     /create table reactping_slack\.installations/,
     /primary key \(team_id, user_id\)/,
   ],
+  "supabase/migrations/20261129000000_workspace_invites.sql#L2-L16": [
+    /create table reactping_slack.invite_settings/,
+    /create table reactping_slack.invites/,
+    /opted_out/,
+  ],
+  "supabase/migrations/20261129210000_reactping_invite_batches.sql#L2-L8": [
+    /alter table reactping_slack.invite_settings/,
+    /scan_cursor/,
+    /scan_pending/,
+  ],
+  "src/db.ts#L193-L194": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
   "supabase/migrations/20261129230000_reactping_installation_lifecycle.sql#L6-L16": [
     /create table reactping_slack\.workspace_invalidations/,
     /event_id text/,
@@ -62,7 +74,6 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /enable row level security/,
     /revoke all on reactping_slack\.workspace_invalidations/,
   ],
-  "src/db.ts#L192-L193": [/encrypt\(this\.tokenKey, install\.botToken/, /encrypt\(this\.tokenKey, install\.userToken/],
   "vercel.json#L9-L10": [/Content-Security-Policy/, /default-src 'none'/],
 };
 
@@ -207,10 +218,9 @@ describe("website", () => {
     for (const [link, patterns] of Object.entries(SOURCE_LINKS)) {
       const [path, range] = link.split("#");
       const [from, to] = range!.match(/\d+/g)!.map(Number);
-      const lines = read(path!)
-        .split("\n")
-        .slice(from! - 1, to)
-        .join("\n");
+      const sourceLines = read(path!).trimEnd().split("\n");
+      assert.ok(from! >= 1 && to! >= from! && to! <= sourceLines.length, `${link} exceeds source bounds`);
+      const lines = sourceLines.slice(from! - 1, to).join("\n");
       // The range must start exactly where the code does, so drift of even one line fails.
       assert.match(lines.split("\n")[0]!, patterns[0]!, `${link} no longer starts at ${patterns[0]}`);
       for (const pattern of patterns) assert.match(lines, pattern, `${link} no longer shows ${pattern}`);

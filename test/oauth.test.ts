@@ -15,7 +15,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal(res.status, 302);
       const location = new URL(res.headers.get("location")!);
       assert.equal(location.origin + location.pathname, "https://slack.com/oauth/v2/authorize");
-      assert.equal(location.searchParams.get("scope"), "chat:write,app_mentions:read,commands");
+      assert.equal(location.searchParams.get("scope"), "chat:write,app_mentions:read,commands,users:read");
       assert.equal(location.searchParams.get("user_scope"), "reactions:read");
       assert.equal(location.searchParams.get("redirect_uri"), `${SITE}/api/slack/oauth/callback`);
       const state = location.searchParams.get("state")!;
@@ -78,7 +78,10 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal(app.installs.length, 1, "the completed install is recorded once");
       const [welcome] = app.slack.callsTo("postMessage");
       assert.deepEqual(welcome!.args.slice(0, 2), ["xoxb-T1", "UAUTHOR"]);
-      assert.match(String(welcome!.args[2]), /best effort/);
+      assert.doesNotMatch(String(welcome!.args[2]), /best effort|backfilled/i);
+      assert.equal(app.slack.callsTo("postMessage").length, 1);
+      assert.match(String(welcome!.args[2]), /privacy\|Privacy & data use/);
+      assert.match(String(welcome!.args[2]), /github.com\/ElliotDrel\/reactping/);
       // Feedback goes through the website form, UTM-tagged so Slack-sourced feedback can be counted.
       assert.ok(String(welcome!.args[2]).includes(`<${SITE}/feedback?utm_source=slack&amp;utm_medium=welcome_dm|`));
       // The text above is only the notification fallback; the DM itself renders the approved buttons.
@@ -93,7 +96,26 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal(app.slack.callsTo("revoke").length, 0);
       // The granted bot scopes are recorded, so the workspace counts as up to date for reconnect reminders.
       const { rows } = await app.store.pool.query("select bot_scopes from reactping_slack.installations");
-      assert.deepEqual(rows, [{ bot_scopes: ["chat:write", "app_mentions:read", "commands"] }]);
+      assert.deepEqual(rows, [{ bot_scopes: ["chat:write", "app_mentions:read", "commands", "users:read"] }]);
+    });
+
+    it("includes admin controls in the single welcome DM and keeps regular welcomes working on lookup failures", async () => {
+      app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+      await new Browser(app).connect("T1", "UADMIN");
+      await app.settle();
+      assert.equal(app.slack.callsTo("postMessage").length, 1);
+      const content = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args);
+      assert.match(content, /Welcome to ReactPing/);
+      assert.match(content, /Workspace admin configuration/);
+      assert.match(content, /Invite members now/);
+      assert.doesNotMatch(content, /Manage workspace invites|best effort|backfilled/i);
+      app.slack.workspaceMember = async () => {
+        throw new Error("lookup unavailable");
+      };
+      await new Browser(app).connect("T1", "UOTHER");
+      await app.settle();
+      assert.equal(app.slack.callsTo("postMessage").length, 2);
+      assert.doesNotMatch(JSON.stringify(app.slack.callsTo("postMessage")[1]!.args), /Workspace admin configuration/);
     });
 
     it("does not create Slack links from a missing or malformed app ID", async () => {

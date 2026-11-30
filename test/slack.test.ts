@@ -34,6 +34,39 @@ async function rejection(promise: Promise<unknown>): Promise<SlackCallError> {
 }
 
 describe("Slack client adapter", () => {
+  it("paginates the workspace roster and maps admin and bot flags", async () => {
+    const { slack, requests } = api((method, body) => {
+      assert.equal(method, "users.list");
+      return body.get("cursor") === "next"
+        ? json({
+            ok: true,
+            members: [
+              { id: "UBOT", team_id: "T1", is_bot: true },
+              { id: "UDELETED", team_id: "T1", deleted: true },
+            ],
+          })
+        : json({
+            ok: true,
+            members: [{ id: "UOWNER", team_id: "T1", is_owner: true }],
+            response_metadata: { next_cursor: "next" },
+          });
+    });
+    const members = await slack.workspaceMembers("xoxb-1");
+    assert.deepEqual(members.members, [{ id: "UOWNER", team: "T1", admin: true, active: true }]);
+    assert.equal(members.nextCursor, "next");
+    const next = await slack.workspaceMembers("xoxb-1", members.nextCursor);
+    assert.deepEqual(
+      next.members.map((person) => [person.id, person.active]),
+      [
+        ["UBOT", false],
+        ["UDELETED", false],
+      ],
+    );
+    assert.equal(next.nextCursor, undefined);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1]!.body.get("cursor"), "next");
+  });
+
   it("posts DMs with link and media unfurls disabled", async () => {
     const { slack, requests } = api(() => json({ ok: true, ts: "1.2", channel: "D1" }));
     await slack.postMessage("xoxb-1", "U1", "hello");
@@ -51,6 +84,16 @@ describe("Slack client adapter", () => {
     assert.equal(requests[0]!.method, "views.publish");
     assert.equal(requests[0]!.auth, "Bearer xoxb-1");
     assert.match(requests[0]!.raw, /U1/);
+  });
+
+  it("replaces an interactive message only when explicitly requested", async () => {
+    const { slack, requests } = api(() => new Response("ok"));
+    await slack.respond(
+      "https://hooks.slack.com/actions/T1/1/a",
+      { text: "updated", blocks: [] },
+      { visibility: "in_channel", replaceOriginal: true },
+    );
+    assert.equal(JSON.parse(requests[0]!.raw).replace_original, true);
   });
 
   it("reads the reacted-to message's text and emoji totals with the user token via reactions.get", async () => {

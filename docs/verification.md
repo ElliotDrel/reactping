@@ -1,6 +1,6 @@
 # Verification
 
-Automated tests mock Slack. This page records what was observed live on the hosted app at [reactping.com](https://reactping.com). Change a row to Verified only after seeing the behavior yourself, and add a dated log entry.
+Automated tests mock Slack. Each section identifies the environment where behavior was observed. The production coverage below refers to the hosted app at [reactping.com](https://reactping.com). Isolated-fixture results establish coverage only for their named environment. Change a row to Verified only after seeing the behavior yourself, and add a dated log entry.
 
 ## Live coverage
 
@@ -94,6 +94,63 @@ After both fixes:
 
 Earlier builds (an October SQLite service and a November account-backed version) are in git history.
 
+## Workspace invitations - November 29, 2026
+
+Verified in a separate Slack verification app, against the production Next.js build of the feature branch, a disposable local PostgreSQL database, and a temporary HTTPS callback tunnel. This test app used a separate database. Later production migration and Slack configuration changes are recorded below. The account owner authorized testing with their own account and documenting remaining multi-user checks.
+
+| Check                                                                            | Result                                                                                       |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Slack verifies the signed event callback URL                                     | Verified in isolated fixture                                                                 |
+| OAuth grants the roster scope and connects the account                           | Verified in isolated fixture                                                                 |
+| Workspace owner receives admin welcome controls                                  | Verified in isolated fixture                                                                 |
+| Manage invites and invite confirmation buttons deliver live callbacks            | Verified in isolated fixture                                                                 |
+| Invitation DM includes Connect and Don't remind me                               | Verified in isolated fixture                                                                 |
+| Weekly reminder arrives after eligibility                                        | Verified in isolated fixture through former `GET /api/cron/daily`, timestamp aged eight days |
+| Opt-out persists and suppresses an overdue reminder                              | Verified in isolated fixture through the former `GET /api/cron/daily` route                  |
+| Opted-out recipient remains in the admin's unconnected list                      | Verified in isolated fixture                                                                 |
+| Weekly and new-member settings persist                                           | Verified in isolated fixture                                                                 |
+| Connected recipient leaves the unconnected list and receives no overdue reminder | Verified in isolated fixture                                                                 |
+| Disconnect deletes the connection and stops invitation reminders                 | Verified in isolated fixture                                                                 |
+| Independent non-admin session is denied admin controls                           | Automated coverage only; live check pending                                                  |
+| A genuine new-member join triggers the welcome invitation                        | Live check pending                                                                           |
+| Separate recipient completes OAuth from an invitation                            | Live check pending                                                                           |
+
+The workspace had one active human member. To exercise an unconnected recipient, a temporary token-holder installation retained the verification bot token while the owner's connection was removed in the disposable database. All invitation delivery, button callbacks, OAuth, opt-out and disconnect interactions used real Slack APIs and the normal HTTP handler. The fixture does not establish coverage for a never-connected second member or an actual join event. Reminder timing was tested by aging disposable timestamps, without waiting a calendar week.
+
+The production invitation migration was applied through the authenticated Supabase CLI on November 29, 2026. Release preparation also integrated the worker with the Supabase Edge Function introduced by the current main branch. The former Vercel HTTP cron route is superseded. The live reminder delivery and suppression runs above used that local HTTP route before the worker moved. The updated shipping entry point was subsequently rechecked against live Slack, as recorded below. Multi-user and genuine join checks remain pending as listed above.
+
+The updated Supabase Edge Function entry point also passed Deno typechecking and a local Deno runtime smoke test against the disposable database: unauthenticated requests returned 401 and authenticated requests returned 200 with reconnect, announcement and invitation results. This smoke test had no connected recipients and does not replace the real Slack delivery checks above.
+
+Production Slack configuration was prepared using the individual permission and event controls: bot `users:read` and bot event `team_join` were added. The existing callback URL remains `https://reactping.com/api/slack/events`. Existing workspaces must reconnect before invitation controls can use the new permission. The feature application code and Edge Function deploy after merge.
+
+### Reviewed worker recheck - November 29, 2026
+
+After the pagination and claim-recovery review fixes, the actual `supabase/functions/reactping-daily/index.ts` entry point ran locally under Deno with the isolated database and the verification app's bot grant. Authenticated calls to `http://localhost:8000/` delivered one invitation and one weekly reminder to the same authorized account. The disposable reminder timestamp was aged eight days. Each response reported `invites.sent = 1` and `invites.failed = 0`. After setting that account's opt-out in the disposable fixture, another authenticated call reported `invites.sent = 0`. Delivery was observed in the verification app's Slack DM. This establishes live Slack delivery through the final worker source in a local Deno fixture, while deployment into the hosted Supabase runtime still occurs after merge. The independent second-user session and real join event remain pending.
+
+The cursor/identity follow-up migration and `supabase/ops/invite-scans.sql` were applied and verified through the production CLI on November 29, 2026. No production scans were pending. The scan-only Deno endpoint was also smoke-tested locally: `http://localhost:8000/?invitations=1` returned 200 with invitation counters only.
+
+### Review follow-up - November 29, 2026
+
+After merging the current main branch, `npm run check` passed both site builds and all 179 tests. Deno typechecking passed for the Edge Function. Added automated checks cover a missing-scope send releasing its claim and stopping after one recipient, permission loss cancelling the short-interval roster scan, signed member-list cursor forwarding, and source-link bounds. No additional live Slack coverage is claimed for these failure paths. After permission loss, an admin reconnects and confirms invitations again to restart discovery; queued recipients are retained.
+
+### Admin welcome clarity - November 29, 2026
+
+The verification app delivered the updated welcome through the real Slack API using the current welcome and invitation builders: one DM includes the admin configuration, four explained actions, current settings, a bold privacy/disconnect note, and privacy-policy/GitHub links. The best-effort sentence is removed from the welcome. The live panel was inspected in Chrome at 1920 x 911; review evidence is cropped to the admin panel to exclude account details. Both site builds and all 181 tests pass, including single-message admin onboarding, ordinary onboarding when admin lookup fails, and toggle-state explanations. Deno typechecking passes.
+
+### In-place admin navigation - November 29, 2026
+
+Live button callbacks in the verification app updated the same 6:26 PM message: weekly reminders changed off and back on, the member list replaced the panel, and Back to settings restored its controls. No new DM was added for those actions. The existing test conversation history was preserved. Both site builds and all 184 tests pass, including signed multi-page interactions producing zero new postMessage calls, opt-out handling and rejection of untrusted response URLs. Deno typechecking passes. The cropped screenshot shows the saved setting and current controls on the existing message.
+
+Design references: [Slack message replacement](https://docs.slack.dev/interactivity/handling-user-interaction/), [Slack App Home settings guidance](https://docs.slack.dev/surfaces/app-home/), [Simple Poll Home/form flow](https://simplepoll.rocks/guides/how-to-create-a-poll-in-slack/) and [Polly settings flow](https://www.polly.ai/help/slack/advanced-options). This change uses a paged interactive message; it does not move settings into App Home.
+
+### Concise admin controls - November 30, 2026
+
+The current verification panel was updated in place with one sentence per item and emojis inside the buttons. Live weekly-reminder callbacks changed the button from green/on to white/off and back to green/on without adding a message; the pre-test setting was restored. The captured panel shows both green/on and white/off controls. Both site builds, all 184 tests, and Deno typechecking pass. The current test connection and other settings were preserved.
+
 **November 29, 2026: OAuth/uninstall concurrency (#29).** Deterministic tests against disposable PostgreSQL pause callbacks during code exchange and immediately before the write, deliver signed synthetic uninstall and bot-revocation events through another handler instance, then resume the callback. They verify HTTP 409, no restored connection or inflated totals, no success side effects, workspace isolation, genuine reinstall, duplicate cleanup, and no revocation of a reused newer token. Store-level tests race independent instances repeatedly and check multiple generations of duplicate events and database permissions. Slack is mocked; no live Slack uninstall or production migration is claimed by these checks. A live removal/reinstall smoke test needs an isolated workspace because uninstall removes every connection in that workspace.
 
 **Review hardening for #29 (automated isolated fixtures).** Additional deterministic tests against disposable PostgreSQL with Slack mocked cover user-only revocation while a callback is paused, distinct delayed uninstall/bot/user-revocation events before and after a later reinstall persists, and rejected enterprise/identity/scope/auth.test callbacks while a newer callback with the same token has not written its row. Rejected callbacks never call auth.revoke. Invalid/missing event timestamps fail before deletion. Same-second cleanup is conservative; timestamps cannot prove sub-second Slack chronology. Additional tests cover slower callbacks finishing after a newer install (including equal database timestamps) and compatibility with the released plain-delete cleanup statement. No live Slack or production migration was tested.
+
+### Main lifecycle integration - November 30, 2026
+
+Merged the current main branch OAuth lifecycle protections into the invitation feature. Invitation cleanup now participates in the lifecycle transaction, opts out only users actually removed, and preserves settings/recipient rows when a conclusively newer installation survives an old event. Both site builds and all 206 tests pass, including targeted integration regressions; Deno typechecking passes. The main lifecycle migration was applied only to the isolated local verification database for this preview refresh. The emoji-button screenshot still matches the unchanged invitation-card builder.

@@ -6,21 +6,23 @@ A Slack app that DMs you when someone reacts to your messages. Free forever and 
 
 ## What it does
 
-When someone else reacts to a message you wrote, ReactPing's bot DMs you the emoji, who reacted, a link to the message, and a one-line preview of it. It asks for user `reactions:read` and bot `chat:write`, `app_mentions:read`, and `commands`.
+When someone else reacts to a message you wrote, ReactPing's bot DMs you the emoji, who reacted, a link to the message, and a one-line preview of it. New connections request user `reactions:read` and bot `chat:write`, `app_mentions:read`, `commands`, and `users:read`. Existing workspaces can keep reaction notifications without the roster permission until they reconnect.
+
+Workspace admins can invite members to connect, enable weekly reminders until connection or opt-out, automatically invite new members, and view members who have not connected. Disconnecting also stops future invitations for that member in that workspace.
 
 Why it exists: Slack lists reactions in its Activity tab, but its [notification settings](https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications) alert you for DMs, mentions, thread replies, and keywords, not reactions. ReactPing fills that gap.
 
 - **Same workspace only.** A reaction notifies only that workspace's connected author. There is no cross-workspace routing.
 - **Slack is the account.** You are your Slack workspace ID plus user ID. No email or password.
-- **Stores no messages.** The preview is fetched when the DM is sent and never stored or logged. ReactPing stores encrypted tokens, granted permissions, and reconnect reminders sent, and announcement delivery and mute status per connected person, workspace-level connect and disconnect events and cleanup markers (no user IDs or tokens), a total of notifications sent, and hourly counts of reaction outcomes for outage alerts.
-- **Best effort.** Slack's request is acknowledged immediately and the DM is sent right after. Nothing is queued, retried, or backfilled, so an occasional notification can be lost.
+- **Stores no messages.** The preview is fetched when the DM is sent and never stored or logged. ReactPing stores encrypted tokens, granted permissions, and reconnect reminders sent, announcement delivery and mute status per connected person, workspace invite settings and per-member invitation timestamps and opt-outs, workspace-level connect and disconnect events and cleanup markers (no user IDs or tokens), a total of notifications sent, and hourly counts of reaction outcomes for outage alerts.
+- **Best effort.** Slack's request is acknowledged immediately and the DM is sent right after. Reaction notifications are never queued, retried, or backfilled, so an occasional notification can be lost.
 - **Disconnect anytime** from ReactPing's Home tab in Slack, or remove the app from the workspace.
 
 ## Scope
 
-V1 is the above, plus a welcome DM, the Home tab, a website feedback form, and in-Slack help and sharing through @ReactPing mentions and `/reactping` (approved in [issue #5](https://github.com/ElliotDrel/reactping/issues/5), November 23, 2026), plus rare announcement DMs with a mute button and reconnect reminders when a new feature needs a permission (Elliot, November 25, 2026). ReactPing is free forever: no paid plan, trial, or ads (Elliot's decision, November 17, 2026; superseded: billing listed as deferred). Deferred: a single inbox across workspaces, digests, per-emoji filters, backfill, and Enterprise Grid installs.
+V1 includes admin-managed workspace invitations and member opt-out, plus a welcome DM, the Home tab, a website feedback form, and in-Slack help and sharing through @ReactPing mentions and `/reactping` (approved in [issue #5](https://github.com/ElliotDrel/reactping/issues/5), November 23, 2026), plus rare announcement DMs without a mute button (Elliot, November 30, 2026; supersedes the original button) and reconnect reminders when a new feature needs a permission (Elliot, November 25, 2026). ReactPing is free forever: no paid plan, trial, or ads (Elliot's decision, November 17, 2026; superseded: billing listed as deferred). Deferred: a single inbox across workspaces, digests, per-emoji filters, backfill, and Enterprise Grid installs.
 
-Ship criteria (all met November 17, 2026): the hosted app works end to end in more than one workspace, Disconnect and uninstall delete the person's or workspace's connection records, and no message content is collected. Live coverage is in [verification](docs/verification.md).
+Ship criteria (all met November 17, 2026): the hosted app works end to end in more than one workspace, Disconnect deletes connection data while retaining a per-member invitation opt-out; uninstall deletes workspace connection and invitation data while workspace-only activity and cleanup markers remain, and no message content is collected. Live coverage is in [verification](docs/verification.md).
 
 ## How it's built
 

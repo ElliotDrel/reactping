@@ -91,7 +91,10 @@ describe("approved Slack menus (issue #5)", () => {
       "Welcome to ReactPing! 🎉\n\nYou're all set. Whenever someone reacts to your messages, I'll notify you here.",
     ]);
     assert.deepEqual(welcome.buttons, ["Send test notification", "Share ReactPing", "Give feedback"]);
-    assert.match(welcome.context[0]!, /Best effort/);
+    assert.doesNotMatch(welcome.context[0]!, /Best effort|backfilled/);
+    assert.match(welcome.context[0]!, /^\*Message text is never stored\..*read\.\*/);
+    assert.match(welcome.context[0]!, /privacy\|Privacy & data use/);
+    assert.match(welcome.context[0]!, /github.com\/ElliotDrel\/reactping\|GitHub/);
     assert.match(JSON.stringify(welcomeMenu(SITE, "x")), /utm_medium=welcome_dm/);
     assert.match(JSON.stringify(menu(SITE, "T1", true)), /utm_medium=slack_menu/);
   });

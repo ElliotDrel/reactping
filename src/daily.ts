@@ -1,14 +1,15 @@
 /**
- * The daily job: reconnect reminders, then any due announcement. It runs as a Supabase Edge Function on pg_cron
+ * The daily job: reconnect reminders, announcements and workspace invitations. It runs as a Supabase Edge Function on pg_cron
  * (supabase/functions/reactping-daily, supabase/ops/daily-cron.sql), not on Vercel, so it never uses Vercel's CPU
  * allowance. Plain Node-compatible code, so the tests run it directly.
  */
+import { createInvites } from "./invites.ts";
 import { safeEqual } from "./crypto.ts";
 import type { Store } from "./db.ts";
 import { log } from "./log.ts";
 import { installLink } from "./menu.ts";
 import { announcementMessage, upgradeBlocks } from "./messages.ts";
-import { BOT_SCOPES, classifySlackError, SlackCallError, type SlackApi } from "./slack.ts";
+import { REQUIRED_BOT_SCOPES, classifySlackError, SlackCallError, type SlackApi } from "./slack.ts";
 
 /** Reconnect reminders for workspaces missing newer scopes: at most this many per person, this far apart. */
 const RECONNECT_PROMPTS = 2;
@@ -16,7 +17,7 @@ const RECONNECT_GAP_MS = 7 * 24 * 3_600_000;
 
 export interface DailyDeps {
   store: Store;
-  slack: Pick<SlackApi, "authTest" | "postMessage">;
+  slack: Pick<SlackApi, "authTest" | "postMessage" | "workspaceMembers" | "workspaceMember" | "respond">;
   siteUrl: string;
   /** Callers must send `Authorization: Bearer <secret>`; without a secret every request is refused. */
   secret: string | undefined;
@@ -48,12 +49,27 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
     return new Response("unauthorized", { status: 401 });
   }
   const step = <T>(name: string, task: () => Promise<T>) => task().catch(failedStep(name));
+  // Pending roster scans resume promptly because Slack cursors expire. This path never runs other campaigns.
+  if (new URL(request.url).searchParams.get("invitations") === "1") {
+    const invites =
+      (await step("invite_batch", () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null;
+    log("info", "invite_batch", prefix("invite_", invites ?? {}));
+    return new Response(JSON.stringify({ invites }), {
+      status: invites && invites.failed === 0 ? 200 : 500,
+      headers: { "content-type": "application/json" },
+    });
+  }
   const totals = {
     reconnect: (await step("daily_reconnect", () => reconnectReminders(deps))) ?? null,
     announcement: (await step("daily_announcement", () => announce(deps))) ?? null,
+    invites: (await step("daily_invites", () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null,
   };
-  log("info", "daily_cron", { ...totals.reconnect, ...prefix("announcement_", totals.announcement ?? {}) });
-  const status = totals.reconnect && totals.announcement ? 200 : 500;
+  log("info", "daily_cron", {
+    ...totals.reconnect,
+    ...prefix("announcement_", totals.announcement ?? {}),
+    ...prefix("invite_", totals.invites ?? {}),
+  });
+  const status = totals.reconnect && totals.announcement && totals.invites && totals.invites.failed === 0 ? 200 : 500;
   return new Response(JSON.stringify(totals), { status, headers: { "content-type": "application/json" } });
 }
 
@@ -71,13 +87,18 @@ async function reconnectReminders({ store, slack, siteUrl }: DailyDeps) {
       ? await slack.authTest(bot).then((r) => r.scopes, failedStep("reconnect_scope_check"))
       : undefined;
     if (!scopes) return;
-    await store.setBotScopes(teamId, scopes, BOT_SCOPES);
-    if (BOT_SCOPES.every((scope) => scopes.includes(scope))) return;
+    await store.setBotScopes(teamId, scopes, REQUIRED_BOT_SCOPES);
+    if (REQUIRED_BOT_SCOPES.every((scope) => scopes.includes(scope))) return;
     totals.outdated++;
     const link = installLink(siteUrl, teamId);
     const text = `New: mention @ReactPing or type /reactping to send yourself a test notification or share ReactPing with teammates. Reconnect to turn it on: ${link}`;
     // Claimed before sending, so a failed DM uses up that reminder; the follow-up still comes a week later.
-    for (const person of await store.claimReconnectPrompts(teamId, BOT_SCOPES, RECONNECT_PROMPTS, RECONNECT_GAP_MS)) {
+    for (const person of await store.claimReconnectPrompts(
+      teamId,
+      REQUIRED_BOT_SCOPES,
+      RECONNECT_PROMPTS,
+      RECONNECT_GAP_MS,
+    )) {
       await slack.postMessage(person.botToken, person.userId, text, { blocks: upgradeBlocks(link) }).then(
         () => totals.sent++,
         (error: unknown) => (failedStep("reconnect_dm")(error), totals.failed++),

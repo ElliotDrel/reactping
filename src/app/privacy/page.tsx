@@ -26,7 +26,8 @@ export default function Privacy() {
           send your DMs. We also note which Slack permissions your workspace has granted ReactPing, and how many
           reminders to reconnect we've sent you (at most two) when a new feature needs a permission your workspace
           hasn't approved yet. For occasional announcements, we note the last one we sent you and whether you muted
-          them.
+          them. For workspace invitations, we store workspace settings, invited member IDs, the last invitation time,
+          and reminder opt-outs. Admins can see which active members have not connected.
         </p>
         <p>
           We track when you connect and when you disconnect, and keep hourly totals of reactions handled and DMs sent,
@@ -53,8 +54,9 @@ export default function Privacy() {
         <p>
           Only to deliver reaction notifications, send test notifications you ask for, answer when you @mention
           ReactPing or use /reactping, post its install card where you ask, remind you to reconnect when a new feature
-          needs it, send occasional announcements you can mute, and manage your connection. Reaction notifications stay
-          in the workspace where the reaction happened. No advertising or sale of data.
+          needs it, send occasional announcements you can mute, send admin-requested workspace invitations, weekly
+          connection reminders and new-member invitations, and manage your connection. Reaction notifications stay in
+          the workspace where the reaction happened. No advertising or sale of data.
         </p>
 
         <h2>Security and cookies</h2>
@@ -76,9 +78,10 @@ export default function Privacy() {
         <h2>Disconnect and delete</h2>
         <p>
           Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack. That deletes your connection record and
-          asks Slack to revoke your user token; other people's connections are unaffected. Removing ReactPing from a
-          workspace deletes all of that workspace's connection records when Slack notifies us. Workspace-only connection
-          events and cleanup markers remain to operate the service safely; they contain no user IDs or tokens.
+          asks Slack to revoke your user token. We retain your invitation opt-out so disconnecting also stops future
+          invitations. Other people's connections are unaffected. Removing ReactPing from a workspace deletes that
+          workspace's connection and invitation records when Slack notifies us. Workspace-only connection events and
+          cleanup markers remain to operate the service safely; they contain no user IDs or tokens.
         </p>
         <p>
           To see, export, or delete your data, including feedback, email elliotdrel@gmail.com or use the feedback form

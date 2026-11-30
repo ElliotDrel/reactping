@@ -30,12 +30,14 @@ oauth_config:
       - chat:write
       - app_mentions:read
       - commands
+      - users:read
 settings:
   event_subscriptions:
     request_url: https://YOUR_SITE_HOST/api/slack/events
     user_events:
       - reaction_added
     bot_events:
+      - team_join
       - app_home_opened
       - app_mention
       - app_uninstalled

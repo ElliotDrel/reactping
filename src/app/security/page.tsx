@@ -4,7 +4,7 @@ import { Footer, Header, pageMetadata } from "../site.tsx";
 export const metadata = pageMetadata({
   title: "How ReactPing protects your messages",
   description:
-    "ReactPing asks Slack for four permissions, never stores your messages, encrypts its tokens, and never tracks your Slack activity. Every claim links to the code.",
+    "ReactPing asks Slack for five permissions, never stores your messages, encrypts its tokens, and never tracks your Slack activity. Every claim links to the code.",
   path: "/security",
 });
 
@@ -23,13 +23,14 @@ export default function Security() {
           it: ReactPing is open source, and every claim below links to the exact code.
         </p>
 
-        <h2>Four permissions</h2>
+        <h2>Five permissions</h2>
         <p>
           ReactPing asks Slack to see reactions, send messages as ReactPing, see messages that @mention ReactPing, and
-          add the /reactping command. It can't read channel history.
+          add the /reactping command, and read workspace members for admin-managed invitations. It can't read channel
+          history.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L4-L5`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L5-L6`}>
             See the permissions
           </a>
         </p>
@@ -38,34 +39,51 @@ export default function Security() {
         <p>
           When someone reacts to your message, ReactPing checks it's someone else's reaction to your message in the same
           workspace, then sends your DM. It answers only when you @mention it, type /reactping, or tap its buttons, and
-          your connection status is only ever shown to you.
+          workspace admins can see which members have not connected. Admin-enabled invitations can arrive when you join,
+          with weekly reminders until you connect or stop reminders.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L472-L506`}>
-            See the event handling
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L481-L515`}>
+            See reaction handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L82-L228`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L417-L421`}>
+            See new-member invitations
+          </a>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L230`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L143-L238`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L277`}>
             See every Slack call it makes
           </a>
         </p>
 
         <h2>Minimal storage</h2>
         <p>
-          One row per connected person: your Slack workspace and user IDs, the workspace URL, and encrypted access
-          tokens. Connection events record the workspace ID; reaction counts are hourly totals with no IDs; feedback you
-          send is kept separately. Workspace cleanup markers keep a workspace ID, Slack event ID, event time, and
-          ordering number so pending connections and repeated uninstall events cannot undo a removal. No user IDs or
-          tokens are kept in those markers.
+          For each connected person, we store Slack workspace and user IDs, the workspace URL, and encrypted access
+          tokens. We also store workspace invitation settings and roster-scan progress, plus invitation timestamps and
+          reminder opt-outs for invited members, including people who never connect. Connection events record the
+          workspace ID; reaction counts are hourly totals with no IDs; feedback you send is kept separately. Workspace
+          cleanup markers keep a workspace ID, Slack event ID, event time, and ordering number so pending connections
+          and repeated uninstall events cannot undo a removal, without retaining user IDs or tokens.
         </p>
         <p className="actions">
           <a
             className="btn btn-quiet btn-small"
             href={`${CODE}supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24`}
           >
-            See the table
+            See the connection table
+          </a>
+          <a
+            className="btn btn-quiet btn-small"
+            href={`${CODE}supabase/migrations/20261129000000_workspace_invites.sql#L2-L16`}
+          >
+            See invitation storage
+          </a>
+          <a
+            className="btn btn-quiet btn-small"
+            href={`${CODE}supabase/migrations/20261129210000_reactping_invite_batches.sql#L2-L8`}
+          >
+            See roster progress
           </a>
           <a
             className="btn btn-quiet btn-small"
@@ -78,7 +96,7 @@ export default function Security() {
         <h2>Encrypted tokens</h2>
         <p>Slack access tokens are encrypted with AES-256-GCM before they're saved.</p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L192-L193`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/db.ts#L193-L194`}>
             See the encryption
           </a>
         </p>
@@ -97,8 +115,8 @@ export default function Security() {
 
         <h2>Leave any time</h2>
         <p>
-          Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack and your record is deleted. Full details
-          are in the privacy policy.
+          Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack and your connection data is deleted. An
+          invitation opt-out remains to stop future reminders. Full details are in the privacy policy.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href="/privacy">

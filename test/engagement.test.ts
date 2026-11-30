@@ -62,6 +62,83 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
       return { url, visibility: options.visibility, text: message.text };
     });
 
+  it("routes slash commands and mentions to admin invite controls and denies non-admins", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({
+      id: user,
+      team: "T1",
+      active: true,
+      admin: user === "UAUTHOR",
+    });
+    await slash("UAUTHOR", "invites");
+    await slash("UOTHER", "invites");
+    await signedEvent(app, mention("UAUTHOR", "<@U0BOT> invites"));
+    await signedEvent(app, mention("UOTHER", "<@U0BOT> invites"));
+    await app.settle();
+    const texts = app.slack.callsTo("postMessage").map((c) => String(c.args[2]));
+    assert.equal(texts.filter((text) => text.includes("Workspace admin configuration")).length, 2);
+    assert.equal(texts.filter((text) => text === "Only workspace admins can manage invitations.").length, 2);
+    for (const [text, user] of [
+      ["Workspace admin configuration", "UAUTHOR"],
+      ["Only workspace admins can manage invitations.", "UOTHER"],
+    ] as const) {
+      assert.deepEqual(
+        app.slack
+          .callsTo("postMessage")
+          .filter((call) => String(call.args[2]).includes(text))
+          .map((call) => call.args[1]),
+        [user, user],
+      );
+    }
+  });
+
+  it("forwards member-list button cursors through signed interactions", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    const cursors: (string | undefined)[] = [];
+    app.slack.workspaceMembers = async (_token, cursor) => {
+      cursors.push(cursor);
+      return { members: [] };
+    };
+    const response = await signedAction(
+      app,
+      button("rp_invite_list", { actions: [{ action_id: "rp_invite_list", value: "next-page" }] }),
+    );
+    assert.equal(response.status, 200);
+    await app.settle();
+    assert.deepEqual(cursors, ["next-page"]);
+    assert.equal(app.slack.callsTo("postMessage").length, 0);
+    assert.equal(app.slack.callsTo("respond")[0]!.args[0], HOOK);
+  });
+
+  it("updates the source admin panel through signed button actions without additional DMs", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    app.slack.workspaceMembers = async () => ({ members: [], nextCursor: "next" });
+    for (const action of [
+      "rp_invite_manage",
+      "rp_invite_weekly_on",
+      "rp_invite_new_on",
+      "rp_invite_all",
+      "rp_invite_confirm",
+      "rp_invite_list",
+      "rp_invite_manage",
+    ]) {
+      assert.equal((await signedAction(app, button(action))).status, 200);
+      await app.settle();
+    }
+    assert.equal(app.slack.callsTo("postMessage").length, 0);
+    assert.equal(app.slack.callsTo("respond").length, 7);
+    for (const call of app.slack.callsTo("respond"))
+      assert.deepEqual(call.args[2], { visibility: "in_channel", replaceOriginal: true });
+    assert.match(JSON.stringify(app.slack.callsTo("respond")[1]!.args[1]), /Weekly invitation reminders: On/);
+    assert.match(JSON.stringify(app.slack.callsTo("respond")[5]!.args[1]), /Back to settings/);
+  });
+  it("never sends to an untrusted invitation response URL", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    await signedAction(app, button("rp_invite_manage", { response_url: "https://evil.test/commands/T1/1/a" }));
+    await app.settle();
+    assert.equal(app.slack.callsTo("respond").length, 0);
+    assert.equal(app.slack.callsTo("postMessage")[0]!.args[1], "UAUTHOR");
+  });
+
   it("flows 4, 5, 8: /reactping answers privately, and only `install` is public", async () => {
     await slash("UAUTHOR", "");
     await slash("UOTHER", "");

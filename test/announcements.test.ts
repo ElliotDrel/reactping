@@ -38,7 +38,7 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
   };
   const sent = () => app.slack.callsTo("postMessage").map((c) => [c.args[1], c.args[2]]);
 
-  it("sends the newest due announcement once to everyone connected before it, with a mute button", async () => {
+  it("sends the newest due announcement once to everyone connected before it, without a mute button", async () => {
     await announce("Old news");
     await announce("🎄 Happy holidays from ReactPing!", at(0), at(1));
     app.clock.t += 1;
@@ -47,8 +47,8 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
       ["UAUTHOR", "🎄 Happy holidays from ReactPing!"],
       ["UOTHER", "🎄 Happy holidays from ReactPing!"],
     ]);
-    const blocks = JSON.stringify((app.slack.callsTo("postMessage")[0]!.args[3] as { blocks: unknown }).blocks);
-    assert.match(blocks, /"action_id":"rp_mute".*"Mute announcements"/);
+    const blocks = (app.slack.callsTo("postMessage")[0]!.args[3] as { blocks: unknown }).blocks;
+    assert.deepEqual(blocks, [{ type: "section", text: { type: "mrkdwn", text: sent()[0]![1] } }]);
 
     assert.deepEqual(await run(), { id: 2, sent: 0, failed: 0 }, "never twice, and older ones are skipped");
   });
@@ -91,7 +91,7 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
     assert.deepEqual(body.announcement, { id: 1, sent: 2, failed: 0 });
   });
 
-  it("mutes only the person who taps Mute, for their own workspace, and confirms privately", async () => {
+  it("honors legacy mute buttons only for the person who taps Mute, for their own workspace, and confirms privately", async () => {
     const mute = (user: Record<string, string>) =>
       signedAction(app, {
         type: "block_actions",

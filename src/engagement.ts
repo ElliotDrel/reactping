@@ -3,6 +3,7 @@
  * fields; replies stay in that workspace. Private status goes through Slack's ephemeral responses; only the generic
  * install card is ever posted publicly.
  */
+import { createInvites } from "./invites.ts";
 import type { Store } from "./db.ts";
 import { log } from "./log.ts";
 import {
@@ -40,7 +41,7 @@ export interface Interaction {
   api_app_id?: unknown;
   trigger_id?: unknown;
   response_url?: unknown;
-  actions?: { action_id?: unknown }[];
+  actions?: { action_id?: unknown; value?: unknown }[];
   channel?: { id?: unknown } | null;
   container?: { channel_id?: unknown; thread_ts?: unknown } | null;
   message?: { thread_ts?: unknown } | null;
@@ -135,6 +136,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
   }
 
   async function command(ctx: Context, word: string): Promise<void> {
+    if (word === "invites") return createInvites(store, slack, site).action(ctx.team, ctx.user, "rp_invite_manage");
     if (word === "install") return share(ctx, false);
     if (word === "test") return test(ctx);
     const connected = Boolean(await store.get(ctx.team, ctx.user));

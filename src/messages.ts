@@ -4,20 +4,9 @@ export const DISCONNECT_ACTION = "disconnect";
 export const MUTE_ACTION = "rp_mute";
 export const MUTED_TEXT = "🔕 Announcements muted. Your reaction DMs keep coming.";
 
-/** An announcement DM: the text as written (Slack mrkdwn), with a way to stop future ones. */
+/** An announcement DM contains only the supplied text; legacy mute buttons remain supported by the handler. */
 export function announcementMessage(text: string): { text: string; blocks: View["blocks"] } {
-  return {
-    text,
-    blocks: [
-      { type: "section", text: { type: "mrkdwn", text } },
-      {
-        type: "actions",
-        elements: [
-          { type: "button", action_id: MUTE_ACTION, text: { type: "plain_text", text: "Mute announcements" } },
-        ],
-      },
-    ],
-  };
+  return { text, blocks: [{ type: "section", text: { type: "mrkdwn", text } }] };
 }
 
 const CHANNEL_ID = /^[CGD][A-Z0-9]{2,31}$/;
@@ -109,10 +98,11 @@ export function feedbackLink(siteUrl: string, medium: "welcome_dm" | "home_tab")
 export function welcomeText(siteUrl: string): string {
   return (
     "Welcome to ReactPing. You're connected in this workspace: when someone else reacts to one of your messages, " +
-    "I'll DM you here with the emoji, who reacted, and a link back. Notifications are best effort, so an occasional " +
-    "one can be missed, and nothing is backfilled. Open the ReactPing *Home* tab to disconnect.\n\n" +
+    "I'll DM you here with the emoji, who reacted, and a link back. *Message text is never stored. " +
+    "Open the ReactPing Home tab to disconnect.*\n\n" +
     `*Have feedback or found a bug?* Tell us with this short form: <${escapeMrkdwn(feedbackLink(siteUrl, "welcome_dm"))}|send feedback>. ` +
-    "Replies to this DM aren't read, so please use the form."
+    "*Replies to this DM aren't read, so please use the form.*\n" +
+    `<${escapeMrkdwn(siteUrl)}/privacy|Privacy & data use> | <https://github.com/ElliotDrel/reactping|GitHub>`
   );
 }
 

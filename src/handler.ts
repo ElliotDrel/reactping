@@ -1,3 +1,4 @@
+import { createInvites } from "./invites.ts";
 import type { Config } from "./config.ts";
 import { deriveKey, hmac, safeEqual } from "./crypto.ts";
 import {
@@ -27,6 +28,7 @@ import { resultPage, statsImage } from "./pages.ts";
 import {
   APP_ID,
   BOT_SCOPES,
+  REQUIRED_BOT_SCOPES,
   classifySlackError,
   SlackCallError,
   TEAM_ID,
@@ -147,6 +149,7 @@ export function createHandler(deps: Deps | null): Handler {
   const redirectUri = `${config.siteUrl}/api/slack/oauth/callback`;
   const siteHost = new URL(config.siteUrl).host;
   const lastAlert = new Map<string, number>();
+  const invites = createInvites(store, slack, config.siteUrl);
   const engagement = createEngagement(store, slack, config.siteUrl);
 
   /** Sends an operator alert after the response; `key` limits repeats of the same failure. */
@@ -189,7 +192,7 @@ export function createHandler(deps: Deps | null): Handler {
         log("warn", "home_scope_check_failed", { error: classifySlackError(error).message });
       }
     }
-    const upgrade = scopes !== undefined && BOT_SCOPES.some((scope) => !scopes.includes(scope));
+    const upgrade = scopes !== undefined && REQUIRED_BOT_SCOPES.some((scope) => !scopes.includes(scope));
     const reconnectUrl = upgrade ? installLink(config.siteUrl, installation.teamId) : undefined;
     await slack.publishHome(
       installation.botToken,
@@ -290,7 +293,7 @@ export function createHandler(deps: Deps | null): Handler {
     }
     if (
       !USER_SCOPES.every((s) => result.userScopes.includes(s)) ||
-      !BOT_SCOPES.every((s) => result.botScopes.includes(s))
+      !REQUIRED_BOT_SCOPES.every((s) => result.botScopes.includes(s))
     ) {
       return page(400, "scopes");
     }
@@ -318,7 +321,7 @@ export function createHandler(deps: Deps | null): Handler {
     }
     // The grant carries every scope (checked above), and bot scopes belong to the workspace, so this marks the whole
     // workspace up to date and stops its reconnect reminders.
-    background("scopes", () => store.setBotScopes(teamId, result.botScopes, BOT_SCOPES));
+    background("scopes", () => store.setBotScopes(teamId, result.botScopes, REQUIRED_BOT_SCOPES));
     const appId = result.appId && APP_ID.test(result.appId) ? result.appId : null;
     const destination = appId ? { appId, teamId } : undefined;
     // Reconnecting refreshes the tokens without a second welcome DM (flow 7).
@@ -330,7 +333,9 @@ export function createHandler(deps: Deps | null): Handler {
     if (deps!.analytics) background("analytics", () => deps!.analytics!(request.headers.get("cookie")));
     background("activity", () => store.recordActivity(teamId, "connected"));
     background("welcome", async () => {
-      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl));
+      const adminWelcome = await invites.welcome(installation.teamId, installation.userId, installation.botToken);
+      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), adminWelcome?.blocks);
+      if (adminWelcome) welcome.text += "\n\n" + adminWelcome.text;
       await slack.postMessage(installation.botToken, installation.userId, welcome.text, { blocks: welcome.blocks });
       await home(installation, true);
     });
@@ -409,7 +414,11 @@ export function createHandler(deps: Deps | null): Handler {
       if (event.type === "reaction_added") background("retry", () => store.countOutcome("retry"));
       return plain(200);
     }
-    if (event.type === "reaction_added") background("reaction", () => notify(teamId, event));
+    if (event.type === "team_join") {
+      const person = event.user as unknown as { id?: unknown };
+      if (typeof person?.id === "string" && USER_ID.test(person.id))
+        background("invite_join", () => invites.joined(teamId, person.id as string));
+    } else if (event.type === "reaction_added") background("reaction", () => notify(teamId, event));
     else if (event.type === "app_home_opened") background("home", () => openHome(teamId, event));
     else if (event.type === "app_mention")
       background("mention", () => engagement.mention(teamId, event, body.api_app_id));
@@ -559,6 +568,19 @@ export function createHandler(deps: Deps | null): Handler {
       typeof userId === "string" &&
       USER_ID.test(userId) &&
       (userTeam === undefined || userTeam === teamId);
+    const inviteAction = payload.actions?.[0]?.action_id;
+    if (valid && typeof inviteAction === "string" && inviteAction.startsWith("rp_invite_")) {
+      background("invite_action", () =>
+        invites.action(
+          teamId,
+          userId,
+          inviteAction,
+          payload.actions?.[0]?.value,
+          responseUrl(payload.response_url) ?? undefined,
+        ),
+      );
+      return plain(200);
+    }
     if (valid && payload.actions?.some((a) => a.action_id === MUTE_ACTION)) {
       await store.muteAnnouncements(teamId, userId);
       const response = responseUrl(payload.response_url);

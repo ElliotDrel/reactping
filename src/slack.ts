@@ -1,7 +1,8 @@
 import { ErrorCode, LogLevel, WebClient, type Logger, type View, type WebClientOptions } from "@slack/web-api";
 import type { SlackMessage } from "./menu.ts";
 
-export const BOT_SCOPES = ["chat:write", "app_mentions:read", "commands"];
+export const REQUIRED_BOT_SCOPES = ["chat:write", "app_mentions:read", "commands"];
+export const BOT_SCOPES = [...REQUIRED_BOT_SCOPES, "users:read"];
 export const USER_SCOPES = ["reactions:read"];
 export const SLACK_TIMEOUT_MS = 5_000;
 
@@ -44,7 +45,19 @@ export interface ReactedMessage {
   counts: Record<string, number>;
 }
 
+export interface WorkspaceMember {
+  id: string;
+  team?: string;
+  admin: boolean;
+  active: boolean;
+}
+export interface WorkspaceMemberPage {
+  members: WorkspaceMember[];
+  nextCursor?: string;
+}
 export interface SlackApi {
+  workspaceMembers(botToken: string, cursor?: string): Promise<WorkspaceMemberPage>;
+  workspaceMember(botToken: string, user: string): Promise<WorkspaceMember>;
   oauthAccess(code: string, redirectUri: string): Promise<OAuthResult>;
   /** Workspace ID and URL that a bot token belongs to. */
   /** The bot's workspace and URL, plus the scopes it holds (from Slack's `x-oauth-scopes` header) when Slack sends them. */
@@ -64,7 +77,11 @@ export interface SlackApi {
   ): Promise<void>;
   openView(botToken: string, triggerId: string, view: View): Promise<void>;
   /** Answers through a Slack response URL from a command, button, or modal. */
-  respond(url: string, message: SlackMessage, options: { visibility: "ephemeral" | "in_channel" }): Promise<void>;
+  respond(
+    url: string,
+    message: SlackMessage,
+    options: { visibility: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
+  ): Promise<void>;
   publishHome(botToken: string, userId: string, view: View): Promise<void>;
   revoke(token: string): Promise<void>;
   /** The reacted-to message (reactions.get with the author's user token), for the DM preview and emoji totals. */
@@ -140,7 +157,29 @@ export function createSlackApi(options: {
     }
   }
 
+  const member = (u: {
+    id?: string;
+    team_id?: string;
+    is_admin?: boolean;
+    is_owner?: boolean;
+    deleted?: boolean;
+    is_bot?: boolean;
+    is_app_user?: boolean;
+  }): WorkspaceMember => ({
+    id: u.id ?? "",
+    team: u.team_id,
+    admin: u.is_admin === true || u.is_owner === true,
+    active: !u.deleted && !u.is_bot && !u.is_app_user && u.id !== "USLACKBOT",
+  });
   return {
+    async workspaceMembers(botToken, cursor) {
+      const res = await call(() => client.users.list({ token: botToken, limit: 200, cursor }));
+      return { members: (res.members ?? []).map(member), nextCursor: res.response_metadata?.next_cursor || undefined };
+    },
+    async workspaceMember(botToken, user) {
+      const res = await call(() => client.users.info({ token: botToken, user }));
+      return member(res.user ?? {});
+    },
     async oauthAccess(code, redirectUri) {
       const res = await call(() =>
         client.oauth.v2.access({
@@ -188,14 +227,14 @@ export function createSlackApi(options: {
     async openView(botToken, triggerId, view) {
       await call(() => client.views.open({ token: botToken, trigger_id: triggerId, view }));
     },
-    async respond(url, message, { visibility }) {
+    async respond(url, message, { visibility, replaceOriginal = false }) {
       const res = await (options.fetch ?? fetch)(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...message,
           response_type: visibility,
-          replace_original: false,
+          replace_original: replaceOriginal,
           unfurl_links: false,
           unfurl_media: false,
         }),
