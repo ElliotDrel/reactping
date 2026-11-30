@@ -36,6 +36,16 @@ export function createPool(connectionString: string, ca?: string): pg.Pool {
   return pool;
 }
 
+export interface InstallationAttempt {
+  generation: string;
+  /** Database time, taken before exchanging the OAuth code. */
+  startedAt: Date;
+}
+
+export class StaleInstallationError extends Error {
+  override name = "StaleInstallationError";
+}
+
 export class Store {
   readonly pool: pg.Pool;
   private readonly tokenKey: Buffer;
@@ -126,27 +136,69 @@ export class Store {
     };
   }
 
-  /** Creates or replaces this Slack user's installation in this workspace only. */
-  async upsert(install: NewInstallation): Promise<Installation> {
-    const { teamId, userId } = install;
-    const now = new Date(this.now());
+  /** Reserve before exchanging the OAuth code, while the authorized workspace is still unknown. */
+  async beginInstallation(): Promise<InstallationAttempt> {
     const { rows } = await this.pool.query(
-      `insert into ${TABLE} (team_id, user_id, workspace_url, bot_token, user_token, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $6)
-       on conflict (team_id, user_id) do update set
-         workspace_url = excluded.workspace_url, bot_token = excluded.bot_token,
-         user_token = excluded.user_token, updated_at = excluded.updated_at
-       returning *`,
-      [
-        teamId,
-        userId,
-        install.workspaceUrl,
-        encrypt(this.tokenKey, install.botToken, this.aad(teamId, userId, "bot")),
-        encrypt(this.tokenKey, install.userToken, this.aad(teamId, userId, "user")),
-        now,
-      ],
+      "select nextval('reactping_slack.installation_generation')::text as generation, clock_timestamp() as started_at",
     );
-    return this.toInstallation(rows[0] as Row);
+    return { generation: String(rows[0]!.generation), startedAt: rows[0]!.started_at as Date };
+  }
+
+  /** A short, workspace-scoped transaction. No Slack calls run while this lock is held. */
+  private async workspaceWrite<T>(teamId: string, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    let discard = false;
+    try {
+      // A fresh snapshot after waiting for the lock is required for the lifecycle guard.
+      await client.query("begin isolation level read committed");
+      await client.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", ["reactping:workspace:" + teamId]);
+      const value = await work(client);
+      await client.query("commit");
+      return value;
+    } catch (error) {
+      try {
+        await client.query("rollback");
+      } catch {
+        discard = true;
+      }
+      throw error;
+    } finally {
+      client.release(discard);
+    }
+  }
+
+  /** Complete only an OAuth attempt that predates no cleanup of its authorized workspace. */
+  async upsert(install: NewInstallation, attempt: InstallationAttempt): Promise<Installation> {
+    return this.workspaceWrite(install.teamId, async (client) => {
+      const { teamId, userId } = install;
+      const now = new Date(this.now());
+      const { rows } = await client.query(
+        `insert into ${TABLE} (team_id, user_id, workspace_url, bot_token, user_token, created_at, updated_at, oauth_started_at, oauth_generation)
+         select $1, $2, $3, $4, $5, $6, $6, $8, $7
+         where not exists (
+           select 1 from reactping_slack.workspace_invalidations where team_id = $1 and generation > $7::bigint
+             and event_time >= floor(extract(epoch from $8::timestamptz))
+         )
+         on conflict (team_id, user_id) do update set
+           workspace_url = excluded.workspace_url, bot_token = excluded.bot_token,
+           user_token = excluded.user_token, updated_at = excluded.updated_at, oauth_started_at = excluded.oauth_started_at,
+           oauth_generation = excluded.oauth_generation
+         where installations.oauth_generation < excluded.oauth_generation
+         returning *`,
+        [
+          teamId,
+          userId,
+          install.workspaceUrl,
+          encrypt(this.tokenKey, install.botToken, this.aad(teamId, userId, "bot")),
+          encrypt(this.tokenKey, install.userToken, this.aad(teamId, userId, "user")),
+          now,
+          attempt.generation,
+          attempt.startedAt,
+        ],
+      );
+      if (!rows[0]) throw new StaleInstallationError("OAuth attempt was removed or superseded");
+      return this.toInstallation(rows[0] as Row);
+    });
   }
 
   async get(teamId: string, userId: string): Promise<Installation | undefined> {
@@ -256,20 +308,36 @@ export class Store {
     return (result.rowCount ?? 0) > 0;
   }
 
-  /** Deletes the given users' installations in one workspace (their user grants were revoked). */
-  async deleteUsers(teamId: string, userIds: string[]): Promise<number> {
+  /** User revocation deletes only those users, while conservatively invalidating pending workspace attempts. */
+  async deleteUsers(teamId: string, userIds: string[], eventId: string, eventTime: number): Promise<number> {
     if (userIds.length === 0) return 0;
-    const result = await this.pool.query(`delete from ${TABLE} where team_id = $1 and user_id = any($2::text[])`, [
-      teamId,
-      userIds,
-    ]);
-    return result.rowCount ?? 0;
+    return this.cleanup(teamId, eventId, eventTime, userIds);
   }
 
-  /** Deletes every installation in one workspace (app uninstalled or bot token revoked). */
-  async deleteTeam(teamId: string): Promise<number> {
-    const result = await this.pool.query(`delete from ${TABLE} where team_id = $1`, [teamId]);
-    return result.rowCount ?? 0;
+  async deleteTeam(teamId: string, eventId: string, eventTime: number): Promise<number> {
+    return this.cleanup(teamId, eventId, eventTime);
+  }
+
+  /** Serialize every lifecycle deletion with writes, remembering exact duplicates and Slack's event chronology. */
+  private async cleanup(teamId: string, eventId: string, eventTime: number, userIds?: string[]): Promise<number> {
+    return this.workspaceWrite(teamId, async (client) => {
+      const invalidation = await client.query(
+        `insert into reactping_slack.workspace_invalidations (team_id, event_id, generation, event_time)
+         values ($1, $2, nextval('reactping_slack.installation_generation'), $3)
+         on conflict (team_id, event_id) do nothing returning generation`,
+        [teamId, eventId, eventTime],
+      );
+      if (invalidation.rowCount === 0) return 0;
+      // Slack event_time has one-second precision. Preserve attempts begun in a conclusively later second.
+      // Same-second ambiguity favors cleanup; a person can retry instead of retaining a revoked connection.
+      const result = await client.query(
+        `delete from ${TABLE} where team_id = $1
+         and oauth_started_at < to_timestamp($2::double precision + 1)
+         and ($3::text[] is null or user_id = any($3::text[]))`,
+        [teamId, eventTime, userIds ?? null],
+      );
+      return result.rowCount ?? 0;
+    });
   }
 
   /** Logs a connection change for a workspace. No user IDs: only the workspace, the event, and how many installs. */
