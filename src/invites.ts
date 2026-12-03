@@ -167,11 +167,23 @@ export function createInvites(
       }
     },
 
-    async action(team: string, user: string, action: string, value?: unknown, response?: string) {
+    async action(
+      team: string,
+      user: string,
+      action: string,
+      value?: unknown,
+      response?: string,
+      alsoReply?: (card: SlackMessage) => Promise<void>,
+    ) {
       const token = await store.workspaceBot(team);
       const reply = async (card: SlackMessage) => {
-        if (response) return slack.respond(response, card, { visibility: "in_channel", replaceOriginal: true });
-        if (token) return slack.postMessage(token, user, card.text, { blocks: card.blocks });
+        // Replacements inherit the source message's visibility, including ephemeral channel controls.
+        if (response) return slack.respond(response, card, { replaceOriginal: true });
+        const results = await Promise.allSettled([
+          token ? slack.postMessage(token, user, card.text, { blocks: card.blocks }) : undefined,
+          alsoReply?.(card),
+        ]);
+        for (const result of results) if (result.status === "rejected") throw result.reason;
       };
       if (action === "rp_invite_stop") {
         await store.stopInvites(team, user);

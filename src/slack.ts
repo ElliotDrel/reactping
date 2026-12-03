@@ -80,7 +80,7 @@ export interface SlackApi {
   respond(
     url: string,
     message: SlackMessage,
-    options: { visibility: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
+    options: { visibility?: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
   ): Promise<void>;
   publishHome(botToken: string, userId: string, view: View): Promise<void>;
   revoke(token: string): Promise<void>;

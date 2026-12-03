@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Invite command replies.** `/reactping invites` now shows controls privately where requested as well as in the ReactPing DM; buttons preserve the original message's visibility.
+
 ## [1.10.0] - 2026-11-30
 
 ### Added
