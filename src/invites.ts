@@ -11,13 +11,30 @@ const button = (label: string, action_id: string, url?: string, value?: string) 
   ...(url ? { url } : {}),
   ...(value ? { value } : {}),
 });
+const section = (text: string) => ({ type: "section" as const, text: { type: "mrkdwn" as const, text } });
 const message = (text: string, buttons: ReturnType<typeof button>[]): SlackMessage => ({
   text,
-  blocks: [
-    { type: "section", text: { type: "mrkdwn", text } },
-    { type: "actions", elements: buttons },
-  ],
+  blocks: [section(text), { type: "actions", elements: buttons }],
 });
+/** A titled list of members, 40 mentions per section to stay under Slack's section length limit. */
+const memberList = (title: string, users: string[]) => {
+  const sections = [];
+  for (let start = 0; start < users.length; start += 40)
+    sections.push(
+      section(
+        (start ? "" : title + "\n") +
+          users
+            .slice(start, start + 40)
+            .map((user) => "<@" + user + ">")
+            .join(", "),
+      ),
+    );
+  return sections;
+};
+/** Slack renders this in each viewer's timezone, e.g. "Nov 30 (3 days ago)". */
+const when = (date: Date) =>
+  `<!date^${Math.floor(date.getTime() / 1000)}^{date_short_pretty} ({ago})|${date.toISOString().slice(0, 10)} UTC>`;
+const lastSent = (date?: Date) => (date ? `Last invitations sent ${when(date)}.` : "No invitations sent yet.");
 const eligible = (person: WorkspaceMember, team: string) =>
   person.active && person.team === team && USER_ID.test(person.id);
 const counts = () => ({ sent: 0, failed: 0, skipped: 0 });
@@ -79,9 +96,10 @@ export function createInvites(
     return page.members;
   }
 
-  async function drain(team: string, token: string, roster: WorkspaceMember[] = []) {
+  /** Manual rounds send first invitations only; reminders come solely from the weekly schedule. */
+  async function drain(team: string, token: string, roster: WorkspaceMember[] = [], manual = false) {
     const totals = counts();
-    const weekly = (await store.inviteSettings(team)).weekly;
+    const weekly = !manual && (await store.inviteSettings(team)).weekly;
     const pending = await store.invitedUsers(team, weekly);
     const known = new Map(roster.map((person) => [person.id, person]));
     const deadline = now() + 15_000;
@@ -112,11 +130,12 @@ export function createInvites(
   }
 
   async function controlCard(team: string, notice?: string): Promise<SlackMessage> {
-    const settings = await store.inviteSettings(team);
+    const [settings, last] = await Promise.all([store.inviteSettings(team), store.lastInviteSent(team)]);
     const sections = [
       {
-        text: ":outbox_tray: *Invite existing members*\nDM a connection link to unconnected members who haven't opted out.",
-        action: button("📤 Invite members now", "rp_invite_all"),
+        text:
+          ":outbox_tray: *Invite members*\nSee who hasn't connected and DM them a connection link. " + lastSent(last),
+        action: button("📤 Review and invite", "rp_invite_list"),
       },
       {
         text:
@@ -138,22 +157,78 @@ export function createInvites(
           settings.new_members ? "rp_invite_new_off" : "rp_invite_new_on",
         ),
       },
-      {
-        text: ":clipboard: *View connection status*\nView unconnected members without exposing their reminder preferences.",
-        action: button("👥 View unconnected members", "rp_invite_list"),
-      },
     ];
     const introduction =
       ":gear: *Workspace admin configuration*\n*Any Slack workspace admin or owner can edit these workspace-wide invitation settings.*";
     return {
-      text: [notice, introduction, ...sections.map((section) => section.text)].filter(Boolean).join("\n\n"),
+      text: [notice, introduction, ...sections.map((item) => item.text)].filter(Boolean).join("\n\n"),
       blocks: [
-        ...(notice ? [{ type: "section" as const, text: { type: "mrkdwn" as const, text: notice } }] : []),
-        { type: "section", text: { type: "mrkdwn", text: introduction } },
-        ...sections.flatMap((section) => [
-          { type: "section" as const, text: { type: "mrkdwn" as const, text: section.text } },
-          { type: "actions" as const, elements: [section.action] },
-        ]),
+        ...(notice ? [section(notice)] : []),
+        section(introduction),
+        ...sections.flatMap((item) => [section(item.text), { type: "actions" as const, elements: [item.action] }]),
+      ],
+    };
+  }
+
+  /**
+   * One roster page of unconnected members, split by whether they have been invited, with the invite button only
+   * when someone on the page is new. Invitation state comes from `sent_at` alone, so opt-outs stay private.
+   */
+  async function reviewPage(team: string, token: string, cursor?: string, notice?: string): Promise<SlackMessage> {
+    const page = await slack.workspaceMembers(token, cursor);
+    const connected = await store.connectedUsers(team);
+    const pending = page.members
+      .filter((person) => eligible(person, team) && !connected.has(person.id))
+      .map((person) => person.id);
+    const [invited, settings, last] = await Promise.all([
+      store.invitedAmong(team, pending),
+      store.inviteSettings(team),
+      store.lastInviteSent(team),
+    ]);
+    const fresh = pending.filter((user) => !invited.has(user));
+    const waiting = pending.filter((user) => invited.has(user));
+    const paged = Boolean(cursor || page.nextCursor);
+    const summary =
+      ":outbox_tray: *Invite members*\n" +
+      lastSent(last) +
+      (settings.weekly
+        ? " Weekly reminders are on: invited members get one reminder a week until they connect."
+        : " Weekly reminders are off: each member gets one invitation.");
+    const status = !pending.length
+      ? paged
+        ? "No unconnected members on this page."
+        : ":tada: *Everyone in this workspace has connected.*"
+      : !fresh.length
+        ? (paged ? "*Everyone on this page has been invited.*" : "*Everyone who hasn't connected has been invited.*") +
+          (settings.weekly ? "" : " Turn on weekly reminders to nudge them.")
+        : undefined;
+    const invite = paged
+      ? "📤 Invite everyone not yet invited"
+      : `📤 Invite ${fresh.length} member${fresh.length === 1 ? "" : "s"}`;
+    const buttons = [
+      ...(fresh.length ? [{ ...button(invite, "rp_invite_confirm"), style: "primary" as const }] : []),
+      ...(pending.length && !fresh.length && !settings.weekly
+        ? [button("⚪ Turn on weekly reminders", "rp_invite_weekly_on", undefined, "list")]
+        : []),
+      ...(page.nextCursor ? [button("➡️ Next members", "rp_invite_list", undefined, page.nextCursor)] : []),
+      button("⬅️ Back to settings", "rp_invite_manage"),
+    ];
+    return {
+      text: [
+        notice,
+        summary,
+        status,
+        pending.length && `Not invited yet: ${fresh.length}. Invited, not connected yet: ${waiting.length}.`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      blocks: [
+        ...(notice ? [section(notice)] : []),
+        section(summary),
+        ...(status ? [section(status)] : []),
+        ...memberList(`*Not invited yet (${fresh.length})*`, fresh),
+        ...memberList(`*Invited, not connected yet (${waiting.length})*`, waiting),
+        { type: "actions", elements: buttons },
       ],
     };
   }
@@ -207,76 +282,43 @@ export function createInvites(
       if (!authorized) return reply({ text: "Only workspace admins can manage invitations." });
 
       if (action === "rp_invite_manage") return reply(await controlCard(team));
-      if (action === "rp_invite_all") {
-        const card = message(
-          "Invite workspace members who haven't connected? Each invitation includes a connection link and a way to stop reminders.",
-          [button("📤 Send invitations", "rp_invite_confirm"), button("⬅️ Back to settings", "rp_invite_manage")],
-        );
-        return reply(card);
-      }
       if (action === "rp_invite_confirm") {
         await store.startInviteScan(team);
         const roster = await scan(team, token);
-        await drain(team, token, roster);
-        return reply(
-          await controlCard(
-            team,
-            ":white_check_mark: *Invitations queued.* Delivery continues in bounded batches. You can manage reminders and new-member invitations below.",
-          ),
-        );
+        const totals = await drain(team, token, roster, true);
+        // Neither notice depends on opt-outs: opted-out members are never queued for delivery.
+        const more = Boolean(await store.pendingInviteScan(team)) || (await store.invitedUsers(team, false)).length > 0;
+        const notice = totals.failed
+          ? ":warning: *Some invitations couldn't be sent.* Members still under Not invited yet are retried in the next daily run."
+          : ":white_check_mark: *Invitations sent.*" + (more ? " The rest go out automatically." : "");
+        return reply(await reviewPage(team, token, undefined, notice));
       }
       if (action === "rp_invite_weekly_on" || action === "rp_invite_weekly_off") {
         await store.setInvites(team, "weekly", action.endsWith("_on"));
-        return reply(await controlCard(team, ":white_check_mark: *Weekly reminder setting saved.*"));
+        const saved = ":white_check_mark: *Weekly reminder setting saved.*";
+        return reply(
+          value === "list" ? await reviewPage(team, token, undefined, saved) : await controlCard(team, saved),
+        );
       }
       if (action === "rp_invite_new_on" || action === "rp_invite_new_off") {
         await store.setInvites(team, "new_members", action.endsWith("_on"));
         return reply(await controlCard(team, ":white_check_mark: *New-member invitation setting saved.*"));
       }
-      if (action === "rp_invite_list") {
+      // rp_invite_all is the retired "Invite members now" button, still present in older admin messages.
+      if (action === "rp_invite_list" || action === "rp_invite_all") {
         if (value !== undefined && (typeof value !== "string" || value.length > 2000)) return;
-        let page;
+        const cursor = action === "rp_invite_list" && typeof value === "string" ? value : undefined;
+        let card;
         try {
-          page = await slack.workspaceMembers(token, typeof value === "string" ? value : undefined);
+          card = await reviewPage(team, token, cursor);
         } catch (error) {
-          if (value && classifySlackError(error).message === "invalid_cursor") {
-            const card = message("This member page expired. Open the list again.", [
+          if (cursor && classifySlackError(error).message === "invalid_cursor") {
+            card = message("This member page expired. Open the list again.", [
               button("Open member list", "rp_invite_list"),
             ]);
-            return reply(card);
-          }
-          throw error;
+          } else throw error;
         }
-        const connected = await store.connectedUsers(team);
-        const pending = page.members.filter((person) => eligible(person, team) && !connected.has(person.id));
-        const text = pending.length
-          ? "Members who haven't connected:\n" + pending.map((person) => "<@" + person.id + ">").join("\n")
-          : "No unconnected members on this page.";
-        const blocks: NonNullable<SlackMessage["blocks"]> = [
-          {
-            type: "section",
-            text: { type: "mrkdwn", text: pending.length ? "Members who haven't connected:" : text },
-          },
-        ];
-        for (let start = 0; start < pending.length; start += 40) {
-          blocks.push({
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: pending
-                .slice(start, start + 40)
-                .map((person) => "<@" + person.id + ">")
-                .join("\n"),
-            },
-          });
-        }
-        if (page.nextCursor)
-          blocks.push({
-            type: "actions",
-            elements: [button("➡️ Next members", "rp_invite_list", undefined, page.nextCursor)],
-          });
-        blocks.push({ type: "actions", elements: [button("⬅️ Back to settings", "rp_invite_manage")] });
-        await reply({ text, blocks });
+        await reply(card);
       }
     },
 

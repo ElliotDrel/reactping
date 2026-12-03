@@ -107,7 +107,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       const content = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args);
       assert.match(content, /Welcome to ReactPing/);
       assert.match(content, /Workspace admin configuration/);
-      assert.match(content, /Invite members now/);
+      assert.match(content, /Review and invite/);
       assert.doesNotMatch(content, /Manage workspace invites|best effort|backfilled/i);
       app.slack.workspaceMember = async () => {
         throw new Error("lookup unavailable");

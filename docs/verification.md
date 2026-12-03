@@ -160,3 +160,17 @@ Merged the current main branch OAuth lifecycle protections into the invitation f
 Automated signed-request checks verify that `/reactping invites` delivers the same authorized controls to the requester's DM and an ephemeral response at the command's origin. They cover admin/non-admin responses, missing roster permission, independent delivery failures, and message replacement without changing visibility. Both site builds and all 209 tests pass, along with typecheck, lint and formatting.
 
 A local harness using the isolated verification database and verification app's real Slack grant exercised the command's private-channel fallback by deliberately rejecting the response-URL adapter. Slack accepted the DM and ephemeral channel message; Chrome inspection confirmed both rendered and the channel copy showed "Only visible to you". The verification app was added to the development channel for this fallback check. No invitation settings or production grants were changed. This establishes live rendering and fallback delivery, not a new end-to-end Slack slash-command or button callback test; those inbound paths remain covered by signed synthetic requests with Slack mocked.
+
+### Invite review screen - December 3, 2026
+
+Invite members and View unconnected members are now one review screen. Automated checks against disposable PostgreSQL cover the following:
+
+- Members are grouped into _Not invited yet_ and _Invited, not connected yet_, and the screen shows the last invitation time.
+- The Invite button sends first invitations only, even when a weekly reminder is due.
+- The button disappears once everyone has been invited, and an everyone-connected state replaces it when nobody is left.
+- Weekly reminders can be turned on from the review screen.
+- An opted-out member who was never invited moves to _Invited_ in the same round as real recipients and gets no DM, so the admin view still never depends on opt-outs.
+
+Both site builds, all 212 tests, typecheck, lint and formatting pass.
+
+A local harness rendered four states to the verification app owner's DM through the real Slack API, using the current builders and the isolated verification database read-only: the real roster's everyone-connected state, the settings card, a mixed review page and an all-invited page. The last three used in-memory roster and invitation fixtures. Slack accepted every message. Chrome inspection confirmed the `{date_short_pretty} ({ago})` date token, the green primary Invite button and the grouped mentions. No invitations were sent and no settings changed. Button callbacks were not exercised live; they are covered by signed synthetic requests with Slack mocked.
