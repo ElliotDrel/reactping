@@ -137,7 +137,7 @@ export class FakeSlack implements SlackApi {
   async respond(
     url: string,
     message: SlackMessage,
-    options: { visibility: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
+    options: { visibility?: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
   ): Promise<void> {
     this.record("respond", url, message, options);
   }

@@ -91,9 +91,10 @@ describe("Slack client adapter", () => {
     await slack.respond(
       "https://hooks.slack.com/actions/T1/1/a",
       { text: "updated", blocks: [] },
-      { visibility: "in_channel", replaceOriginal: true },
+      { replaceOriginal: true },
     );
     assert.equal(JSON.parse(requests[0]!.raw).replace_original, true);
+    assert.equal(Object.hasOwn(JSON.parse(requests[0]!.raw), "response_type"), false);
   });
 
   it("reads the reacted-to message's text and emoji totals with the user token via reactions.get", async () => {

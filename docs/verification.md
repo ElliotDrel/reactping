@@ -154,3 +154,9 @@ The current verification panel was updated in place with one sentence per item a
 ### Main lifecycle integration - November 30, 2026
 
 Merged the current main branch OAuth lifecycle protections into the invitation feature. Invitation cleanup now participates in the lifecycle transaction, opts out only users actually removed, and preserves settings/recipient rows when a conclusively newer installation survives an old event. Both site builds and all 206 tests pass, including targeted integration regressions; Deno typechecking passes. The main lifecycle migration was applied only to the isolated local verification database for this preview refresh. The emoji-button screenshot still matches the unchanged invitation-card builder.
+
+### Private invite command replies - December 3, 2026
+
+Automated signed-request checks verify that `/reactping invites` delivers the same authorized controls to the requester's DM and an ephemeral response at the command's origin. They cover admin/non-admin responses, missing roster permission, independent delivery failures, and message replacement without changing visibility. Both site builds and all 209 tests pass, along with typecheck, lint and formatting.
+
+A local harness using the isolated verification database and verification app's real Slack grant exercised the command's private-channel fallback by deliberately rejecting the response-URL adapter. Slack accepted the DM and ephemeral channel message; Chrome inspection confirmed both rendered and the channel copy showed "Only visible to you". The verification app was added to the development channel for this fallback check. No invitation settings or production grants were changed. This establishes live rendering and fallback delivery, not a new end-to-end Slack slash-command or button callback test; those inbound paths remain covered by signed synthetic requests with Slack mocked.
