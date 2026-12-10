@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-10
+
 ### Changed
 
 - **Privacy policy.** Describes ReactPing's operations log: kept for 30 days in the private database, it may contain error text and Slack IDs and never intentionally stores tokens, email addresses, or Slack message content.
@@ -175,7 +177,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.11.0...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/ElliotDrel/reactping/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ElliotDrel/reactping/compare/v1.10.1...v1.11.0
 [1.10.1]: https://github.com/ElliotDrel/reactping/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/ElliotDrel/reactping/compare/v1.9.1...v1.10.0
