@@ -260,13 +260,11 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       await db.pool().query("truncate reactping_slack.reaction_outcomes");
       await db.pool().query(jobCommand("daily-alert.sql"));
       let rows = await events();
-      assert.deepEqual(
-        rows.map((row) => [row.source, row.kind, row.alerted, row.details.ok]),
-        [
-          ["no-events", "run", true, false],
-          ["no-events", "alert", true, undefined],
-        ],
-      );
+      // Sorted by kind: Postgres doesn't define which of the job's two inserts runs first.
+      assert.deepEqual(rows.map((row) => [row.source, row.kind, row.alerted, row.details.ok]).sort(), [
+        ["no-events", "alert", true, undefined],
+        ["no-events", "run", true, false],
+      ]);
       assert.equal((await db.pool().query("select 1 from net.requests")).rowCount, 1, "posted to Slack");
 
       await db.pool().query("truncate reactping_slack.ops_events, net.requests");

@@ -47,7 +47,12 @@ export async function sendAlert(
   post: AlertPoster | undefined,
   alert: { source: string; text: string; summary?: string; details: Record<string, unknown> },
 ): Promise<boolean> {
-  const alerted = post ? await post(alert.text).catch(() => false) : false;
+  const alerted = post
+    ? await post(alert.text).catch((error: unknown) => {
+        log("warn", "alert_failed", { source: alert.source, error: (error as Error)?.name });
+        return false;
+      })
+    : false;
   await recordOpsEvent(store, {
     source: alert.source,
     kind: "alert",

@@ -50,8 +50,12 @@ Deno.serve(async (request) => {
       .then(({ rows }) => rows[0]?.decrypted_secret);
     const db = pool;
     const cronSecret = await secret;
-    // Without it every request gets 401, which no one would otherwise notice.
-    if (!cronSecret) log("error", "daily_secret_missing");
+    // Without it every request gets 401, which no one would otherwise notice. Not cached, so creating it takes effect
+    // on the next request.
+    if (!cronSecret) {
+      log("error", "daily_secret_missing");
+      secret = undefined;
+    }
     return await daily(request, {
       // While rotating (docs/setup.md), read rows on either key, like Vercel does.
       store: next ? new Store(db, tokenKey(next), Date.now, tokenKey(key)) : new Store(db, tokenKey(key)),
