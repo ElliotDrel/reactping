@@ -98,7 +98,7 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.doesNotMatch(JSON.stringify(await events()), /xox/, "never a token");
     });
 
-    it("counts DMs that failed to send as a failure, naming every failed step", async () => {
+    it("names every failed step, counting failed invitations as one", async () => {
       await app.store.startInviteScan("T1");
       app.slack.workspaceMembers = async () => {
         throw new SlackCallError("rate_limited", "ratelimited");
@@ -111,6 +111,17 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       };
       assert.equal((await run()).status, 500);
       assert.match(alerts[0]!, /failed: daily_reconnect: TypeError, daily_invites: sends_failed\. /);
+    });
+
+    it("refused reconnect DMs are routine: counted in the run row, never alerted", async () => {
+      app.slack.botScopes = ["chat:write"];
+      app.slack.postMessage = async () => {
+        throw new SlackCallError("failed", "user_not_found");
+      };
+      assert.equal((await run()).status, 200);
+      assert.deepEqual(alerts, []);
+      const [row] = await events();
+      assert.deepEqual(row!.details.result.reconnect, { workspaces: 1, outdated: 1, sent: 0, failed: 1 });
     });
 
     it("alerts every time it fails, since it runs once a day", async () => {
@@ -167,28 +178,46 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.deepEqual(alerts, []);
     });
 
-    it("alerts once per failure streak, not every minute, while every failed tick is recorded", async () => {
+    it("alerts at most hourly during a persistent failure, while every failed tick is recorded", async () => {
       failDatabase();
       assert.equal((await run(true)).status, 500);
       assert.deepEqual(alerts, [
         "ReactPing invite scan failed: invite_batch: db_57P01. " +
-          'Details: reactping_slack.ops_events; see "Worker failures" in docs/setup.md.',
+          'Details: reactping_slack.ops_events; see "Ops log" in docs/setup.md.',
       ]);
-      for (let minute = 1; minute <= 90; minute++) {
+      for (let minute = 1; minute <= 59; minute++) {
         app.clock.t += MINUTE;
         assert.equal((await run(true)).status, 500);
       }
-      assert.equal(alerts.length, 1, "one alert for a 90-minute streak");
-      const rows = await events();
-      assert.equal(rows.filter((row) => row.kind === "run").length, 91);
-      assert.equal(rows.filter((row) => row.kind === "alert").length, 1);
-
-      // An hour without a failed scan ends the streak, and the daily run's failures never quiet the scan's.
-      app.clock.t += 61 * MINUTE;
-      await run();
-      assert.equal(alerts.length, 2, "the daily run's own alert");
+      assert.equal(alerts.length, 1, "quiet for the rest of the hour");
+      app.clock.t += MINUTE;
       await run(true);
-      assert.equal(alerts.length, 3);
+      assert.equal(alerts.length, 2, "a persistent failure re-alerts after an hour");
+      const rows = await events();
+      assert.equal(rows.filter((row) => row.kind === "run").length, 61);
+      assert.equal(rows.filter((row) => row.kind === "alert").length, 2);
+    });
+
+    it("an undelivered alert still starts the cooldown, and a failed cooldown check stays quiet", async () => {
+      failDatabase();
+      await run(true, { alert: async () => false });
+      app.clock.t += MINUTE;
+      await run(true);
+      assert.deepEqual(alerts, [], "the cooldown counts the undelivered alert");
+
+      app.clock.t += 2 * 60 * MINUTE;
+      app.store.alertedRecently = async () => {
+        throw new Error("ops_events unavailable");
+      };
+      assert.equal((await run(true)).status, 500);
+      assert.deepEqual(alerts, [], "fails closed rather than posting every minute");
+    });
+
+    it("the daily run's alerts never quiet the scan's", async () => {
+      failDatabase();
+      await run();
+      await run(true);
+      assert.equal(alerts.length, 2);
     });
 
     it("alerts when a workspace's scan or invitations fail", async () => {
@@ -256,27 +285,48 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
           [hoursAgo, name, count],
         );
 
-    it("the no-events job records each run, and alerts only when no reaction arrived in 24 hours", async () => {
-      await db.pool().query("truncate reactping_slack.reaction_outcomes");
-      await db.pool().query(jobCommand("daily-alert.sql"));
-      let rows = await events();
-      // Sorted by kind: Postgres doesn't define which of the job's two inserts runs first.
-      assert.deepEqual(rows.map((row) => [row.source, row.kind, row.alerted, row.details.ok]).sort(), [
-        ["no-events", "alert", true, undefined],
-        ["no-events", "run", true, false],
-      ]);
-      assert.equal((await db.pool().query("select 1 from net.requests")).rowCount, 1, "posted to Slack");
+    const posted = async () =>
+      (await db.pool().query("select body ->> 'text' as text from net.requests order by id")).rows.map(
+        (row) => row.text as string,
+      );
+    const dailyRun = (minutesAgo: number) =>
+      db
+        .pool()
+        .query(
+          "insert into reactping_slack.ops_events (at, source, kind, summary) values (now() - make_interval(mins => $1), 'daily', 'run', 'ok')",
+          [minutesAgo],
+        );
 
-      await db.pool().query("truncate reactping_slack.ops_events, net.requests");
+    it("the alerts job stays quiet when reactions arrived and the daily run recorded its result", async () => {
+      await db.pool().query("truncate reactping_slack.reaction_outcomes");
+      await outcome(30, "sent", 9); // Older than 24 hours: doesn't count.
       await outcome(2, "sent", 3);
-      await outcome(3, "self", 1);
-      await outcome(30, "sent", 9);
+      await dailyRun(30);
       await db.pool().query(jobCommand("daily-alert.sql"));
-      rows = await events();
-      assert.equal(rows.length, 1);
-      assert.deepEqual(rows[0]!.details, { ok: true, events_24h: 4, by_outcome: { sent: 3, self: 1 } });
-      assert.equal(rows[0]!.alerted, false);
-      assert.equal((await db.pool().query("select 1 from net.requests")).rowCount, 0);
+      assert.deepEqual(await posted(), []);
+      assert.deepEqual(
+        (await events()).map((row) => row.kind),
+        ["run"],
+      );
+    });
+
+    it("the alerts job alerts on no reactions in 24 hours, and on a daily run that recorded nothing", async () => {
+      await db.pool().query("truncate reactping_slack.reaction_outcomes");
+      await dailyRun(25 * 60); // Yesterday's run only: today's crashed before recording anything.
+      await db.pool().query(jobCommand("daily-alert.sql"));
+      const texts = await posted();
+      assert.equal(texts.length, 2);
+      assert.match(
+        texts.find((text) => text.includes("no reaction events"))!,
+        /Slack may have stopped/,
+      );
+      assert.match(
+        texts.find((text) => text.includes("daily run"))!,
+        /recorded no result/,
+      );
+      const alerts = (await events()).filter((row) => row.kind === "alert");
+      assert.deepEqual(alerts.map((row) => row.source).sort(), ["daily", "no-events"]);
+      assert.ok(alerts.every((row) => row.alerted && typeof row.details.pg_net_request_id === "number"));
     });
 
     it("the cleanup job deletes logs older than 30 days, alerts and runs alike, and nothing newer", async () => {

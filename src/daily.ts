@@ -28,8 +28,8 @@ export interface DailyDeps {
 
 /** The ops log `source` of each run, and how alerts name it. */
 const RUNS = { daily: "daily run", invites: "invite scan" } as const;
-/** The invite scan's alerts wait for this long without a failed scan, so an ongoing failure alerts once. */
-const SCAN_ALERT_QUIET_MS = 3_600_000;
+/** The invite scan alerts at most once per this period. */
+const SCAN_ALERT_COOLDOWN_MS = 3_600_000;
 
 /** A failed step for the ops log: the error code Slack shows, plus the message and stack agents need. */
 interface Failure {
@@ -37,7 +37,7 @@ interface Failure {
   error: string;
   message?: string;
   stack?: string;
-  /** For `sends_failed`: how many DMs failed. */
+  /** For `sends_failed`: how many invitations failed. */
   failed?: number;
 }
 
@@ -61,8 +61,9 @@ const failedStep = (step: string) => (error: unknown) => {
 };
 
 /**
- * Counts only. Each step is isolated; a failed step, or DMs that failed to send, still lets the others run but makes
- * the response a 500 and alerts the operator. Every run is recorded in the ops log (see finish).
+ * Counts only. Each step is isolated; a failed step, or invitations that failed to send, still lets the others run but
+ * makes the response a 500 and alerts the operator. Reconnect and announcement DMs that Slack refuses (deactivated
+ * users, revoked tokens) are routine: they are counted in the result, not alerted. Every run is recorded (see finish).
  */
 export async function daily(request: Request, deps: DailyDeps): Promise<Response> {
   const { secret } = deps;
@@ -81,23 +82,23 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
       });
       return failedStep(name)(error);
     });
-  /** A step whose DMs failed to send also failed, though it ran to the end. */
-  const sent = <T extends { failed: number }>(name: string, totals: T | undefined): T | null => {
-    if (totals?.failed) failures.push({ step: name, error: "sends_failed", failed: totals.failed });
-    return totals ?? null;
+  /** Invitations that failed to send fail the step, though it ran to the end. */
+  const inviteStep = async (name: string) => {
+    const invites = (await step(name, () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null;
+    if (invites?.failed) failures.push({ step: name, error: "sends_failed", failed: invites.failed });
+    return invites;
   };
-  const inviteBatch = () => createInvites(deps.store, deps.slack, deps.siteUrl).daily();
   // Pending roster scans resume promptly because Slack cursors expire. This path never runs other campaigns.
   if (new URL(request.url).searchParams.get("invitations") === "1") {
-    const invites = sent("invite_batch", await step("invite_batch", inviteBatch));
+    const invites = await inviteStep("invite_batch");
     log("info", "invite_batch", prefix("invite_", invites ?? {}));
     const idle = !!invites && invites.scanned + invites.sent + invites.failed + invites.skipped === 0;
     return finish(deps, "invites", { invites }, failures, startedAt, idle);
   }
   const totals = {
-    reconnect: sent("daily_reconnect", await step("daily_reconnect", () => reconnectReminders(deps))),
-    announcement: sent("daily_announcement", await step("daily_announcement", () => announce(deps))),
-    invites: sent("daily_invites", await step("daily_invites", inviteBatch)),
+    reconnect: (await step("daily_reconnect", () => reconnectReminders(deps))) ?? null,
+    announcement: (await step("daily_announcement", () => announce(deps))) ?? null,
+    invites: await inviteStep("daily_invites"),
   };
   log("info", "daily_cron", {
     ...totals.reconnect,
@@ -110,8 +111,8 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
 /**
  * Alerts on failure, records the run in the ops log, and responds. Slack gets one short line; the ops log gets the
  * full result and every failure's message and stack. The daily run alerts every time it fails (it runs once a day).
- * The invite scan runs every minute while a roster scan is pending, so it alerts only when none of its runs failed
- * in the previous hour: once per failure streak. Idle scans (nothing scanned or sent) leave no run row.
+ * The invite scan runs every minute while a roster scan is pending, so it alerts at most once an hour: a persistent
+ * failure re-alerts hourly. Idle scans (nothing scanned, sent, skipped or failed) leave no run row.
  */
 async function finish(
   deps: DailyDeps,
@@ -128,15 +129,15 @@ async function finish(
   const details = { ok, status: ok ? 200 : 500, duration_ms: Date.now() - startedAt, result, failures };
   let alerted = false;
   if (!ok) {
-    // Read before this run's row is written. If the check itself fails, alert anyway.
+    // If the cooldown can't be checked, stay quiet: alerting anyway could post every minute. The run row records it.
     const quiet =
       source === "invites" &&
-      (await deps.store.runFailedRecently(source, SCAN_ALERT_QUIET_MS).catch((error: unknown) => {
-        log("warn", "ops_event_failed", { source, error: errorCode(error) });
-        return false;
+      (await deps.store.alertedRecently(source, SCAN_ALERT_COOLDOWN_MS).catch((error: unknown) => {
+        log("warn", "ops_gate_failed", { source, error: errorCode(error) });
+        return true;
       }));
     if (!quiet) {
-      const text = `${summary}. Details: reactping_slack.ops_events; see "Worker failures" in docs/setup.md.`;
+      const text = `${summary}. Details: reactping_slack.ops_events; see "Ops log" in docs/setup.md.`;
       alerted = await sendAlert(deps.store, deps.alert, { source, text, summary, details });
     }
   }

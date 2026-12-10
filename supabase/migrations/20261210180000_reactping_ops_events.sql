@@ -1,8 +1,8 @@
 -- The ops log, written for agents: every alert posted to the ops channel and every worker run, with full context in
 -- `details` (steps, error codes, messages and stacks, counts, related IDs). Slack shows only `summary`.
 --
--- May hold workspace, user, announcement and feedback IDs (this table is private); never tokens, OAuth codes, emails,
--- or Slack message content. Kept 30 days, like every log here (supabase/ops/cleanup.sql).
+-- May hold error text and workspace, user, announcement and feedback IDs (this table is private); never intentionally
+-- tokens, OAuth codes, emails, or Slack message content. Kept 30 days, like every log here (supabase/ops/cleanup.sql).
 -- Same lockdown as the other tables: RLS on, no policies, no anon/authenticated privileges.
 
 create table reactping_slack.ops_events (

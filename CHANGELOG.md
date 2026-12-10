@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Privacy policy.** Describes ReactPing's operations log: workspace IDs, error details and job totals, kept for 30 days, never tokens, email addresses or message content.
+- **Privacy policy.** Describes ReactPing's operations log: kept for 30 days in the private database, it may contain error text and Slack IDs and never intentionally stores tokens or Slack message content.
 
 ## [1.10.0] - 2026-11-30
 

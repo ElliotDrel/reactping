@@ -414,16 +414,15 @@ export class Store {
     );
   }
 
-  /** Whether a run from `source` failed within the last `withinMs` (its ops log row has `details.ok` false). */
-  async runFailedRecently(source: string, withinMs: number): Promise<boolean> {
+  /** Whether `source` recorded an alert (delivered or not) within the last `withinMs`. */
+  async alertedRecently(source: string, withinMs: number): Promise<boolean> {
     const { rows } = await this.pool.query(
       `select exists (
-         select 1 from reactping_slack.ops_events
-         where source = $1 and kind = 'run' and details ->> 'ok' = 'false' and at > $2
-       ) as failed`,
+         select 1 from reactping_slack.ops_events where source = $1 and kind = 'alert' and at > $2
+       ) as alerted`,
       [source, new Date(this.now() - withinMs)],
     );
-    return rows[0]?.failed === true;
+    return rows[0]?.alerted === true;
   }
 
   async muteAnnouncements(teamId: string, userId: string): Promise<void> {
@@ -611,7 +610,7 @@ export interface Stats {
 
 /**
  * One ops log row (reactping_slack.ops_events). `details` is for agents and may carry IDs, error messages and stacks;
- * never tokens, OAuth codes, emails or Slack message content.
+ * never intentionally tokens, OAuth codes, emails or Slack message content.
  */
 export interface OpsEvent {
   /** What wrote it: daily, invites, no-events, feedback, dm. */

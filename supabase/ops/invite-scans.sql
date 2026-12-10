@@ -1,6 +1,6 @@
 -- Every minute: resume pending roster scans within Slack's cursor lifetime. No HTTP request is made when no scan is
 -- pending. Uses the daily worker's existing Vault URL and bearer secret, with its invitations-only mode. Scans that did
--- work or failed are recorded in reactping_slack.ops_events, and a failed scan alerts once per failure streak
+-- work or failed are recorded in reactping_slack.ops_events, and failed scans alert at most once an hour
 -- (src/daily.ts).
 --
 -- Not a migration: local test databases have no pg_cron, pg_net, or Vault. Apply after daily-cron.sql with
