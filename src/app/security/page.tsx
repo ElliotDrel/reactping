@@ -43,10 +43,10 @@ export default function Security() {
           with weekly reminders until you connect or stop reminders.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L481-L515`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L496-L530`}>
             See reaction handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L417-L421`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L425-L429`}>
             See new-member invitations
           </a>
           <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L230`}>

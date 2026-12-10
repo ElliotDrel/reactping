@@ -39,6 +39,7 @@ const MIGRATIONS = [
   read("../supabase/migrations/20261129210000_reactping_invite_batches.sql"),
 
   read("../supabase/migrations/20261129230000_reactping_installation_lifecycle.sql"),
+  read("../supabase/migrations/20261210180000_reactping_ops_events.sql"),
 ];
 
 export class Clock {
@@ -70,7 +71,7 @@ export function useDatabase(): { pool: () => pg.Pool } {
   });
   beforeEach(async () => {
     await pool.query(
-      "truncate reactping_slack.installations, reactping_slack.activity, reactping_slack.feedback, reactping_slack.reaction_outcomes, reactping_slack.workspace_invalidations",
+      "truncate reactping_slack.installations, reactping_slack.activity, reactping_slack.feedback, reactping_slack.reaction_outcomes, reactping_slack.workspace_invalidations, reactping_slack.ops_events",
     );
     await pool.query("update reactping_slack.counters set value = 0");
   });
@@ -218,6 +219,7 @@ export function startApp(pool: pg.Pool, overrides: Partial<Config> = {}): TestAp
     },
     alert: async (text) => {
       alerts.push(text);
+      return true;
     },
     analytics: async (cookies) => {
       installs.push(cookies);

@@ -398,14 +398,30 @@ export class Store {
     return rows.map((r) => this.toInstallation(r as Row));
   }
 
-  /**
-   * Whether pg_net logged a 5xx response in the last hour. pg_cron calls the daily worker through pg_net, which keeps
-   * each response in net._http_response for 6 hours, so this is the worker's own recent failure history.
-   */
-  async workerFailedRecently(): Promise<boolean> {
+  /** Appends to the ops log (an alert, or a worker run with its full result). */
+  async recordOpsEvent(event: OpsEvent): Promise<void> {
+    await this.pool.query(
+      `insert into reactping_slack.ops_events (at, source, kind, summary, details, alerted)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [
+        new Date(this.now()),
+        event.source,
+        event.kind,
+        event.summary.slice(0, 1000),
+        JSON.stringify(event.details),
+        event.alerted,
+      ],
+    );
+  }
+
+  /** Whether a run from `source` failed within the last `withinMs` (its ops log row has `details.ok` false). */
+  async runFailedRecently(source: string, withinMs: number): Promise<boolean> {
     const { rows } = await this.pool.query(
-      "select exists (select 1 from net._http_response where status_code >= 500 and created > $1) as failed",
-      [new Date(this.now() - 3_600_000)],
+      `select exists (
+         select 1 from reactping_slack.ops_events
+         where source = $1 and kind = 'run' and details ->> 'ok' = 'false' and at > $2
+       ) as failed`,
+      [source, new Date(this.now() - withinMs)],
     );
     return rows[0]?.failed === true;
   }
@@ -537,11 +553,13 @@ export class Store {
   }
 
   /** Stores one piece of feedback from the website form, with the optional name and email the person gave. */
-  async saveFeedback(feedback: Feedback): Promise<void> {
-    await this.pool.query(
-      `insert into reactping_slack.feedback (source, name, email, message) values ($1, $2, $3, $4)`,
+  /** Returns the new row's ID. */
+  async saveFeedback(feedback: Feedback): Promise<number> {
+    const { rows } = await this.pool.query(
+      `insert into reactping_slack.feedback (source, name, email, message) values ($1, $2, $3, $4) returning id`,
       [feedback.source, feedback.name ?? null, feedback.email ?? null, feedback.message],
     );
+    return Number(rows[0].id);
   }
 
   /** Current per-workspace connections and workspaces; delivered reaction DMs all time. */
@@ -589,4 +607,19 @@ export interface Stats {
   users: number;
   workspaces: number;
   notifications: number;
+}
+
+/**
+ * One ops log row (reactping_slack.ops_events). `details` is for agents and may carry IDs, error messages and stacks;
+ * never tokens, OAuth codes, emails or Slack message content.
+ */
+export interface OpsEvent {
+  /** What wrote it: daily, invites, no-events, feedback, dm. */
+  source: string;
+  kind: "alert" | "run";
+  /** The short line Slack shows (or would show). */
+  summary: string;
+  details: Record<string, unknown>;
+  /** An alert: whether Slack accepted it. A run: whether the run posted an alert. */
+  alerted: boolean;
 }

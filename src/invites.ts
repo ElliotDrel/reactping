@@ -278,7 +278,8 @@ export function createInvites(
     },
 
     async daily() {
-      const totals = { workspaces: 0, ...counts() };
+      /** `scanned` counts roster pages fetched. */
+      const totals = { workspaces: 0, scanned: 0, ...counts() };
       await Promise.all(
         (await store.teams()).map(async (team) => {
           totals.workspaces++;
@@ -286,6 +287,7 @@ export function createInvites(
             const token = await store.workspaceBot(team);
             if (!token) return;
             const roster = await scan(team, token);
+            if (roster) totals.scanned++;
             const result = await drain(team, token, roster);
             totals.sent += result.sent;
             totals.failed += result.failed;

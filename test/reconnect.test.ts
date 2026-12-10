@@ -28,7 +28,7 @@ describe("reconnect reminders (daily cron)", { skip: dbSkip }, () => {
       new Request("https://functions.example.test/reactping-daily", { headers: auth ? { authorization: auth } : {} }),
       deps(secret),
     );
-    return { status: res.status, body: res.status === 200 ? (await res.json()).reconnect : null };
+    return { status: res.status, body: res.status === 401 ? null : (await res.json()).reconnect };
   };
   const dmsTo = () => app.slack.callsTo("postMessage").map((c) => c.args[1]);
   const rows = async () =>
@@ -94,7 +94,9 @@ describe("reconnect reminders (daily cron)", { skip: dbSkip }, () => {
     app.slack.postMessage = async () => {
       throw new Error("channel_not_found");
     };
-    assert.deepEqual((await run()).body, { workspaces: 1, outdated: 1, sent: 0, failed: 2 });
+    const failed = await run();
+    assert.equal(failed.status, 500, "failed DMs fail the run, so the operator is alerted");
+    assert.deepEqual(failed.body, { workspaces: 1, outdated: 1, sent: 0, failed: 2 });
     app.slack.postMessage = postMessage;
     assert.equal((await run()).body.sent, 0, "claimed reminders aren't resent the same week");
     app.clock.t += 7 * DAY;

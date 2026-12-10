@@ -1,3 +1,4 @@
+import { type AlertPoster, sendAlert } from "./alert.ts";
 import { createInvites } from "./invites.ts";
 import type { Config } from "./config.ts";
 import { deriveKey, hmac, safeEqual } from "./crypto.ts";
@@ -44,8 +45,8 @@ export interface Deps {
   slack: SlackApi;
   /** Runs work after the response is sent (on Vercel: start it and hand the promise to waitUntil). */
   background: (task: () => Promise<unknown>) => void;
-  /** Posts to the operator's alerts channel; omitted when no webhook is configured. */
-  alert?: (text: string) => Promise<void>;
+  /** Posts to the operator's alerts channel; omitted when no webhook is configured (alerts are then only recorded). */
+  alert?: AlertPoster;
   /** Records a completed install in website analytics, given the request's Cookie header; omitted when off. */
   analytics?: (cookieHeader: string | null) => Promise<void>;
   now?: () => number;
@@ -152,14 +153,21 @@ export function createHandler(deps: Deps | null): Handler {
   const invites = createInvites(store, slack, config.siteUrl);
   const engagement = createEngagement(store, slack, config.siteUrl);
 
-  /** Sends an operator alert after the response; `key` limits repeats of the same failure. */
-  function alertOps(text: string, key?: string): void {
-    if (!deps!.alert) return;
-    if (key) {
-      if (now() - (lastAlert.get(key) ?? -Infinity) < ALERT_REPEAT_MS) return;
-      lastAlert.set(key, now());
+  /**
+   * Sends an operator alert after the response and records it in the ops log with `details` for agents (src/alert.ts).
+   * `key` limits repeats of the same failure; `summary` replaces the Slack text in the log when that holds content.
+   */
+  function alertOps(
+    source: string,
+    text: string,
+    details: Record<string, unknown>,
+    options: { key?: string; summary?: string } = {},
+  ): void {
+    if (options.key) {
+      if (now() - (lastAlert.get(options.key) ?? -Infinity) < ALERT_REPEAT_MS) return;
+      lastAlert.set(options.key, now());
     }
-    background("alert", () => deps!.alert!(text));
+    background("alert", () => sendAlert(store, deps!.alert, { source, text, summary: options.summary, details }));
   }
 
   function stateCookie(value: string, maxAge: number): string {
@@ -445,16 +453,18 @@ export function createHandler(deps: Deps | null): Handler {
     const message = field(form.get("message"), MAX_FEEDBACK);
     if (!message) return plain(400, "message_required");
     const source = feedbackSource(request.headers.get("referer"));
-    await store.saveFeedback({
-      source,
-      message,
-      name: field(form.get("name"), 100),
-      email: field(form.get("email"), 254),
-    });
-    log("info", "feedback_saved", { source });
+    const name = field(form.get("name"), 100);
     const email = field(form.get("email"), 254);
+    const feedbackId = await store.saveFeedback({ source, message, name, email });
+    log("info", "feedback_saved", { source });
     const quoted = escapeMrkdwn(message).replace(/\n/g, "\n>");
-    alertOps(`New ReactPing feedback (${source})${email ? ` from ${escapeMrkdwn(email)}` : ""}:\n>${quoted}`);
+    // The ops log points at the feedback row rather than copying the message and email into it.
+    alertOps(
+      "feedback",
+      `New ReactPing feedback (${source})${email ? ` from ${escapeMrkdwn(email)}` : ""}:\n>${quoted}`,
+      { feedback_id: feedbackId, source, characters: message.length, has_name: !!name, has_email: !!email },
+      { summary: `New ReactPing feedback (${source})` },
+    );
     return resultPage("feedback", 200, "");
   }
 
@@ -473,7 +483,12 @@ export function createHandler(deps: Deps | null): Handler {
     }
     log("info", "reaction", { teamId, outcome });
     if (/^(failed|error):/.test(outcome)) {
-      alertOps(`ReactPing DM ${outcome} in workspace ${teamId}. See "When DMs go missing" in docs/setup.md.`, outcome);
+      alertOps(
+        "dm",
+        `ReactPing DM ${outcome} in workspace ${teamId}. See "When DMs go missing" in docs/setup.md.`,
+        { team_id: teamId, outcome, repeat_window_minutes: ALERT_REPEAT_MS / 60_000 },
+        { key: outcome },
+      );
     }
     await store.countOutcome(outcome);
   }

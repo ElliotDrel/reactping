@@ -71,8 +71,9 @@ export default function Privacy() {
         <p>
           Vercel hosts the website and API. Supabase stores connection records. Slack sends reaction events and delivers
           DMs. PostHog measures {WEBSITE_ANALYTICS_PURPOSES}. They may keep operational logs such as IP addresses and
-          request times. ReactPing's own logs contain workspace IDs and error codes, never tokens, authorization codes,
-          or message content.
+          request times. ReactPing's own logs, including an operations log in Supabase kept for 30 days, contain
+          workspace IDs, error details, and job totals, never tokens, authorization codes, email addresses, or message
+          content.
         </p>
 
         <h2>Disconnect and delete</h2>
