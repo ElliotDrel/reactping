@@ -63,8 +63,8 @@ export default function Privacy() {
         <p>
           Access tokens are encrypted with AES-256-GCM. While you add ReactPing, one signed, HttpOnly cookie links
           Slack's approval to your browser; it expires after 10 minutes and is cleared when you return. The website uses
-          PostHog to measure {WEBSITE_ANALYTICS_PURPOSES}; PostHog sets its own cookie and never receives your Slack
-          messages or tokens.
+          PostHog to measure {WEBSITE_ANALYTICS_PURPOSES}. It never records your screen or sessions, and ReactPing never
+          tracks what you do in Slack. PostHog sets its own cookie and never receives your Slack messages or tokens.
         </p>
 
         <h2>Service providers</h2>

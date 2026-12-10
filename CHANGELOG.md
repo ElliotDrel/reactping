@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Website analytics.** The website now measures clicks, plus mouse movement and scrolling for heatmaps, alongside visits and JavaScript errors. It still never records screens or sessions, and ReactPing still never tracks what you do in Slack; the privacy page, security page, and AI documentation say so.
+
 ## [1.10.1] - 2026-12-10
 
 ### Security
