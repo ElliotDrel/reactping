@@ -64,7 +64,7 @@ const failedStep = (step: string) => (error: unknown) => {
  * Counts only. Each step is isolated; a failed step, or invitation work that failed (roster scan, member lookup, rate
  * limit), still lets the others run but makes the response a 500 and alerts the operator. Every failed reconnect,
  * announcement or invitation DM, whatever the cause (a refusal, a Slack outage), is counted in the result (invitations
- * as `dm_failed`) but not alerted: most are routine refusals such as deactivated users. Every run is recorded.
+ * as `dm_failed`) but not alerted: most are routine refusals such as deactivated users. Every run but an idle scan is recorded.
  */
 export async function daily(request: Request, deps: DailyDeps): Promise<Response> {
   const { secret } = deps;
@@ -114,7 +114,7 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
  * Alerts on failure, records the run in the ops log, and responds. Slack and the alert row get one short line; the run
  * row gets the full result and every failure's message and stack. The daily run alerts every time it fails.
  * The invite scan runs every minute while a roster scan is pending, so it alerts at most once an hour: a persistent
- * failure re-alerts hourly. Idle scans (nothing scanned, sent, skipped or failed) leave no run row.
+ * failure re-alerts hourly. Idle scans (nothing scanned, sent, skipped, failed or dm_failed) leave no run row.
  */
 async function finish(
   deps: DailyDeps,
