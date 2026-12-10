@@ -1,17 +1,11 @@
-# Weekly version updates. Per ecosystem, routine minor/patch updates arrive as one grouped PR and majors as a second,
-# so a breaking major can't block routine updates and gets reviewed as a major. With two groups per ecosystem, the
-# limit of 2 always leaves room for both PRs.
-# No CHANGELOG entry is needed: release.yml finds an empty [Unreleased] after the merge and releases nothing.
-# @types/node majors are ignored because they must match the Node 24 runtime (engines in package.json).
-# The cooldown skips releases younger than a week, so a compromised or broken publish is usually caught first.
-# Security updates are separate (repository settings) and ignore the schedule, limit, and cooldown.
+# Weekly grouped updates: minor/patch in one PR, majors in another; the 7-day cooldown lets a compromised or broken
+# publish get caught first. @types/node majors are ignored because they must match the Node 24 runtime.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 2
     cooldown:
       default-days: 7
     groups:
@@ -24,11 +18,23 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: deno
+    directory: /supabase/functions/reactping-daily
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      deno:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      deno-major:
+        patterns: ["*"]
+        update-types: [major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 2
     cooldown:
       default-days: 7
     groups:
