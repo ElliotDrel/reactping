@@ -163,7 +163,7 @@ describe("website", () => {
     assert.match(html["privacy.html"]!, /PostHog/);
     assert.match(html["privacy.html"]!, /errors, and page speed/);
     assert.match(html["privacy.html"]!, /never records your screen or sessions/);
-    assert.match(html["privacy.html"]!, /never\s+tracks anything inside Slack/);
+    assert.match(html["privacy.html"]!, /never\s+tracks what you do in Slack/);
     const llms = read("public/llms.txt");
     assert.match(llms, /website uses PostHog/);
     assert.match(llms, /never records screens or sessions/);
@@ -174,6 +174,8 @@ describe("website", () => {
     const requiredPurposes = [
       "visits",
       "clicks",
+      "mouse movement",
+      "scrolling",
       "referral sources",
       "install starts",
       "completed installs tied to website visits",

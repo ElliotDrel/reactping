@@ -10,7 +10,8 @@ if (token && host) {
     defaults: "2026-08-30",
     capture_exceptions: true,
     capture_performance: { web_vitals: true },
-    // Click autocapture and heatmaps use their defaults, so the PostHog project toggles can switch them off.
+    // Clicks only: no form change/submit autocapture. Autocapture and heatmaps still follow the PostHog project toggles.
+    autocapture: { dom_event_allowlist: ["click"] },
     capture_dead_clicks: false,
     disable_surveys: true,
     // The privacy page promises no recordings of what visitors do.
