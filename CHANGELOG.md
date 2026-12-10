@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Dependency fixes.** Updated dependencies to close a critical command-injection flaw in `cross-spawn` and a high-severity HTML sanitizer bypass in `dompurify`, which the website analytics library bundles.
+
 ## [1.10.0] - 2026-11-30
 
 ### Added
