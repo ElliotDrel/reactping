@@ -37,7 +37,7 @@ interface Failure {
   error: string;
   message?: string;
   stack?: string;
-  /** For `sends_failed`: how many invitations failed. */
+  /** For `invites_failed`: the invitation batch's `failed` count (roster scans, member lookups and sends). */
   failed?: number;
 }
 
@@ -61,9 +61,10 @@ const failedStep = (step: string) => (error: unknown) => {
 };
 
 /**
- * Counts only. Each step is isolated; a failed step, or invitations that failed to send, still lets the others run but
- * makes the response a 500 and alerts the operator. Reconnect and announcement DMs that Slack refuses (deactivated
- * users, revoked tokens) are routine: they are counted in the result, not alerted. Every run is recorded (see finish).
+ * Counts only. Each step is isolated; a failed step, or invitation work that failed (roster scan, member lookup or
+ * send), still lets the others run but makes the response a 500 and alerts the operator. Every failed reconnect or
+ * announcement DM, whatever the cause (a refusal, a Slack outage or rate limit), is counted in the result but not
+ * alerted: most are routine refusals such as deactivated users. Every run is recorded (see finish).
  */
 export async function daily(request: Request, deps: DailyDeps): Promise<Response> {
   const { secret } = deps;
@@ -82,10 +83,10 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
       });
       return failedStep(name)(error);
     });
-  /** Invitations that failed to send fail the step, though it ran to the end. */
+  /** Failed invitation work fails the step, though it ran to the end. */
   const inviteStep = async (name: string) => {
     const invites = (await step(name, () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null;
-    if (invites?.failed) failures.push({ step: name, error: "sends_failed", failed: invites.failed });
+    if (invites?.failed) failures.push({ step: name, error: "invites_failed", failed: invites.failed });
     return invites;
   };
   // Pending roster scans resume promptly because Slack cursors expire. This path never runs other campaigns.

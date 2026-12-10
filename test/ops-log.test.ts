@@ -110,7 +110,7 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
         return teams();
       };
       assert.equal((await run()).status, 500);
-      assert.match(alerts[0]!, /failed: daily_reconnect: TypeError, daily_invites: sends_failed\. /);
+      assert.match(alerts[0]!, /failed: daily_reconnect: TypeError, daily_invites: invites_failed\. /);
     });
 
     it("refused reconnect DMs are routine: counted in the run row, never alerted", async () => {
@@ -226,9 +226,9 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
         throw new SlackCallError("rate_limited", "ratelimited");
       };
       assert.equal((await run(true)).status, 500);
-      assert.match(alerts[0]!, /^ReactPing invite scan failed: invite_batch: sends_failed\. /);
+      assert.match(alerts[0]!, /^ReactPing invite scan failed: invite_batch: invites_failed\. /);
       const [alert] = await events();
-      assert.deepEqual(alert!.details.failures, [{ step: "invite_batch", error: "sends_failed", failed: 1 }]);
+      assert.deepEqual(alert!.details.failures, [{ step: "invite_batch", error: "invites_failed", failed: 1 }]);
     });
   });
 
