@@ -154,7 +154,10 @@ describe("installations table", { skip: dbSkip }, () => {
     await persist(store, install("T1", "U1"));
     await persist(store, install("T1", "U2"));
     const { rows } = await db.pool().query("select * from reactping_slack.installations order by user_id");
-    assert.ok(!JSON.stringify(rows).includes("xox"));
+    // Match whole tokens: random base64url ciphertext occasionally contains "xox" by chance.
+    const stored = JSON.stringify(rows);
+    const tokens = [install("T1", "U1"), install("T1", "U2")].flatMap((i) => [i.botToken, i.userToken]);
+    for (const token of tokens) assert.ok(!stored.includes(token), token);
 
     // Swap U2's ciphertext into U1's row, and the bot ciphertext into the user field: both fail to decrypt.
     await db.pool().query(
