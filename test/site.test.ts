@@ -162,19 +162,23 @@ describe("website", () => {
     }
     assert.match(html["privacy.html"]!, /PostHog/);
     assert.match(html["privacy.html"]!, /errors, and page speed/);
+    assert.match(html["privacy.html"]!, /never records your screen or sessions/);
+    assert.match(html["privacy.html"]!, /never\s+tracks anything inside Slack/);
     const llms = read("public/llms.txt");
     assert.match(llms, /website uses PostHog/);
+    assert.match(llms, /never records screens or sessions/);
     assert.match(llms, /Never stores message text or tracks your Slack activity/);
     assert.doesNotMatch(llms, /no tracking(?! of your Slack activity)/i);
     const providerSection = /<h2>Service providers<\/h2>([\s\S]*?)<h2>/.exec(html["privacy.html"]!)![1]!;
     // Independent requirements: production wording must not also define what this test expects.
     const requiredPurposes = [
       "visits",
+      "clicks",
       "referral sources",
       "install starts",
       "completed installs tied to website visits",
       "feedback submission starts",
-      "errors",
+      "JavaScript errors",
       "page speed",
     ];
     const disclosures = [

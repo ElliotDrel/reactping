@@ -1,4 +1,4 @@
-// PostHog website analytics: page views, referrers, UTM tags, and ?r= short links. Off when the token isn't set.
+// PostHog website analytics: page views, clicks, referrers, UTM tags, ?r= short links, and errors. Off when the token isn't set.
 import { posthog } from "posthog-js";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
@@ -10,10 +10,8 @@ if (token && host) {
     defaults: "2026-08-30",
     capture_exceptions: true,
     capture_performance: { web_vitals: true },
-    // Keep analytics to visits, referrals, explicit install/feedback events, errors, and page speed.
-    autocapture: false,
+    // Click autocapture and heatmaps use their defaults, so the PostHog project toggles can switch them off.
     capture_dead_clicks: false,
-    capture_heatmaps: false,
     disable_surveys: true,
     // The privacy page promises no recordings of what visitors do.
     disable_session_recording: true,
