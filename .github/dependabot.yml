@@ -1,0 +1,46 @@
+# Weekly grouped updates: minor/patch in one PR, majors in another; the 7-day cooldown lets a compromised or broken
+# publish get caught first. @types/node majors are ignored because they must match the Node 24 runtime.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      npm-major:
+        patterns: ["*"]
+        update-types: [major]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: deno
+    directory: /supabase/functions/reactping-daily
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      deno:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      deno-major:
+        patterns: ["*"]
+        update-types: [major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      github-actions-major:
+        patterns: ["*"]
+        update-types: [major]
