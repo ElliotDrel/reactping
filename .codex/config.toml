@@ -5,4 +5,4 @@ url = "https://mcp.posthog.com/mcp?project_id=751212"
 url = "https://mcp.supabase.com/mcp?project_ref=ykrdmgewztwzksgwbjue"
 
 [mcp_servers.vercel]
-url = "https://mcp.vercel.com/elliot-drels-projects/reactping"
+url = "https://mcp.vercel.com"

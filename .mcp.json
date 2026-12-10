@@ -10,7 +10,7 @@
     },
     "vercel": {
       "type": "http",
-      "url": "https://mcp.vercel.com/elliot-drels-projects/reactping"
+      "url": "https://mcp.vercel.com"
     }
   }
 }
