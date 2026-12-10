@@ -21,7 +21,7 @@ it("keeps real Slack IDs out of the public repository", () => {
   assert.deepEqual(leaks, [], "replace real Slack IDs with fakes like U123");
 });
 
-it("keeps byte-order marks out of tracked files", () => {
+it("keeps UTF-8 byte-order marks out of tracked files", () => {
   // Dec 1: a BOM before `---` hid the weekly-check-in skill's frontmatter from Claude Code.
   const root = new URL("../", import.meta.url);
   const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
