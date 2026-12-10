@@ -20,7 +20,8 @@ const message = (text: string, buttons: ReturnType<typeof button>[]): SlackMessa
 });
 const eligible = (person: WorkspaceMember, team: string) =>
   person.active && person.team === team && USER_ID.test(person.id);
-const counts = () => ({ sent: 0, failed: 0, skipped: 0 });
+/** `dm_failed`: invitation DMs Slack refused or that failed to send; `failed`: everything else that went wrong. */
+const counts = () => ({ sent: 0, failed: 0, skipped: 0, dm_failed: 0 });
 
 export function createInvites(
   store: Store,
@@ -53,7 +54,7 @@ export function createInvites(
         await store.releaseInvite(team, user, claimedAt);
       if (failure.message === "missing_scope") throw error;
       log("warn", "invite_failed", { error: failure.message });
-      return failure.kind === "rate_limited" ? "rate_limited" : "failed";
+      return failure.kind === "rate_limited" ? "rate_limited" : "dm_failed";
     }
   }
 
@@ -292,6 +293,7 @@ export function createInvites(
             totals.sent += result.sent;
             totals.failed += result.failed;
             totals.skipped += result.skipped;
+            totals.dm_failed += result.dm_failed;
           } catch (error) {
             const failure = classifySlackError(error);
             if (failure.message === "missing_scope") {

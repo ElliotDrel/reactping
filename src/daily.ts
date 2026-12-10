@@ -37,7 +37,7 @@ interface Failure {
   error: string;
   message?: string;
   stack?: string;
-  /** For `invites_failed`: the invitation batch's `failed` count (roster scans, member lookups and sends). */
+  /** For `invites_failed`: the invitation batch's `failed` count (roster scans, member lookups, rate limits). */
   failed?: number;
 }
 
@@ -61,10 +61,10 @@ const failedStep = (step: string) => (error: unknown) => {
 };
 
 /**
- * Counts only. Each step is isolated; a failed step, or invitation work that failed (roster scan, member lookup or
- * send), still lets the others run but makes the response a 500 and alerts the operator. Every failed reconnect or
- * announcement DM, whatever the cause (a refusal, a Slack outage or rate limit), is counted in the result but not
- * alerted: most are routine refusals such as deactivated users. Every run is recorded (see finish).
+ * Counts only. Each step is isolated; a failed step, or invitation work that failed (roster scan, member lookup, rate
+ * limit), still lets the others run but makes the response a 500 and alerts the operator. Every failed reconnect,
+ * announcement or invitation DM, whatever the cause (a refusal, a Slack outage), is counted in the result (invitations
+ * as `dm_failed`) but not alerted: most are routine refusals such as deactivated users. Every run is recorded.
  */
 export async function daily(request: Request, deps: DailyDeps): Promise<Response> {
   const { secret } = deps;
@@ -93,7 +93,8 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
   if (new URL(request.url).searchParams.get("invitations") === "1") {
     const invites = await inviteStep("invite_batch");
     log("info", "invite_batch", prefix("invite_", invites ?? {}));
-    const idle = !!invites && invites.scanned + invites.sent + invites.failed + invites.skipped === 0;
+    const idle =
+      !!invites && invites.scanned + invites.sent + invites.failed + invites.skipped + invites.dm_failed === 0;
     return finish(deps, "invites", { invites }, failures, startedAt, idle);
   }
   const totals = {
@@ -110,8 +111,8 @@ export async function daily(request: Request, deps: DailyDeps): Promise<Response
 }
 
 /**
- * Alerts on failure, records the run in the ops log, and responds. Slack gets one short line; the ops log gets the
- * full result and every failure's message and stack. The daily run alerts every time it fails (it runs once a day).
+ * Alerts on failure, records the run in the ops log, and responds. Slack and the alert row get one short line; the run
+ * row gets the full result and every failure's message and stack. The daily run alerts every time it fails.
  * The invite scan runs every minute while a roster scan is pending, so it alerts at most once an hour: a persistent
  * failure re-alerts hourly. Idle scans (nothing scanned, sent, skipped or failed) leave no run row.
  */
@@ -139,7 +140,7 @@ async function finish(
       }));
     if (!quiet) {
       const text = `${summary}. Details: reactping_slack.ops_events; see "Ops log" in docs/setup.md.`;
-      alerted = await sendAlert(deps.store, deps.alert, { source, text, summary, details });
+      alerted = await sendAlert(deps.store, deps.alert, { source, text, summary });
     }
   }
   if (!ok || !idle) await recordOpsEvent(deps.store, { source, kind: "run", summary, details, alerted });

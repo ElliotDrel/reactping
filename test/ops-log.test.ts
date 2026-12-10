@@ -78,7 +78,7 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.deepEqual(alerts, []);
     });
 
-    it("a failed step posts one short Slack line and records an alert with the message and stack", async () => {
+    it("a failed step posts one short line; the alert row is the summary, the run row has the message and stack", async () => {
       app.store.dueAnnouncement = async () => {
         throw Object.assign(new Error('relation "announcements" does not exist'), { code: "42P01" });
       };
@@ -91,7 +91,8 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.equal(alert!.kind, "alert");
       assert.equal(alert!.alerted, true);
       assert.equal(alert!.summary, "ReactPing daily run failed: daily_announcement: db_42P01");
-      const [failure] = alert!.details.failures;
+      assert.deepEqual(alert!.details, {}, "logged once: the run row holds the details");
+      const [failure] = runRow!.details.failures;
       assert.equal(failure.message, 'relation "announcements" does not exist');
       assert.match(failure.stack, /^Error: relation/);
       assert.deepEqual([runRow!.kind, runRow!.alerted, runRow!.details.ok], ["run", true, false]);
@@ -227,8 +228,21 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       };
       assert.equal((await run(true)).status, 500);
       assert.match(alerts[0]!, /^ReactPing invite scan failed: invite_batch: invites_failed\. /);
-      const [alert] = await events();
-      assert.deepEqual(alert!.details.failures, [{ step: "invite_batch", error: "invites_failed", failed: 1 }]);
+      const runRow = (await events()).find((row) => row.kind === "run");
+      assert.deepEqual(runRow!.details.failures, [{ step: "invite_batch", error: "invites_failed", failed: 1 }]);
+    });
+
+    it("refused invitation DMs are counted in the run row, never alerted", async () => {
+      await app.store.queueInvites("T1", ["UNEW"]);
+      app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+      app.slack.postMessage = async () => {
+        throw new SlackCallError("failed", "user_not_found");
+      };
+      assert.equal((await run(true)).status, 200);
+      assert.deepEqual(alerts, []);
+      const [row] = await events();
+      assert.equal(row!.details.result.invites.dm_failed, 1);
+      assert.equal(row!.details.result.invites.failed, 0);
     });
   });
 
@@ -329,7 +343,7 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.ok(alerts.every((row) => row.alerted && typeof row.details.pg_net_request_id === "number"));
     });
 
-    it("the cleanup job deletes logs older than 30 days, alerts and runs alike, and nothing newer", async () => {
+    it("the cleanup job deletes logs older than 30 days, alerts, runs and outcomes alike, and nothing newer", async () => {
       const at = (days: number) => new Date(Date.now() - days * DAY);
       for (const [kind, days] of [
         ["alert", 31],
@@ -347,6 +361,9 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       }
       await db.pool().query("truncate cron.job_run_details");
       await db.pool().query("insert into cron.job_run_details (end_time) values ($1), ($2)", [at(31), at(29)]);
+      await db.pool().query("truncate reactping_slack.reaction_outcomes");
+      await outcome(31 * 24, "sent", 1);
+      await outcome(29 * 24, "sent", 2);
       await db.pool().query(jobCommand("cleanup.sql"));
       assert.deepEqual(
         (await events()).map((row) => row.summary),
@@ -354,6 +371,8 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       );
       const { rows } = await db.pool().query("select end_time from cron.job_run_details");
       assert.equal(rows.length, 1);
+      const outcomes = await db.pool().query("select count from reactping_slack.reaction_outcomes");
+      assert.deepEqual(outcomes.rows, [{ count: 2 }]);
     });
   });
 });

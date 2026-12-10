@@ -40,12 +40,13 @@ export async function recordOpsEvent(store: Pick<Store, "recordOpsEvent">, event
 
 /**
  * Every ops alert goes through here: Slack gets the short `text` first (when a poster is configured), then the ops
- * log gets an `alert` row with `summary` (default: the text) and the full `details` for agents. Never throws.
+ * log gets an `alert` row with `summary` (default: the text) and any `details` that no run row already holds.
+ * Never throws.
  */
 export async function sendAlert(
   store: Pick<Store, "recordOpsEvent">,
   post: AlertPoster | undefined,
-  alert: { source: string; text: string; summary?: string; details: Record<string, unknown> },
+  alert: { source: string; text: string; summary?: string; details?: Record<string, unknown> },
 ): Promise<boolean> {
   const alerted = post
     ? await post(alert.text).catch((error: unknown) => {
@@ -57,7 +58,7 @@ export async function sendAlert(
     source: alert.source,
     kind: "alert",
     summary: alert.summary ?? alert.text,
-    details: alert.details,
+    details: alert.details ?? {},
     alerted,
   });
   return alerted;
