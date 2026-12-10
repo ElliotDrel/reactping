@@ -1,0 +1,32 @@
+# Weekly version updates, one grouped PR per ecosystem, so dependencies stay current without a stream of small PRs.
+# No CHANGELOG entry is needed: release.yml finds an empty [Unreleased] after the merge and releases nothing.
+# npm majors stay out of the group and arrive as their own PRs, so one breaking major can't block routine updates;
+# @types/node majors are ignored because they must match the Node 24 runtime (engines in package.json).
+# The cooldown skips releases younger than a week, so a compromised or broken publish is usually caught first.
+# Security updates are separate (repository settings) and ignore the schedule and cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]

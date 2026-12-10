@@ -24,7 +24,7 @@ jobs:
     # Production only: a manual run from another branch must never replace the deployed function.
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Always the latest main, not the run's own commit, so re-running an old run can't roll the function back.
         with:
           ref: main
