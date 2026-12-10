@@ -21,6 +21,8 @@ export interface DailyDeps {
   siteUrl: string;
   /** Callers must send `Authorization: Bearer <secret>`; without a secret every request is refused. */
   secret: string | undefined;
+  /** Posts to the operator alerts channel; without it a failed run is only logged. */
+  alert?: (text: string) => Promise<void>;
 }
 
 /** Prefixes an object's keys, for flat log fields. */
@@ -42,35 +44,71 @@ const failedStep = (step: string) => (error: unknown) => {
   return undefined;
 };
 
-/** Counts only. Each step is isolated; a failed one still lets the other run but makes the response a 500. */
+/**
+ * Counts only. Each step is isolated; a failed one still lets the others run, makes the response a 500, and alerts
+ * the operator with the step names and error codes (never IDs or message content).
+ */
 export async function daily(request: Request, deps: DailyDeps): Promise<Response> {
   const { secret } = deps;
   if (!secret || !safeEqual(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return new Response("unauthorized", { status: 401 });
   }
-  const step = <T>(name: string, task: () => Promise<T>) => task().catch(failedStep(name));
-  // Pending roster scans resume promptly because Slack cursors expire. This path never runs other campaigns.
-  if (new URL(request.url).searchParams.get("invitations") === "1") {
-    const invites =
-      (await step("invite_batch", () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null;
-    log("info", "invite_batch", prefix("invite_", invites ?? {}));
-    return new Response(JSON.stringify({ invites }), {
-      status: invites && invites.failed === 0 ? 200 : 500,
+  /** `step: error code` for each failed step, and for invitations that failed to send. */
+  const failures: string[] = [];
+  const step = <T>(name: string, task: () => Promise<T>) =>
+    task().catch((error: unknown) => {
+      failures.push(`${name}: ${errorCode(error)}`);
+      return failedStep(name)(error);
+    });
+  const inviteStep = async (name: string) => {
+    const invites = (await step(name, () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null;
+    if (invites?.failed) failures.push(`${name}: invites_failed`);
+    return invites;
+  };
+  const respond = async (run: Run, body: object) => {
+    if (failures.length) await alertFailure(deps, run, failures);
+    return new Response(JSON.stringify(body), {
+      status: failures.length ? 500 : 200,
       headers: { "content-type": "application/json" },
     });
+  };
+  // Pending roster scans resume promptly because Slack cursors expire. This path never runs other campaigns.
+  if (new URL(request.url).searchParams.get("invitations") === "1") {
+    const invites = await inviteStep("invite_batch");
+    log("info", "invite_batch", prefix("invite_", invites ?? {}));
+    return respond("invite scan", { invites });
   }
   const totals = {
     reconnect: (await step("daily_reconnect", () => reconnectReminders(deps))) ?? null,
     announcement: (await step("daily_announcement", () => announce(deps))) ?? null,
-    invites: (await step("daily_invites", () => createInvites(deps.store, deps.slack, deps.siteUrl).daily())) ?? null,
+    invites: await inviteStep("daily_invites"),
   };
   log("info", "daily_cron", {
     ...totals.reconnect,
     ...prefix("announcement_", totals.announcement ?? {}),
     ...prefix("invite_", totals.invites ?? {}),
   });
-  const status = totals.reconnect && totals.announcement && totals.invites && totals.invites.failed === 0 ? 200 : 500;
-  return new Response(JSON.stringify(totals), { status, headers: { "content-type": "application/json" } });
+  return respond("daily run", totals);
+}
+
+type Run = "daily run" | "invite scan";
+
+/**
+ * Alerts the operator that a run failed. The daily run happens once a day, so it always alerts. The invite scan runs
+ * every minute while a roster scan is pending, so it alerts only when no worker request failed in the previous hour:
+ * once per failure streak, and again only after an hour without failures. Never throws.
+ */
+async function alertFailure(deps: DailyDeps, run: Run, failures: string[]): Promise<void> {
+  if (!deps.alert) return;
+  try {
+    if (run === "invite scan" && (await deps.store.workerFailedRecently())) return;
+    await deps.alert(
+      `ReactPing ${run} failed: ${failures.join(", ")}. See "Worker failures" in docs/setup.md; ` +
+        "the reactping-daily function logs are kept about a day.",
+    );
+  } catch (error) {
+    log("warn", "alert_failed", { error: errorCode(error) });
+  }
 }
 
 /**

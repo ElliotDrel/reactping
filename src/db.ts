@@ -398,6 +398,18 @@ export class Store {
     return rows.map((r) => this.toInstallation(r as Row));
   }
 
+  /**
+   * Whether pg_net logged a 5xx response in the last hour. pg_cron calls the daily worker through pg_net, which keeps
+   * each response in net._http_response for 6 hours, so this is the worker's own recent failure history.
+   */
+  async workerFailedRecently(): Promise<boolean> {
+    const { rows } = await this.pool.query(
+      "select exists (select 1 from net._http_response where status_code >= 500 and created > $1) as failed",
+      [new Date(this.now() - 3_600_000)],
+    );
+    return rows[0]?.failed === true;
+  }
+
   async muteAnnouncements(teamId: string, userId: string): Promise<void> {
     await this.pool.query(`update ${TABLE} set announcements_muted = true where team_id = $1 and user_id = $2`, [
       teamId,
