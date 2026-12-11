@@ -193,3 +193,4 @@ Pending live checks in Slack (desktop first, then mobile), each needing a real c
 - Admin Configuration in a workspace without `users:read`: read-only status and Reconnect; after approving, `/reactping admin` shows the controls.
 - Invite from Admin Configuration in a test workspace: invitations arrive, the page moves members to Invited, and "Last invitations sent" shows.
 - An older admin message's Send invitations (`rp_invite_confirm`) only opens the page.
+- Post in #channel shows the channel's name, posts the card for everyone with "Shared by @user", and whether that line notifies the sharer. A @ReactPing mention in a public channel answers only the person who mentioned it, and a Home tab test failure arrives as a DM.
