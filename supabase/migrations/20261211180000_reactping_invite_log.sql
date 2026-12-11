@@ -1,19 +1,11 @@
--- Every invitation DM attempt, appended once per attempt (src/invites.ts), so agents can see who was invited, when,
--- why, and whether Slack accepted it. `invites` stays the current state; this is the history.
+-- invite_log: one row per invitation DM attempt (src/invites.ts); `invites` stays the current state. Kinds and
+-- results are in docs/setup.md (Data). Private: workspace and user IDs, never tokens or message content. Kept 30
+-- days (supabase/ops/cleanup.sql) and deleted with the workspace. RLS on, no policies, no anon/authenticated grants.
 --
--- Also on invite_settings: `last_sent_at`, the latest send Slack confirmed (Admin Configuration's "Last invitations
--- sent"; `invites.sent_at` is set before the DM, so it can't tell a confirmed send from a claim). It starts from the
--- latest claim so far, which may include an unconfirmed one; the backfill only ever moves it forward, so re-running
--- it after the deploy picks up sends made by the old code in between. And `scan_generation`, bumped by each new roster scan so a request still in flight for an older scan
--- can't advance, reset, or cancel it.
---
--- kind: `manual` (a first invitation from an admin's round, including the part the daily run finishes), `weekly` (a
--- weekly reminder), `new_member` (sent when someone joined the workspace). result: `sent`, `failed` (with Slack's
--- error code; `request_failed` and `http_5xx` are ambiguous and the member may have received it), or `skipped` (the
--- claim was refused: already invited, opted out, or connected meanwhile). Deleted with the workspace on uninstall.
--- Holds workspace and user IDs (this table is private); never tokens or message content. Kept 30 days, like every
--- log here (supabase/ops/cleanup.sql). Same lockdown as the other tables: RLS on, no policies, no anon/authenticated
--- privileges.
+-- invite_settings.last_sent_at: the latest send Slack confirmed ("Last invitations sent"; `invites.sent_at` is
+-- claimed before the DM). Backfilled from claims, so it may start at one unconfirmed send; the backfill only moves
+-- it forward and is re-run after the deploy. invite_settings.scan_generation: bumped by each new roster scan, so a
+-- request still in flight for an older scan can't advance, reset, or cancel it.
 
 create table reactping_slack.invite_log (
   id bigint generated always as identity primary key,
@@ -25,7 +17,6 @@ create table reactping_slack.invite_log (
   error text check (char_length(error) between 1 and 60),
   check ((result = 'failed') = (error is not null))
 );
-create index invite_log_team_at on reactping_slack.invite_log (team_id, at);
 
 alter table reactping_slack.invite_log enable row level security;
 

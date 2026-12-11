@@ -620,7 +620,7 @@ export class Store {
       where team_id = $1 and outcome = 'not_connected' and hour > $2::timestamptz - interval '7 days'`,
       [team, new Date(this.now())],
     );
-    return Number(rows[0].missed);
+    return rows[0].missed;
   }
 
   /** Reaction outcome totals for the last 24 hours and for the last 2 hours. */
