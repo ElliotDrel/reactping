@@ -347,7 +347,7 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.ok(alerts.every((row) => row.alerted && typeof row.details.pg_net_request_id === "number"));
     });
 
-    it("the cleanup job deletes logs older than 30 days, alerts, runs and outcomes alike, and nothing newer", async () => {
+    it("the cleanup job deletes logs older than 30 days, alerts, runs, outcomes and invitations alike, and nothing newer", async () => {
       const at = (days: number) => new Date(Date.now() - days * DAY);
       for (const [kind, days] of [
         ["alert", 31],
@@ -368,6 +368,13 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       await db.pool().query("truncate reactping_slack.reaction_outcomes");
       await outcome(31 * 24, "sent", 1);
       await outcome(29 * 24, "sent", 2);
+      await db.pool().query("truncate reactping_slack.invite_log");
+      await db
+        .pool()
+        .query(
+          "insert into reactping_slack.invite_log (at, team_id, user_id, kind, result) values ($1, 'T1', 'U1', 'manual', 'sent'), ($2, 'T1', 'U2', 'manual', 'sent')",
+          [at(31), at(29)],
+        );
       await db.pool().query(jobCommand("cleanup.sql"));
       assert.deepEqual(
         (await events()).map((row) => row.summary),
@@ -377,6 +384,8 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
       assert.equal(rows.length, 1);
       const outcomes = await db.pool().query("select count from reactping_slack.reaction_outcomes");
       assert.deepEqual(outcomes.rows, [{ count: 2 }]);
+      const invitations = await db.pool().query("select user_id from reactping_slack.invite_log");
+      assert.deepEqual(invitations.rows, [{ user_id: "U2" }]);
     });
   });
 });

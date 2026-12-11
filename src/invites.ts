@@ -1,4 +1,4 @@
-import type { Store } from "./db.ts";
+import type { InviteScan, Store } from "./db.ts";
 import type { SlackApi, WorkspaceMember } from "./slack.ts";
 import { log } from "./log.ts";
 import { classifySlackError, USER_ID } from "./slack.ts";
@@ -47,6 +47,9 @@ const memberList = (title: string, users: string[]) => {
 /** Slack renders this in each viewer's timezone, e.g. "Nov 30 (3 days ago)". */
 const when = (date: Date) =>
   `<!date^${Math.floor(date.getTime() / 1000)}^{date_short_pretty} ({ago})|${date.toISOString().slice(0, 10)} UTC>`;
+/** Reactions in the last 7 days that ReactPing couldn't deliver because the author hasn't connected. */
+const missedLine = (n: number) =>
+  `Last 7 days: ${n} ${n === 1 ? "reaction" : "reactions"} went to members who haven't connected.`;
 const lastSent = (date?: Date) => (date ? `Last invitations sent ${when(date)}` : "No invitations sent yet");
 const eligible = (person: WorkspaceMember, team: string) =>
   person.active && person.team === team && USER_ID.test(person.id);
@@ -82,16 +85,18 @@ export function createInvites(
    * from ReactPing's own data (no member names) and one-click Reconnect.
    */
   async function reconnectPage(team: string): Promise<SlackMessage> {
-    const [settings, last, connected] = await Promise.all([
+    const [settings, last, connected, missed] = await Promise.all([
       store.inviteSettings(team),
       store.lastInviteSent(team),
       store.connectedUsers(team),
+      store.missedReactions(team),
     ]);
     const status = [
       `Weekly reminders for members who haven't connected: *${settings.weekly ? "On" : "Off"}*`,
       `Invite new members when they join: *${settings.new_members ? "On" : "Off"}*`,
       `Connected members: *${connected.size}*`,
       ...(last ? [`Last invitations sent ${when(last)}`] : []),
+      ...(missed ? [missedLine(missed)] : []),
     ].join("\n");
     const text = "Reconnect ReactPing to list members and change these settings.";
     return page(
@@ -105,9 +110,21 @@ export function createInvites(
     );
   }
 
-  async function send(team: string, token: string, user: string, weekly: boolean) {
-    const claimedAt = await store.claimInvite(team, user, weekly);
-    if (!claimedAt) return "skipped";
+  /**
+   * One invitation DM attempt, recorded in `invite_log`. A claim that replaces an earlier one is a weekly reminder;
+   * a first invitation is `new_member` when someone just joined, else part of an admin's round.
+   */
+  async function send(team: string, token: string, user: string, weekly: boolean, newMember = false) {
+    const claim = await store.claimInvite(team, user, weekly);
+    const kind = (claim ? claim.prior : weekly) ? "weekly" : newMember ? "new_member" : "manual";
+    const record = (result: "sent" | "failed" | "skipped", error?: string) =>
+      store
+        .logInvite(team, user, kind, result, error)
+        .catch((failure: unknown) => log("warn", "invite_log_failed", { error: (failure as Error)?.name }));
+    if (!claim) {
+      await record("skipped");
+      return "skipped";
+    }
     const text =
       "Your workspace admin invited you to ReactPing. Connect to get a DM when someone reacts to your messages. You can stop invite reminders at any time.";
     const blocks: Block[] = [
@@ -122,34 +139,40 @@ export function createInvites(
     ];
     try {
       await slack.postMessage(token, user, text, { blocks });
+      await record("sent");
       return "sent";
     } catch (error) {
       const failure = classifySlackError(error);
       // Explicit Slack refusals are safe to try later. Network failures and HTTP 5xx can be ambiguous.
-      if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
-        await store.releaseInvite(team, user, claimedAt);
+      // Released before logging, so a crash between the two can lose a log row but never strand the claim.
+      try {
+        if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
+          await store.releaseInvite(team, user, claim);
+      } finally {
+        await record("failed", failure.message);
+      }
       if (failure.message === "missing_scope") throw error;
       log("warn", "invite_failed", { error: failure.message });
       return failure.kind === "rate_limited" ? "rate_limited" : "dm_failed";
     }
   }
 
-  async function scan(team: string, token: string) {
-    const pending = await store.pendingInviteScan(team);
+  /** One roster page of the given scan (read by the caller, so it knows which scan to cancel on failure). */
+  async function scan(team: string, token: string, pending: InviteScan | undefined) {
     if (!pending) return;
     let roster;
     try {
       roster = await slack.workspaceMembers(token, pending.cursor ?? undefined);
     } catch (error) {
       if (pending.cursor && classifySlackError(error).message === "invalid_cursor") {
-        await store.resetInviteScan(team, pending.cursor);
+        await store.resetInviteScan(team, pending);
         return;
       }
       throw error;
     }
     await store.advanceInviteScan(
       team,
-      pending.cursor,
+      pending,
       roster.members.filter((person) => eligible(person, team)).map((person) => person.id),
       roster.nextCursor,
     );
@@ -231,7 +254,11 @@ export function createInvites(
 
   /** Admin Configuration: the two invitation settings, then the member review. Only for confirmed admins. */
   async function adminPage(team: string, token: string, cursor?: string, notice?: string): Promise<SlackMessage> {
-    const [settings, last] = await Promise.all([store.inviteSettings(team), store.lastInviteSent(team)]);
+    const [settings, last, missed] = await Promise.all([
+      store.inviteSettings(team),
+      store.lastInviteSent(team),
+      store.missedReactions(team),
+    ]);
     let review: Block[];
     let fresh = 0;
     try {
@@ -269,6 +296,7 @@ export function createInvites(
       ),
       context("Any workspace admin or owner can change these settings. Invited members can stop reminders anytime."),
       { type: "divider" },
+      ...(missed ? [section(missedLine(missed))] : []),
       ...review,
       mainMenuButton(),
     ];
@@ -278,7 +306,7 @@ export function createInvites(
   /** Starts a round from the first roster page, so members who joined pages already scanned are included. */
   async function invite(team: string, token: string): Promise<string> {
     await store.startInviteScan(team);
-    const roster = await scan(team, token);
+    const roster = await scan(team, token, await store.pendingInviteScan(team));
     const totals = await drain(team, token, roster, true);
     // Neither notice depends on opt-outs: opted-out members are never queued for delivery or counted.
     const more = Boolean(await store.pendingInviteScan(team)) || (await store.invitedUsers(team, false)).length > 0;
@@ -374,7 +402,7 @@ export function createInvites(
       const token = await store.workspaceBot(team);
       if (!token) return;
       const person = await slack.workspaceMember(token, user);
-      if (eligible(person, team)) await send(team, token, user, false);
+      if (eligible(person, team)) await send(team, token, user, false, true);
     },
 
     async daily() {
@@ -383,11 +411,14 @@ export function createInvites(
       await Promise.all(
         (await store.teams()).map(async (team) => {
           totals.workspaces++;
+          // The scan this run works on, so a missing permission cancels only it, never one an admin started since.
+          let running: InviteScan | undefined;
           let token: string | undefined;
           try {
             token = await store.workspaceBot(team);
             if (!token) return;
-            const roster = await scan(team, token);
+            running = await store.pendingInviteScan(team);
+            const roster = await scan(team, token, running);
             if (roster) totals.scanned++;
             const result = await drain(team, token, roster);
             totals.sent += result.sent;
@@ -397,8 +428,8 @@ export function createInvites(
           } catch (error) {
             const failure = classifySlackError(error);
             if (failure.message === "missing_scope") {
-              // After a reconnect during this run, the new token's scan (perhaps restarted by an admin) continues.
-              if ((await store.workspaceBot(team)) === token) await store.cancelInviteScan(team);
+              // A reconnect during the run that changed the token may have fixed the permission: let it continue.
+              if (running && (await store.workspaceBot(team)) === token) await store.cancelInviteScan(team, running);
               totals.skipped++;
               return;
             }

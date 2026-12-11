@@ -100,8 +100,11 @@ describe("usage counts", { skip: dbSkip }, () => {
     await signedEvent(app, reactionEvent("T1", { item: { type: "file", file: "F1" } })); // not a message
     await signedEvent(app, reactionEvent("T1"), { "x-slack-retry-num": "1" }); // Slack retry, never acted on
     await app.settle();
-    const ok = { sent: 1, self: 1, not_connected: 1, ignored: 1, retry: 1 };
+    await signedEvent(app, reactionEvent("T2", { item_user: "UNOBODY" })); // Another workspace's, counted apart
+    await app.settle();
+    const ok = { sent: 1, self: 1, not_connected: 2, ignored: 1, retry: 1 };
     assert.deepEqual(await health(), [200, { ok: true, problem: null, last24h: ok }]);
+    assert.deepEqual([await app.store.missedReactions("T1"), await app.store.missedReactions("T2")], [1, 1]);
 
     app.slack.postMessage = async () => {
       throw new Error("boom");

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Missed reactions for admins.** Admin Configuration shows "Last 7 days: N reactions went to members who haven't connected." when that happened, so admins can see what their team is missing.
+- **Privacy policy.** Lists the 30-day log of invitation attempts, deleted when a workspace removes ReactPing, and says reaction totals now carry the workspace ID so admins can see missed reactions.
+
+### Fixed
+
+- **Last invitations sent** counts only invitations Slack confirmed sending.
+- **Invitations.** A weekly reminder Slack refused is retried as a reminder, not as a first invitation. Selecting Invite while the daily run is reading the member list no longer risks skipping members.
+
 ## [1.15.0] - 2026-12-11
 
 ### Added

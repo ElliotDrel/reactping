@@ -62,10 +62,11 @@ export default function Security() {
         <p>
           For each connected person, we store Slack workspace and user IDs, the workspace URL, and encrypted access
           tokens. We also store workspace invitation settings and roster-scan progress, plus invitation timestamps and
-          reminder opt-outs for invited members, including people who never connect. Connection events record the
-          workspace ID; reaction counts are hourly totals with no IDs; feedback you send is kept separately. Workspace
-          cleanup markers keep a workspace ID, Slack event ID, event time, and ordering number so pending connections
-          and repeated uninstall events cannot undo a removal, without retaining user IDs or tokens.
+          reminder opt-outs for invited members, including people who never connect, and a 30-day log of each invitation
+          attempt with the member ID, why it was sent, and whether Slack accepted it. Connection events record the
+          workspace ID; reaction counts are hourly totals per workspace, with no user IDs; feedback you send is kept
+          separately. Workspace cleanup markers keep a workspace ID, Slack event ID, event time, and ordering number so
+          pending connections and repeated uninstall events cannot undo a removal, without retaining user IDs or tokens.
         </p>
         <p className="actions">
           <a
@@ -85,6 +86,12 @@ export default function Security() {
             href={`${CODE}supabase/migrations/20261129210000_reactping_invite_batches.sql#L2-L8`}
           >
             See roster progress
+          </a>
+          <a
+            className="btn btn-quiet btn-small"
+            href={`${CODE}supabase/migrations/20261211180000_reactping_invite_log.sql#L10-L19`}
+          >
+            See the invitation log
           </a>
           <a
             className="btn btn-quiet btn-small"

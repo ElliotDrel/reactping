@@ -60,6 +60,11 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /create table reactping_slack.invites/,
     /opted_out/,
   ],
+  "supabase/migrations/20261211180000_reactping_invite_log.sql#L10-L19": [
+    /create table reactping_slack.invite_log/,
+    /kind text not null/,
+    /result text not null/,
+  ],
   "supabase/migrations/20261129210000_reactping_invite_batches.sql#L2-L8": [
     /alter table reactping_slack.invite_settings/,
     /scan_cursor/,
