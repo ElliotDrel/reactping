@@ -124,6 +124,8 @@ interface SlackEvent extends MentionEvent {
 }
 
 const MAX_FEEDBACK = 5000;
+/** Feedback sent sooner than this after the form page loaded (or with no load time at all) is treated as a bot. */
+const MIN_FEEDBACK_MS = 3000;
 /** OAuth errors meaning the workspace needs an admin to approve ReactPing first (flow 9). */
 const ADMIN_APPROVAL = new Set(["app_not_admin_approved", "admin_approval_required"]);
 /** utm_medium values on ReactPing's own Slack links to the feedback form (see feedbackLink). */
@@ -445,7 +447,12 @@ export function createHandler(deps: Deps | null): Handler {
     return SLACK_FEEDBACK_MEDIUMS.get(url.searchParams.get("utm_medium") ?? "") ?? "website";
   }
 
-  /** The website's feedback form: a plain HTML POST, no client code. Name and email are optional. */
+  /**
+   * The website's feedback form: a plain HTML POST. Name and email are optional. Two spam checks: a hidden `contact_pref`
+   * field people never see (bots fill it), and `elapsed`, the milliseconds since the form appeared, which only the
+   * page's script sets. A suspected bot is saved as declined for the weekly review, thanked like anyone, and never
+   * alerted.
+   */
   async function websiteFeedback(request: Request): Promise<Response> {
     const raw = await readBody(request, 32 * 1024);
     if (raw === null) return plain(413, "too_large");
@@ -455,8 +462,13 @@ export function createHandler(deps: Deps | null): Handler {
     const source = feedbackSource(request.headers.get("referer"));
     const name = field(form.get("name"), 100);
     const email = field(form.get("email"), 254);
-    const feedbackId = await store.saveFeedback({ source, message, name, email });
-    log("info", "feedback_saved", { source });
+    // Missing or blank is 0 and junk is NaN, so a POST that skipped the page's script is too fast by definition.
+    const elapsed = Number(form.get("elapsed"));
+    const human = Number.isSafeInteger(elapsed) && elapsed >= MIN_FEEDBACK_MS;
+    const botReason = form.get("contact_pref") ? "honeypot" : human ? undefined : "too_fast";
+    const feedbackId = await store.saveFeedback({ source, message, name, email, suspectedBot: !!botReason });
+    log("info", "feedback_saved", { source, ...(botReason ? { suspected_bot: botReason } : {}) });
+    if (botReason) return resultPage("feedback", 200, "");
     const quoted = escapeMrkdwn(message).replace(/\n/g, "\n>");
     // The ops log points at the feedback row rather than copying the message and email into it.
     alertOps(

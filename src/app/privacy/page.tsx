@@ -41,7 +41,8 @@ export default function Privacy() {
         <p>
           Feedback goes through the form on this website. We store what you wrote, the name and email only if you give
           them, and whether you opened the form from ReactPing's link in Slack or from the website itself. Each new
-          entry is also posted to the developer's private Slack channel so it gets read.
+          entry is also posted to the developer's private Slack channel so it gets read, unless it looks automated;
+          those are kept for review instead.
         </p>
 
         <h2>What we don't store</h2>
