@@ -551,12 +551,24 @@ export class Store {
     return { day, recent };
   }
 
-  /** Stores one piece of feedback from the website form, with the optional name and email the person gave. */
-  /** Returns the new row's ID. */
+  /**
+   * Stores one piece of feedback from the website form, with the optional name and email the person gave. A suspected
+   * bot is stored already declined, with the note the weekly check-in reviews. Returns the new row's ID.
+   */
   async saveFeedback(feedback: Feedback): Promise<number> {
+    const bot = !!feedback.suspectedBot;
     const { rows } = await this.pool.query(
-      `insert into reactping_slack.feedback (source, name, email, message) values ($1, $2, $3, $4) returning id`,
-      [feedback.source, feedback.name ?? null, feedback.email ?? null, feedback.message],
+      `insert into reactping_slack.feedback (source, name, email, message, status, status_at, note)
+       values ($1, $2, $3, $4, $5, case when $6::boolean then now() end, $7) returning id`,
+      [
+        feedback.source,
+        feedback.name ?? null,
+        feedback.email ?? null,
+        feedback.message,
+        bot ? "declined" : "new",
+        bot,
+        bot ? SUSPECTED_BOT_NOTE : null,
+      ],
     );
     return Number(rows[0].id);
   }
@@ -593,11 +605,16 @@ export type ReactionOutcome =
 /** Where the feedback form was opened from: the website itself, or the link in ReactPing's welcome DM or Home tab. */
 export type FeedbackSource = "website" | "slack_welcome" | "slack_home" | "slack_menu";
 
+/** The note on feedback the form's spam checks flagged; the weekly check-in confirms each and sets "Confirmed bot". */
+export const SUSPECTED_BOT_NOTE = "Suspected bot (auto)";
+
 export interface Feedback {
   source: FeedbackSource;
   message: string;
   name?: string;
   email?: string;
+  /** Tripped the form's honeypot or minimum fill time: saved as declined and never alerted. */
+  suspectedBot?: boolean;
 }
 
 export type ActivityEvent = "connected" | "disconnected" | "uninstalled";

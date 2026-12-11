@@ -14,6 +14,9 @@ describe("feedback", { skip: dbSkip }, () => {
     (await db.pool().query(`select source, name, email, message, status from reactping_slack.feedback order by id`))
       .rows;
 
+  // A person: the page's script reports the page has been open for 5 seconds. Tests override it to act as a bot.
+  const HUMAN = { elapsed: "5000" };
+
   const post = (fields: Record<string, string>, referer?: string) =>
     app.handler(
       new Request(`${SITE}/api/feedback`, {
@@ -22,7 +25,7 @@ describe("feedback", { skip: dbSkip }, () => {
           "content-type": "application/x-www-form-urlencoded",
           ...(referer ? { referer } : {}),
         },
-        body: new URLSearchParams(fields).toString(),
+        body: new URLSearchParams({ ...HUMAN, ...fields }).toString(),
       }),
     );
 
@@ -45,6 +48,52 @@ describe("feedback", { skip: dbSkip }, () => {
     assert.deepEqual(app.alerts, [
       "New ReactPing feedback (website) from sam@example.test:\n>Line one &lt;!channel&gt;\n>Line two",
     ]);
+  });
+
+  it("saves suspected bots as declined for review, thanks them like anyone, and never alerts", async () => {
+    const pool = db.pool();
+    const bots: Record<string, string>[] = [
+      { message: "honeypot", contact_pref: "https://spam.test" },
+      { message: "too fast", elapsed: "1200" },
+      { message: "just under", elapsed: "2999" },
+      { message: "junk", elapsed: "Infinity" },
+      { message: "no script", elapsed: "" },
+    ];
+    for (const fields of bots) {
+      const res = await post(fields);
+      assert.equal(res.status, 200);
+      assert.match(await res.text(), /Thank you so much for your feedback/);
+    }
+    // A plain POST straight to the endpoint, like the December spam, sends no elapsed field at all.
+    const direct = await app.handler(
+      new Request(`${SITE}/api/feedback`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "message=direct",
+      }),
+    );
+    assert.equal(direct.status, 200);
+    await app.settle();
+    assert.deepEqual(app.alerts, []);
+    const rows = (await pool.query(`select message, status, status_at, note from reactping_slack.feedback order by id`))
+      .rows;
+    assert.deepEqual(
+      rows.map(({ message, status, note }) => ({ message, status, note })),
+      ["honeypot", "too fast", "just under", "junk", "no script", "direct"].map((message) => ({
+        message,
+        status: "declined",
+        note: "Suspected bot (auto)",
+      })),
+    );
+    for (const row of rows) assert.ok(row.status_at instanceof Date);
+  });
+
+  it("alerts a person who took long enough and left the honeypot empty", async () => {
+    await post({ message: "Real", contact_pref: "", elapsed: "3000" });
+    await app.settle();
+    assert.deepEqual(app.alerts, ["New ReactPing feedback (website):\n>Real"]);
+    const [row] = (await db.pool().query(`select status, status_at, note from reactping_slack.feedback`)).rows;
+    assert.deepEqual(row, { status: "new", status_at: null, note: null });
   });
 
   it("records which Slack link opened the form, and treats anything else as the website", async () => {

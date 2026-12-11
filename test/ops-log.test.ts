@@ -252,7 +252,11 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
         new Request(`${SITE}/api/feedback`, {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ message: "Private words", email: "sam@example.test" }).toString(),
+          body: new URLSearchParams({
+            message: "Private words",
+            email: "sam@example.test",
+            elapsed: "5000",
+          }).toString(),
         }),
       );
       await app.settle();
@@ -282,7 +286,7 @@ describe("ops log and worker failure alerts", { skip: dbSkip }, () => {
         new Request(`${SITE}/api/feedback`, {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ message: "Still delivered" }).toString(),
+          body: new URLSearchParams({ message: "Still delivered", elapsed: "5000" }).toString(),
         }),
       );
       await app.settle();
