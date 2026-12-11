@@ -82,10 +82,7 @@ export default function Help() {
               alt="The Share ReactPing page in Slack: a Send to someone button, the install link, and a Main menu button."
             />
           </a>
-          <figcaption>
-            The Share page from the Home tab, which has no Post in #channel button. The workspace ID in the link is
-            hidden.
-          </figcaption>
+          <figcaption>The Share page from the Home tab, which has no Post in #channel button.</figcaption>
         </figure>
         <p>
           The card is the only thing ReactPing ever posts for others to see. Everything else, including every menu page
@@ -124,10 +121,10 @@ export default function Help() {
               width={518}
               height={639}
               loading="lazy"
-              alt="Admin Configuration in Slack: weekly reminders and new-member invitations, both off with Turn on buttons, then the member review showing everyone has connected, with the member's name hidden."
+              alt="Admin Configuration in Slack: weekly reminders and new-member invitations, both off with Turn on buttons, then the member review showing everyone has connected."
             />
           </a>
-          <figcaption>Admin Configuration with both settings off. The member's name is hidden.</figcaption>
+          <figcaption>Admin Configuration with both settings off.</figcaption>
         </figure>
         <p>
           Both settings are off until an admin turns them on. Admins can't see who stopped reminders. If ReactPing can't
