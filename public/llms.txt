@@ -13,6 +13,7 @@ Slack lists reactions in its Activity tab, but its notification settings cover D
 ## Docs
 
 - [How it works](https://reactping.com/how-it-works): setup, what triggers a DM, and what it shows
+- [Help](https://reactping.com/help): the /reactping menu and commands (test, share, admin, install), plus an FAQ
 - [Security](https://reactping.com/security): permissions and storage, with links to the code
 - [Privacy](https://reactping.com/privacy): what's stored, for how long, and how to delete it
 - [Add to Slack](https://reactping.com/connect)

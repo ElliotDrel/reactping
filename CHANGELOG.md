@@ -7,13 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Help page.** reactping.com/help explains the ReactPing menu and each command (test, share, admin, install), with a short FAQ. It's linked from the site's header and footer and from every menu page in Slack.
+
 ### Changed
 
-- **Invite review.** Admins review and invite from one screen that separates members not yet invited from those already invited, shows when invitations last went out, and offers Invite only when someone is new. The button never re-sends invitations; reminders come only from the weekly setting.
+- **One menu in Slack.** `/reactping` and @ReactPing open a private menu with Send test notification, Share ReactPing, Give feedback, and Admin Configuration for workspace admins. `/reactping admin`, `share`, `test`, and `install` open its pages directly; `invite` and `invites` open the share page. Buttons update the same message, every page has a Main menu button, and an unknown command shows the menu.
+- **Admin Configuration.** Workspace admins see both invitation settings and their members as Connected, Not invited yet, and Invited, with when invitations last went out, on one page. Invite sends first invitations only and appears only when someone hasn't been invited; reminders come only from the weekly setting. Admins still can't tell who stopped reminders. Where ReactPing can't see the workspace's members, the page shows the current settings and a Reconnect ReactPing button.
+- **Share page.** Post the install card in the current channel, send it to a person or channel you pick, or copy the install link.
+- **`/reactping install`** now shows the Connect button privately instead of posting the install card; Share ReactPing posts the card.
+- **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, and feedback.
 
 ### Fixed
 
-- **Invite command replies.** `/reactping invites` now shows controls privately where requested as well as in the ReactPing DM; buttons preserve the original message's visibility.
+- **Invitation status.** "Last invitations sent" counts only invitations that were sent, and a member never moves between Not invited yet and Invited because they opted out.
 
 ## [1.13.1] - 2026-12-11
 

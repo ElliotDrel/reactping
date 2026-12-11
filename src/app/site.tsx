@@ -44,6 +44,9 @@ export function Header({ nav = true }: { nav?: boolean }) {
             <a className="nav-extra" href="/how-it-works">
               How it works
             </a>
+            <a className="nav-extra" href="/help">
+              Help
+            </a>
             <a className="nav-extra" href="/security">
               Security
             </a>
@@ -68,6 +71,9 @@ export function Footer() {
         </a>
         <a className="btn btn-quiet btn-small" href="/how-it-works">
           How it works
+        </a>
+        <a className="btn btn-quiet btn-small" href="/help">
+          Help
         </a>
         <a className="btn btn-quiet btn-small" href="/security">
           Security

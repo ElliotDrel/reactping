@@ -201,7 +201,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       await command({ ...ctx, thread: opt(event.thread_ts, TS) }, commandWord(event.text));
     },
 
-    /** `/reactping [admin|share|test|install]`, answered through the command's response URL (works in DMs). */
+    /** `/reactping [install | test | share | admin]`, answered through the command's response URL (works in DMs). */
     async slash(form: URLSearchParams): Promise<void> {
       const team = form.get("team_id");
       const user = form.get("user_id");

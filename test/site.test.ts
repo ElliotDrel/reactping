@@ -47,10 +47,10 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L427-L431": [/if \(event.type === "team_join"\)/, /invites\.joined/],
-  "src/handler.ts#L508-L542": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
-  "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
-  "src/slack.ts#L174-L277": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
+  "src/handler.ts#L430-L434": [/if \(event.type === "team_join"\)/, /invites\.joined/],
+  "src/handler.ts#L511-L545": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/engagement.ts#L93-L280": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
+  "src/slack.ts#L174-L288": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
     /create table reactping_slack\.installations/,
     /primary key \(team_id, user_id\)/,
@@ -237,6 +237,7 @@ describe("website", () => {
     for (const file of [
       "index.html",
       "how-it-works.html",
+      "help.html",
       "security.html",
       "privacy.html",
       "connect.html",
