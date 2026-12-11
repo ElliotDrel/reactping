@@ -20,12 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`/reactping install`** now shows the Connect button privately instead of posting the install card; Share ReactPing posts the card.
 - **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, feedback, and adding ReactPing to another workspace.
 - **Welcome DM for admins.** Leads with "Get your whole team on ReactPing" and an Admin Configuration button. The share page also offers admins Invite everyone.
+- **Slack app description.** Now reads "Get a DM when someone reacts to your messages.", matching the Slack Marketplace listing.
 - **Install card.** Adds "Each teammate connects once, about 10 seconds."
 - **Reconnecting** sends a short Reconnected DM instead of nothing, and the connected page on reactping.com always offers Add to another workspace, which lets Slack ask which workspace.
 
 ### Fixed
 
 - **Invitation status.** "Last invitations sent" counts only invitations that were sent, and a member never moves between Not invited yet and Invited because they opted out.
+
+## [1.14.0] - 2026-12-11
+
+### Changed
+
+- **Support email.** The website now lists friends@reactping.com for support instead of a personal address, and the feedback page says replies come within 2 business days.
+- **Privacy policy.** A new section says how long each kind of data is kept, and you can now ask for your data to be transferred as well as seen, exported, or deleted.
 
 ## [1.13.1] - 2026-12-11
 
@@ -214,7 +222,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.13.1...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/ElliotDrel/reactping/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/ElliotDrel/reactping/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/ElliotDrel/reactping/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/ElliotDrel/reactping/compare/v1.11.0...v1.12.0
