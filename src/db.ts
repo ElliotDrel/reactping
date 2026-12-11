@@ -392,7 +392,9 @@ export class Store {
    * Atomically claims everyone who should get this announcement: connected by the time it became due (the later of
    * send_after and created_at), not muted, and whose last announcement isn't this one or one scheduled after it. So
    * overlapping runs can't both send, and a stale run can't roll a newer marker back. A deleted last announcement
-   * counts as none, so deleting a sent one would resend the previous one.
+   * counts as none, so deleting a sent one would resend the previous one. The check is a scalar subquery, not `not
+   * exists`: Postgres plans `not exists` as an anti-join, which its recheck of a row a concurrent run just claimed
+   * doesn't re-evaluate, so overlapping runs could both claim it.
    */
   async claimAnnouncement(id: number): Promise<Installation[]> {
     const { rows } = await this.pool.query(
@@ -400,10 +402,10 @@ export class Store {
                   from reactping_slack.announcements where id = $1)
        update ${TABLE} i set last_announcement_id = a.id from a
        where not i.announcements_muted and i.created_at <= a.due_at
-         and not exists (
-           select 1 from reactping_slack.announcements prev
-           where prev.id = i.last_announcement_id and (prev.send_after, prev.id) >= (a.send_after, a.id)
-         )
+         and coalesce((
+           select (prev.send_after, prev.id) < (a.send_after, a.id)
+           from reactping_slack.announcements prev where prev.id = i.last_announcement_id
+         ), true)
        returning i.*`,
       [id],
     );

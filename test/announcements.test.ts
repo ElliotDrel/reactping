@@ -94,6 +94,15 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
     assert.deepEqual(await run(), { id: 2, sent: 0, failed: 0 }, "so the later one is never resent");
   });
 
+  it("orders claims by schedule, not id: a higher-id announcement scheduled sooner can't replace a later one", async () => {
+    await announce("Scheduled later", at(1));
+    await announce("Scheduled sooner", at(0));
+    app.clock.t += 1;
+    assert.equal((await app.store.claimAnnouncement(1)).length, 2);
+    assert.deepEqual(await app.store.claimAnnouncement(2), [], "the stale run claims no one");
+    assert.deepEqual(await run(), { id: 1, sent: 0, failed: 0 }, "so the later-scheduled one is never resent");
+  });
+
   it("never sends twice when runs overlap, and a failed DM isn't retried", async () => {
     await announce("Update");
     app.clock.t += 1;
