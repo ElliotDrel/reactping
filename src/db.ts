@@ -257,15 +257,35 @@ export class Store {
   }
 
   /**
-   * The latest invitation actually sent, including to members who opted out later. Coverage stamps (`-infinity`,
-   * see stopInvites and advanceInviteScan) mark a member Invited without being a send, so they never move this time.
+   * The latest invitation Slack confirmed sending (see logInvite). Claims, failed sends, and opt-outs never move it,
+   * so it can't show a send that didn't happen or reveal who opted out.
    */
   async lastInviteSent(team: string): Promise<Date | undefined> {
     const { rows } = await this.pool.query(
-      "select max(sent_at) as at from reactping_slack.invites where team_id = $1 and sent_at > '-infinity'",
+      "select last_sent_at as at from reactping_slack.invite_settings where team_id = $1",
       [team],
     );
     return rows[0]?.at ?? undefined;
+  }
+
+  /**
+   * Appends one invitation DM attempt to `invite_log` (kept 30 days). A confirmed send also moves the workspace's
+   * "Last invitations sent" time, in the same statement.
+   */
+  async logInvite(
+    team: string,
+    user: string,
+    kind: InviteKind,
+    result: "sent" | "failed" | "skipped",
+    error?: string,
+  ): Promise<void> {
+    await this.pool.query(
+      `with log as (
+        insert into reactping_slack.invite_log (at, team_id, user_id, kind, result, error) values ($1, $2, $3, $4, $5, $6)
+      ) insert into reactping_slack.invite_settings (team_id, last_sent_at) select $2, $1 where $5 = 'sent'
+      on conflict (team_id) do update set last_sent_at = greatest(invite_settings.last_sent_at, excluded.last_sent_at)`,
+      [new Date(this.now()), team, user, kind, result, result === "failed" ? (error || "unknown").slice(0, 60) : null],
+    );
   }
 
   async inviteSettings(team: string): Promise<{ weekly: boolean; new_members: boolean }> {
@@ -293,57 +313,71 @@ export class Store {
     );
   }
 
-  /** Claim before sending. Ambiguous network failures consume this week's attempt. */
-  async claimInvite(team: string, user: string, weekly: boolean): Promise<Date | undefined> {
+  /**
+   * Claim before sending. Ambiguous network failures consume this week's attempt. `prior` is the previous claim
+   * (the statement's snapshot, from before this update), so a reminder can be told apart from a first invitation.
+   */
+  async claimInvite(team: string, user: string, weekly: boolean): Promise<InviteClaim | undefined> {
     const claimedAt = new Date(this.now());
-    const result = await this.pool.query(
-      `insert into reactping_slack.invites (team_id, user_id, sent_at)
+    const { rows } = await this.pool.query(
+      `with prior as (select sent_at from reactping_slack.invites where team_id = $1 and user_id = $2)
+      insert into reactping_slack.invites (team_id, user_id, sent_at)
       select $1, $2, $3 where not exists (select 1 from ${TABLE} where team_id = $1 and user_id = $2)
       on conflict (team_id, user_id) do update set sent_at = excluded.sent_at
       where not invites.opted_out and (invites.sent_at is null or ($4 and invites.sent_at <= $5))
-      returning user_id`,
+      returning (select sent_at from prior) as prior`,
       [team, user, claimedAt, weekly, new Date(this.now() - 7 * 86400000)],
     );
-    return result.rowCount ? claimedAt : undefined;
+    return rows[0] ? { at: claimedAt, prior: rows[0].prior ?? null } : undefined;
   }
 
-  /** Release only this attempt after Slack explicitly rejected it, preserving newer claims and opt-outs. */
-  async releaseInvite(team: string, user: string, claimedAt: Date): Promise<void> {
+  /**
+   * Undo only this attempt after Slack explicitly rejected it, restoring the previous claim so a failed reminder
+   * doesn't turn into a first invitation. Newer claims and opt-outs are kept.
+   */
+  async releaseInvite(team: string, user: string, claim: InviteClaim): Promise<void> {
     await this.pool.query(
-      "update reactping_slack.invites set sent_at = null where team_id = $1 and user_id = $2 and sent_at = $3 and not opted_out",
-      [team, user, claimedAt],
+      "update reactping_slack.invites set sent_at = $4 where team_id = $1 and user_id = $2 and sent_at = $3 and not opted_out",
+      [team, user, claim.at, claim.prior],
     );
   }
 
-  /** Starts discovery from the first roster page. Members already queued stay queued, so rescanning is harmless. */
+  /**
+   * Starts discovery from the first roster page as a new scan generation, so a request still in flight for the
+   * previous scan can't advance, reset, or cancel this one. Members already queued stay queued.
+   */
   async startInviteScan(team: string): Promise<void> {
     await this.pool.query(
       `insert into reactping_slack.invite_settings (team_id, scan_pending) values ($1,true)
-      on conflict (team_id) do update set scan_cursor = null, scan_pending = true`,
+      on conflict (team_id) do update set scan_cursor = null, scan_pending = true,
+        scan_generation = invite_settings.scan_generation + 1`,
       [team],
     );
   }
 
-  /** Stop short-interval discovery when permissions disappear. An admin can restart after reconnecting. */
-  async cancelInviteScan(team: string): Promise<void> {
+  /** Stop short-interval discovery when permissions disappear, only if no newer scan started. */
+  async cancelInviteScan(team: string, scan: InviteScan): Promise<void> {
     await this.pool.query(
-      "update reactping_slack.invite_settings set scan_pending = false, scan_cursor = null where team_id = $1",
-      [team],
+      `update reactping_slack.invite_settings set scan_pending = false, scan_cursor = null
+      where team_id = $1 and scan_generation = $2`,
+      [team, scan.generation],
     );
   }
 
-  async pendingInviteScan(team: string): Promise<{ cursor: string | null } | undefined> {
+  async pendingInviteScan(team: string): Promise<InviteScan | undefined> {
     const { rows } = await this.pool.query(
-      "select scan_cursor as cursor from reactping_slack.invite_settings where team_id = $1 and scan_pending",
+      `select scan_cursor as cursor, scan_generation::int as generation from reactping_slack.invite_settings
+      where team_id = $1 and scan_pending`,
       [team],
     );
     return rows[0];
   }
 
-  async resetInviteScan(team: string, cursor: string): Promise<void> {
+  async resetInviteScan(team: string, scan: InviteScan): Promise<void> {
     await this.pool.query(
-      "update reactping_slack.invite_settings set scan_cursor = null where team_id = $1 and scan_pending and scan_cursor = $2",
-      [team, cursor],
+      `update reactping_slack.invite_settings set scan_cursor = null
+      where team_id = $1 and scan_pending and scan_generation = $2 and scan_cursor = $3`,
+      [team, scan.generation, scan.cursor],
     );
   }
 
@@ -353,15 +387,16 @@ export class Store {
    * queues everyone else, so the admin view moves them to "Invited" together. ON CONFLICT DO UPDATE sees the latest
    * row, including an opt-out committed while this statement ran.
    */
-  async advanceInviteScan(team: string, cursor: string | null, users: string[], nextCursor?: string): Promise<void> {
+  async advanceInviteScan(team: string, scan: InviteScan, users: string[], nextCursor?: string): Promise<void> {
     await this.pool.query(
       `with scan as (
       update reactping_slack.invite_settings set scan_cursor=$3, scan_pending=$3::text is not null
-      where team_id=$1 and scan_pending and scan_cursor is not distinct from $2::text returning team_id
+      where team_id=$1 and scan_pending and scan_generation=$5 and scan_cursor is not distinct from $2::text
+      returning team_id
     ) insert into reactping_slack.invites (team_id,user_id)
       select scan.team_id, member from scan cross join unnest($4::text[]) as member
       on conflict (team_id,user_id) do update set sent_at='-infinity' where invites.opted_out and invites.sent_at is null`,
-      [team, cursor, nextCursor ?? null, users],
+      [team, scan.cursor, nextCursor ?? null, users, scan.generation],
     );
   }
 
@@ -562,14 +597,24 @@ export class Store {
     await this.pool.query(`update reactping_slack.counters set value = value + 1 where name = 'notifications_sent'`);
   }
 
-  /** Adds one to this hour's total for a reaction outcome. Only the hour and outcome are stored. */
-  async countOutcome(outcome: ReactionOutcome): Promise<void> {
+  /** Adds one to this hour's total for a reaction outcome in a workspace. Only the hour, workspace, and outcome. */
+  async countOutcome(team: string, outcome: ReactionOutcome): Promise<void> {
     await this.pool.query(
-      `insert into reactping_slack.reaction_outcomes (hour, outcome, count)
-       values (date_trunc('hour', $1::timestamptz), $2, 1)
-       on conflict (hour, outcome) do update set count = reaction_outcomes.count + 1`,
-      [new Date(this.now()), outcome],
+      `insert into reactping_slack.reaction_outcomes (hour, team_id, outcome, count)
+       values (date_trunc('hour', $1::timestamptz), $2, $3, 1)
+       on conflict (hour, team_id, outcome) do update set count = reaction_outcomes.count + 1`,
+      [new Date(this.now()), team, outcome],
     );
+  }
+
+  /** Reactions in the last 7 days to messages by members of this workspace who haven't connected. */
+  async missedReactions(team: string): Promise<number> {
+    const { rows } = await this.pool.query(
+      `select coalesce(sum(count), 0)::int as missed from reactping_slack.reaction_outcomes
+      where team_id = $1 and outcome = 'not_connected' and hour > $2::timestamptz - interval '7 days'`,
+      [team, new Date(this.now())],
+    );
+    return Number(rows[0].missed);
   }
 
   /** Reaction outcome totals for the last 24 hours and for the last 2 hours. */
@@ -643,6 +688,19 @@ export async function readStats(pool: pg.Pool): Promise<Stats> {
  */
 export type ReactionOutcome =
   "sent" | "self" | "not_connected" | "ignored" | "retry" | `failed:${string}` | `error:${string}`;
+
+/** Why an invitation went out: an admin's round, a weekly reminder, or a member joining. */
+export type InviteKind = "manual" | "weekly" | "new_member";
+/** A claimed invitation: when, and the previous claim it replaced (null for a first invitation). */
+export interface InviteClaim {
+  at: Date;
+  prior: Date | null;
+}
+/** A pending roster scan: its saved Slack cursor, and which scan it is (see startInviteScan). */
+export interface InviteScan {
+  cursor: string | null;
+  generation: number;
+}
 
 /** Where the feedback form was opened from: the website itself, or the link in ReactPing's welcome DM or Home tab. */
 export type FeedbackSource = "website" | "slack_welcome" | "slack_home" | "slack_menu";

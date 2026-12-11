@@ -26,16 +26,17 @@ export default function Privacy() {
           send your DMs. We also note which Slack permissions your workspace has granted ReactPing, and how many
           reminders to reconnect we've sent you (at most two) when a new feature needs a permission your workspace
           hasn't approved yet. For occasional announcements, we note the last one we sent you and whether you muted
-          them. For workspace invitations, we store workspace settings, invited member IDs, the last invitation time,
-          reminder opt-outs, and how far ReactPing has read the workspace's member list. Admins can see which active
-          members have connected and whether the rest were invited, never who opted out. In a workspace that hasn't
-          approved ReactPing's member-list permission, anyone who opens Admin Configuration sees the invitation settings
-          and how many members are connected, with no names.
+          them. For workspace invitations, we store workspace settings, invited member IDs, the last invitation time, a
+          30-day log of each invitation sent or attempted, reminder opt-outs, and how far ReactPing has read the
+          workspace's member list. Admins can see which active members have connected and whether the rest were invited,
+          never who opted out. In a workspace that hasn't approved ReactPing's member-list permission, anyone who opens
+          Admin Configuration sees the invitation settings and how many members are connected, with no names.
         </p>
         <p>
           We track when you connect and when you disconnect, and keep hourly totals of reactions handled and DMs sent,
-          with no IDs, to catch outages. Workspace cleanup markers retain only the workspace ID, Slack event ID, and an
-          event time and ordering number so a pending connection or repeated uninstall event cannot undo a removal. They
+          with only the workspace ID, to catch outages and to show workspace admins how many reactions went to members
+          who haven't connected. Workspace cleanup markers retain only the workspace ID, Slack event ID, and an event
+          time and ordering number so a pending connection or repeated uninstall event cannot undo a removal. They
           contain no user IDs, tokens, or messages.
         </p>
 

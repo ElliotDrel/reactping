@@ -430,7 +430,7 @@ export function createHandler(deps: Deps | null): Handler {
     if (request.headers.has("x-slack-retry-num")) {
       log("info", "retry_ignored", { reason: (request.headers.get("x-slack-retry-reason") ?? "").slice(0, 40) });
       // Counted so slow responses (Slack retries after 3 seconds) show up in /api/health.
-      if (event.type === "reaction_added") background("retry", () => store.countOutcome("retry"));
+      if (event.type === "reaction_added") background("retry", () => store.countOutcome(teamId, "retry"));
       return plain(200);
     }
     if (event.type === "team_join") {
@@ -511,7 +511,7 @@ export function createHandler(deps: Deps | null): Handler {
         { key: outcome },
       );
     }
-    await store.countOutcome(outcome);
+    await store.countOutcome(teamId, outcome);
   }
 
   async function deliver(teamId: string, event: SlackEvent): Promise<ReactionOutcome> {

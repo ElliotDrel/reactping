@@ -83,6 +83,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     await app.store.setInvites("T1", "new_members", true);
     const sentAt = app.clock.t;
     await app.store.claimInvite("T1", "UNEW", false);
+    await app.store.logInvite("T1", "UNEW", "manual", "sent");
     app.clock.t += 3 * 86400000;
     roster(app, ["UADMIN", "UNEW"]);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
@@ -300,6 +301,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     roster(app, ["UADMIN", "UCONNECTED", "UNEWA", "UNEWB", "UOLD"]);
     await app.store.setInvites("T1", "weekly", true);
     await app.store.claimInvite("T1", "UOLD", false);
+    await app.store.logInvite("T1", "UOLD", "manual", "sent");
     // UOLD's weekly reminder is due, but only the weekly schedule may send it.
     app.clock.t += 8 * 86400000;
     const invites = createInvites(app.store, app.slack, SITE);
@@ -387,12 +389,16 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     assert.deepEqual(await app.store.invitedUsers("T1", false), ["UNEW"], "UNEW stays queued for delivery");
   });
 
-  it("keeps a queued member's place when they opt out, and counts only real sends as the last invitation, even after an opt-out", async () => {
+  it("keeps a queued member's place when they opt out, and counts only confirmed sends as the last invitation, even after an opt-out", async () => {
     await app.store.startInviteScan("T1");
-    await app.store.advanceInviteScan("T1", null, ["UQUEUED", "USENT"]);
+    await app.store.advanceInviteScan("T1", (await app.store.pendingInviteScan("T1"))!, ["UQUEUED", "USENT"]);
     const sentAt = app.clock.t;
     await app.store.claimInvite("T1", "USENT", false);
+    await app.store.logInvite("T1", "USENT", "manual", "sent");
     app.clock.t += 60000;
+    // A claim whose DM failed or never confirmed is not a send.
+    await app.store.claimInvite("T1", "UQUEUED", false);
+    await app.store.logInvite("T1", "UQUEUED", "manual", "failed", "request_failed");
     await app.store.stopInvites("T1", "UQUEUED");
     assert.deepEqual([...(await app.store.invitedAmong("T1", ["UQUEUED", "USENT", "UNEVER"]))].sort(), [
       "UQUEUED",
@@ -406,7 +412,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
   it("starts each manual round from the first roster page, so members on scanned pages are included", async () => {
     asAdmin(app);
     await app.store.startInviteScan("T1");
-    await app.store.advanceInviteScan("T1", null, [], "page-2");
+    await app.store.advanceInviteScan("T1", (await app.store.pendingInviteScan("T1"))!, [], "page-2");
     const cursors: (string | undefined)[] = [];
     app.slack.workspaceMembers = async (_token, cursor) => {
       cursors.push(cursor);
@@ -484,13 +490,93 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
 
   it("recovers expired roster cursors without deleting already queued recipients", async () => {
     await app.store.startInviteScan("T1");
-    await app.store.advanceInviteScan("T1", null, ["UNEWA"], "expired");
+    await app.store.advanceInviteScan("T1", (await app.store.pendingInviteScan("T1"))!, ["UNEWA"], "expired");
     app.slack.workspaceMembers = async () => {
       throw new SlackCallError("failed", "invalid_cursor");
     };
     app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
     assert.equal((await createInvites(app.store, app.slack, SITE).daily()).sent, 1);
     assert.equal((await app.store.pendingInviteScan("T1"))?.cursor, null);
+  });
+
+  it("logs every invitation attempt with why it went out and what Slack said", async () => {
+    const log = async () =>
+      (
+        await db.pool().query("select user_id, kind, result, error from reactping_slack.invite_log order by id")
+      ).rows.map((r) => [r.user_id, r.kind, r.result, r.error]);
+    await db.pool().query("truncate reactping_slack.invite_log");
+    asAdmin(app);
+    const invites = createInvites(app.store, app.slack, SITE);
+    roster(app, ["UADMIN", "UFIRST"]);
+    await invites.action("T1", "UADMIN", "rp_invite_send");
+    await app.store.setInvites("T1", "new_members", true);
+    await invites.joined("T1", "UJOINED");
+    await invites.joined("T1", "UJOINED"); // Already invited: the claim is refused.
+    await app.store.setInvites("T1", "weekly", true);
+    app.clock.t += 8 * 86400000;
+    const post = app.slack.postMessage.bind(app.slack);
+    app.slack.postMessage = async (...args) => {
+      await post(...args);
+      if (args[1] === "UJOINED") throw new SlackCallError("failed", "cannot_dm_bot");
+    };
+    roster(app, ["UADMIN", "UFIRST", "UJOINED"]);
+    await invites.daily();
+    assert.deepEqual(await log(), [
+      ["UFIRST", "manual", "sent", null],
+      ["UJOINED", "new_member", "sent", null],
+      ["UJOINED", "new_member", "skipped", null],
+      ["UFIRST", "weekly", "sent", null],
+      ["UJOINED", "weekly", "failed", "cannot_dm_bot"],
+    ]);
+  });
+
+  it("a refused reminder keeps the earlier invitation, so it stays a weekly reminder", async () => {
+    const first = (await app.store.claimInvite("T1", "UNEW", false))!;
+    assert.equal(first.prior, null);
+    app.clock.t += 8 * 86400000;
+    const reminder = (await app.store.claimInvite("T1", "UNEW", true))!;
+    assert.equal(reminder.prior?.getTime(), first.at.getTime());
+    await app.store.releaseInvite("T1", "UNEW", reminder);
+    assert.equal(await app.store.claimInvite("T1", "UNEW", false), undefined, "not a first invitation again");
+    assert.equal((await app.store.claimInvite("T1", "UNEW", true))?.prior?.getTime(), first.at.getTime());
+  });
+
+  it("a request for an older scan can't advance, reset, or cancel a scan an admin restarted", async () => {
+    await app.store.startInviteScan("T1");
+    await app.store.advanceInviteScan("T1", (await app.store.pendingInviteScan("T1"))!, [], "page-2");
+    const stale = (await app.store.pendingInviteScan("T1"))!;
+    await app.store.startInviteScan("T1");
+    const fresh = (await app.store.pendingInviteScan("T1"))!;
+    assert.deepEqual([fresh.cursor, fresh.generation], [null, stale.generation + 1]);
+    await app.store.advanceInviteScan("T1", { cursor: null, generation: stale.generation }, ["USTALE"], "page-9");
+    await app.store.resetInviteScan("T1", stale);
+    await app.store.cancelInviteScan("T1", stale);
+    assert.deepEqual(await app.store.pendingInviteScan("T1"), fresh);
+    assert.deepEqual(await app.store.invitedAmong("T1", ["USTALE"]), new Set());
+  });
+
+  it("shows admins how many reactions went to members who haven't connected in the last 7 days", async () => {
+    asAdmin(app);
+    roster(app, ["UADMIN"]);
+    const invites = createInvites(app.store, app.slack, SITE);
+    await invites.action("T1", "UADMIN", "rp_invite_manage");
+    assert.doesNotMatch(readable(lastPage(app)), /Last 7 days/, "nothing to say when nothing was missed");
+    await app.store.countOutcome("T1", "not_connected");
+    await app.store.countOutcome("T2", "not_connected"); // Another workspace's never counts here.
+    await app.store.countOutcome("T1", "sent");
+    await invites.action("T1", "UADMIN", "rp_invite_manage");
+    assert.match(readable(lastPage(app)), /Last 7 days: 1 reaction went to members who haven't connected\./);
+    app.clock.t -= 3 * 86400000;
+    await app.store.countOutcome("T1", "not_connected");
+    app.clock.t -= 5 * 86400000; // Older than 7 days from now.
+    await app.store.countOutcome("T1", "not_connected");
+    app.clock.t += 8 * 86400000;
+    assert.equal(await app.store.missedReactions("T1"), 2);
+    app.slack.workspaceMember = async () => {
+      throw new SlackCallError("failed", "missing_scope");
+    };
+    await invites.action("T1", "UADMIN", "rp_invite_manage");
+    assert.match(readable(lastPage(app)), /Last 7 days: 2 reactions went to members who haven't connected\./);
   });
 
   it("scan-only wakeups run no reconnect or announcement campaign", async () => {

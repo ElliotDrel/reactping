@@ -20,12 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`/reactping install`** now shows the Connect button privately instead of posting the install card; Share ReactPing posts the card.
 - **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, feedback, and adding ReactPing to another workspace.
 - **Welcome DM for admins.** Leads with "Get your whole team on ReactPing" and an Admin Configuration button. The share page also offers admins Invite everyone.
+- **Missed reactions for admins.** Admin Configuration shows "Last 7 days: N reactions went to members who haven't connected." when that happened, so admins can see what their team is missing.
 - **Install card.** Adds "Each teammate connects once, about 10 seconds."
 - **Reconnecting** sends a short Reconnected DM instead of nothing, and the connected page on reactping.com always offers Add to another workspace, which lets Slack ask which workspace.
 
 ### Fixed
 
-- **Invitation status.** "Last invitations sent" counts only invitations that were sent, and a member never moves between Not invited yet and Invited because they opted out.
+- **Invitation status.** "Last invitations sent" counts only invitations Slack confirmed sending, and a member never moves between Not invited yet and Invited because they opted out. A weekly reminder Slack refused no longer turns back into a first invitation, and restarting invitations can't be undone by a scan still running.
 
 ## [1.13.1] - 2026-12-11
 

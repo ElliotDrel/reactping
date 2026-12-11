@@ -63,9 +63,9 @@ export default function Security() {
           For each connected person, we store Slack workspace and user IDs, the workspace URL, and encrypted access
           tokens. We also store workspace invitation settings and roster-scan progress, plus invitation timestamps and
           reminder opt-outs for invited members, including people who never connect. Connection events record the
-          workspace ID; reaction counts are hourly totals with no IDs; feedback you send is kept separately. Workspace
-          cleanup markers keep a workspace ID, Slack event ID, event time, and ordering number so pending connections
-          and repeated uninstall events cannot undo a removal, without retaining user IDs or tokens.
+          workspace ID; reaction counts are hourly totals per workspace, with no user IDs; feedback you send is kept
+          separately. Workspace cleanup markers keep a workspace ID, Slack event ID, event time, and ordering number so
+          pending connections and repeated uninstall events cannot undo a removal, without retaining user IDs or tokens.
         </p>
         <p className="actions">
           <a
