@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Support email.** The website now lists friends@reactping.com for support instead of a personal address, and the feedback page says replies come within 2 business days.
+- **Privacy policy.** A new section says how long each kind of data is kept, and you can now ask for your data to be transferred as well as seen, exported, or deleted.
+
 ## [1.13.1] - 2026-12-11
 
 ### Fixed

@@ -86,9 +86,16 @@ export default function Privacy() {
           workspace's connection and invitation records when Slack notifies us. Workspace-only connection events and
           cleanup markers remain to operate the service safely; they contain no user IDs or tokens.
         </p>
+        <h2>How long we keep it</h2>
         <p>
-          To see, export, or delete your data, including feedback, email elliotdrel@gmail.com or use the feedback form
-          with your email address. We reply within 2 business days.
+          We keep your connection record while you're connected and delete it when you disconnect or your workspace
+          removes ReactPing. Invitation records stay until the workspace removes ReactPing. Feedback stays until you ask
+          us to delete it. The operations log and hourly reaction totals are deleted after 30 days. Workspace-only
+          connection events and cleanup markers stay to operate the service safely.
+        </p>
+        <p>
+          To see, export, transfer, or delete your data, including feedback, email friends@reactping.com or use the
+          feedback form with your email address. We reply within 2 business days.
         </p>
 
         <h2>Delivery</h2>
@@ -99,11 +106,11 @@ export default function Privacy() {
 
         <h2>Questions</h2>
         <p>
-          Email elliotdrel@gmail.com, send feedback, or open a GitHub issue. Report security issues privately as the
+          Email friends@reactping.com, send feedback, or open a GitHub issue. Report security issues privately as the
           security policy describes.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href="mailto:elliotdrel@gmail.com">
+          <a className="btn btn-quiet btn-small" href="mailto:friends@reactping.com">
             Email support
           </a>
           <a className="btn btn-quiet btn-small" href="/feedback">
