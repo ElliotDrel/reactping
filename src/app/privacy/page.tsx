@@ -89,8 +89,9 @@ export default function Privacy() {
         <h2>How long we keep it</h2>
         <p>
           We keep your connection record while you're connected and delete it when you disconnect or your workspace
-          removes ReactPing. Invitation records stay until the workspace removes ReactPing. Feedback stays until you ask
-          us to delete it. The operations log and hourly reaction totals are deleted after 30 days. Workspace-only
+          removes ReactPing. A member's invitation record is deleted when they stop being an active member, and every
+          invitation record and opt-out is deleted when the workspace removes ReactPing. Feedback stays until you ask us
+          to delete it. The operations log and hourly reaction totals are deleted after 30 days. Workspace-only
           connection events and cleanup markers have no end date because they keep a removal from being undone; they
           contain no user IDs or tokens. Service providers keep their own operational logs under their own retention
           policies.
