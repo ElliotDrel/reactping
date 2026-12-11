@@ -330,10 +330,9 @@ export function createInvites(
     role: safeRole,
 
     /** `/reactping admin` and the menu button: the page, the reconnect page, or nothing for non-admins. */
-    async open(team: string, user: string, known?: Role): Promise<SlackMessage | undefined> {
+    async open(team: string, access: Role): Promise<SlackMessage | undefined> {
       const token = await store.workspaceBot(team);
       if (!token) return;
-      const access = known ?? (await safeRole(team, user, token));
       if (access === "reconnect") return await reconnectPage(team);
       if (access === "admin") return adminPage(team, token);
     },
