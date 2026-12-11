@@ -143,10 +143,11 @@ export function createInvites(
       return "sent";
     } catch (error) {
       const failure = classifySlackError(error);
-      await record("failed", failure.message);
       // Explicit Slack refusals are safe to try later. Network failures and HTTP 5xx can be ambiguous.
+      // Released before logging, so a crash between the two can lose a log row but never strand the claim.
       if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
         await store.releaseInvite(team, user, claim);
+      await record("failed", failure.message);
       if (failure.message === "missing_scope") throw error;
       log("warn", "invite_failed", { error: failure.message });
       return failure.kind === "rate_limited" ? "rate_limited" : "dm_failed";
@@ -409,8 +410,9 @@ export function createInvites(
           totals.workspaces++;
           // The scan this run works on, so a missing permission cancels only it, never one an admin started since.
           let running: InviteScan | undefined;
+          let token: string | undefined;
           try {
-            const token = await store.workspaceBot(team);
+            token = await store.workspaceBot(team);
             if (!token) return;
             running = await store.pendingInviteScan(team);
             const roster = await scan(team, token, running);
@@ -423,7 +425,8 @@ export function createInvites(
           } catch (error) {
             const failure = classifySlackError(error);
             if (failure.message === "missing_scope") {
-              if (running) await store.cancelInviteScan(team, running);
+              // A reconnect during the run that changed the token may have fixed the permission: let it continue.
+              if (running && (await store.workspaceBot(team)) === token) await store.cancelInviteScan(team, running);
               totals.skipped++;
               return;
             }

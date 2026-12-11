@@ -7,7 +7,7 @@
 -- one of the settings Supabase lets you change. Postgres reuses the freed space, so tables stop growing, not shrink.
 --
 -- Not a migration: local test databases have no pg_cron (test/ops-log.test.ts runs the job's command against a
--- stand-in). Apply after the ops_events migration with `supabase db query --remote -f supabase/ops/cleanup.sql`
+-- stand-in). Apply after the ops_events and invite_log migrations (the job deletes from both) with `supabase db query --remote -f supabase/ops/cleanup.sql`
 -- (see "Ops SQL" in docs/setup.md). Re-running replaces the job (cron.schedule upserts by name).
 
 select cron.schedule(

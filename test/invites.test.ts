@@ -514,6 +514,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     const invites = createInvites(app.store, app.slack, SITE);
     roster(app, ["UADMIN", "UFIRST"]);
     await invites.action("T1", "UADMIN", "rp_invite_send");
+    app.clock.t += 60000; // Distinct claim times, so the daily run's order is fixed.
     await app.store.setInvites("T1", "new_members", true);
     await invites.joined("T1", "UJOINED");
     await invites.joined("T1", "UJOINED"); // Already invited: the claim is refused.
