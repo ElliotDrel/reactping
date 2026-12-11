@@ -448,8 +448,8 @@ export function createHandler(deps: Deps | null): Handler {
   }
 
   /**
-   * The website's feedback form: a plain HTML POST. Name and email are optional. Two spam checks: a hidden `website`
-   * field people never see (bots fill it), and `elapsed`, the milliseconds since the page loaded, which only the
+   * The website's feedback form: a plain HTML POST. Name and email are optional. Two spam checks: a hidden `contact_pref`
+   * field people never see (bots fill it), and `elapsed`, the milliseconds since the form appeared, which only the
    * page's script sets. A suspected bot is saved as declined for the weekly review, thanked like anyone, and never
    * alerted.
    */
@@ -465,7 +465,7 @@ export function createHandler(deps: Deps | null): Handler {
     // Missing or blank is 0 and junk is NaN, so a POST that skipped the page's script is too fast by definition.
     const elapsed = Number(form.get("elapsed"));
     const human = Number.isSafeInteger(elapsed) && elapsed >= MIN_FEEDBACK_MS;
-    const botReason = form.get("website") ? "honeypot" : human ? undefined : "too_fast";
+    const botReason = form.get("contact_pref") ? "honeypot" : human ? undefined : "too_fast";
     const feedbackId = await store.saveFeedback({ source, message, name, email, suspectedBot: !!botReason });
     log("info", "feedback_saved", { source, ...(botReason ? { suspected_bot: botReason } : {}) });
     if (botReason) return resultPage("feedback", 200, "");

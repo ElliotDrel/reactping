@@ -53,7 +53,7 @@ describe("feedback", { skip: dbSkip }, () => {
   it("saves suspected bots as declined for review, thanks them like anyone, and never alerts", async () => {
     const pool = db.pool();
     const bots: Record<string, string>[] = [
-      { message: "honeypot", website: "https://spam.test" },
+      { message: "honeypot", contact_pref: "https://spam.test" },
       { message: "too fast", elapsed: "1200" },
       { message: "just under", elapsed: "2999" },
       { message: "junk", elapsed: "Infinity" },
@@ -89,7 +89,7 @@ describe("feedback", { skip: dbSkip }, () => {
   });
 
   it("alerts a person who took long enough and left the honeypot empty", async () => {
-    await post({ message: "Real", website: "", elapsed: "3000" });
+    await post({ message: "Real", contact_pref: "", elapsed: "3000" });
     await app.settle();
     assert.deepEqual(app.alerts, ["New ReactPing feedback (website):\n>Real"]);
     const [row] = (await db.pool().query(`select status, status_at, note from reactping_slack.feedback`)).rows;

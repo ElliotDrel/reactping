@@ -350,7 +350,7 @@ describe("website", () => {
     const form = /<form[\s\S]*?<\/form>/.exec(html["feedback.html"]!)![0];
     assert.match(
       form,
-      /<div class="trap" aria-hidden="true" inert="">(?:(?!<\/div>)[^])*<input(?=[^>]*name="website")(?=[^>]*tabindex="-1")/,
+      /<div class="trap" aria-hidden="true" inert="">(?:(?!<\/div>)[^])*<input(?=[^>]*name="contact_pref")(?=[^>]*tabindex="-1")/,
     );
     assert.match(form, /<input type="hidden" name="elapsed"/);
   });
