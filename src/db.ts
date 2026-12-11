@@ -374,26 +374,40 @@ export class Store {
     return rows.map((r) => this.toInstallation(r as Row));
   }
 
-  /** The newest announcement whose send time has come, if any. */
-  async dueAnnouncement(): Promise<{ id: number; text: string; createdAt: Date } | undefined> {
+  /**
+   * The due announcement scheduled latest (by send_after, then id), if any. Ordering by schedule, not id, lets an
+   * announcement written early for a late date go out after one written later for an earlier date.
+   */
+  async dueAnnouncement(): Promise<{ id: number; text: string } | undefined> {
     const { rows } = await this.pool.query(
-      `select id, text, created_at from reactping_slack.announcements where send_after <= $1 order by id desc limit 1`,
+      `select id, text from reactping_slack.announcements where send_after <= $1 and created_at <= $1
+       order by send_after desc, id desc limit 1`,
       [new Date(this.now())],
     );
     const row = rows[0];
-    return row ? { id: Number(row.id), text: String(row.text), createdAt: new Date(row.created_at) } : undefined;
+    return row ? { id: Number(row.id), text: String(row.text) } : undefined;
   }
 
   /**
-   * Atomically claims everyone who should get this announcement (connected before it was created, not muted, not
-   * already sent it or a newer one), so overlapping runs can't both send.
+   * Atomically claims everyone who should get this announcement: connected by the time it became due (the later of
+   * send_after and created_at), not muted, and whose last announcement isn't this one or one scheduled after it. So
+   * overlapping runs can't both send, and a stale run can't roll a newer marker back. A deleted last announcement
+   * counts as none, so deleting a sent one would resend the previous one. The check is a scalar subquery, not `not
+   * exists`: Postgres plans `not exists` as an anti-join, which its recheck of a row a concurrent run just claimed
+   * doesn't re-evaluate, so overlapping runs could both claim it.
    */
-  async claimAnnouncement(id: number, createdAt: Date): Promise<Installation[]> {
+  async claimAnnouncement(id: number): Promise<Installation[]> {
     const { rows } = await this.pool.query(
-      `update ${TABLE} set last_announcement_id = $1
-       where last_announcement_id < $1 and not announcements_muted and created_at <= $2
-       returning *`,
-      [id, createdAt],
+      `with a as (select id, send_after, greatest(send_after, created_at) as due_at
+                  from reactping_slack.announcements where id = $1)
+       update ${TABLE} i set last_announcement_id = a.id from a
+       where not i.announcements_muted and i.created_at <= a.due_at
+         and coalesce((
+           select (prev.send_after, prev.id) < (a.send_after, a.id)
+           from reactping_slack.announcements prev where prev.id = i.last_announcement_id
+         ), true)
+       returning i.*`,
+      [id],
     );
     return rows.map((r) => this.toInstallation(r as Row));
   }
