@@ -270,7 +270,8 @@ export class Store {
 
   /**
    * Appends one invitation DM attempt to `invite_log` (kept 30 days). A confirmed send also moves the workspace's
-   * "Last invitations sent" time, in the same statement.
+   * "Last invitations sent" time, in the same statement. Skipped if the workspace uninstalled while the DM was in
+   * flight, so a late send can't recreate records that uninstall deleted.
    */
   async logInvite(
     team: string,
@@ -280,9 +281,13 @@ export class Store {
     error?: string,
   ): Promise<void> {
     await this.pool.query(
-      `with log as (
-        insert into reactping_slack.invite_log (at, team_id, user_id, kind, result, error) values ($1, $2, $3, $4, $5, $6)
-      ) insert into reactping_slack.invite_settings (team_id, last_sent_at) select $2, $1 where $5 = 'sent'
+      `with installed as (
+        select exists (select 1 from ${TABLE} where team_id = $2) as yes
+      ), log as (
+        insert into reactping_slack.invite_log (at, team_id, user_id, kind, result, error)
+        select $1, $2, $3, $4, $5, $6 from installed where yes
+      ) insert into reactping_slack.invite_settings (team_id, last_sent_at)
+      select $2, $1 from installed where yes and $5 = 'sent'
       on conflict (team_id) do update set last_sent_at = greatest(invite_settings.last_sent_at, excluded.last_sent_at)`,
       [new Date(this.now()), team, user, kind, result, result === "failed" ? (error || "unknown").slice(0, 60) : null],
     );
@@ -577,6 +582,7 @@ export class Store {
       } else if ((await client.query(`select 1 from ${TABLE} where team_id=$1 limit 1`, [teamId])).rowCount === 0) {
         await client.query("delete from reactping_slack.invites where team_id=$1", [teamId]);
         await client.query("delete from reactping_slack.invite_settings where team_id=$1", [teamId]);
+        await client.query("delete from reactping_slack.invite_log where team_id=$1", [teamId]);
       }
       return result.rowCount ?? 0;
     });

@@ -100,12 +100,17 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     ]);
   });
 
-  it("removes workspace settings and recipient records on uninstall", async () => {
+  it("removes workspace settings, recipient records, and the invitation log on uninstall", async () => {
     await app.store.setInvites("T1", "weekly", true);
     await app.store.stopInvites("T1", "UNEW");
+    await app.store.logInvite("T1", "UNEW", "manual", "sent");
     await app.store.deleteTeam("T1", "EvINVITEUNINSTALL", Math.floor(app.clock.t / 1000));
+    // A DM that was in flight during the uninstall can't recreate what it deleted.
+    await app.store.logInvite("T1", "ULATE", "manual", "sent");
     assert.equal((await app.store.inviteSettings("T1")).weekly, false);
-    assert.equal((await db.pool().query("select * from reactping_slack.invites")).rowCount, 0);
+    assert.equal(await app.store.lastInviteSent("T1"), undefined);
+    for (const table of ["invites", "invite_settings", "invite_log"])
+      assert.equal((await db.pool().query(`select * from reactping_slack.${table} where team_id = 'T1'`)).rowCount, 0);
   });
   it("preserves invitation settings and recipients when an older uninstall follows a later connection", async () => {
     await app.store.setInvites("T1", "weekly", true);

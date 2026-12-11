@@ -153,8 +153,8 @@ export function createInvites(
     }
   }
 
-  async function scan(team: string, token: string) {
-    const pending = await store.pendingInviteScan(team);
+  /** One roster page of the given scan (read by the caller, so it knows which scan to cancel on failure). */
+  async function scan(team: string, token: string, pending: InviteScan | undefined) {
     if (!pending) return;
     let roster;
     try {
@@ -302,7 +302,7 @@ export function createInvites(
   /** Starts a round from the first roster page, so members who joined pages already scanned are included. */
   async function invite(team: string, token: string): Promise<string> {
     await store.startInviteScan(team);
-    const roster = await scan(team, token);
+    const roster = await scan(team, token, await store.pendingInviteScan(team));
     const totals = await drain(team, token, roster, true);
     // Neither notice depends on opt-outs: opted-out members are never queued for delivery or counted.
     const more = Boolean(await store.pendingInviteScan(team)) || (await store.invitedUsers(team, false)).length > 0;
@@ -413,7 +413,7 @@ export function createInvites(
             const token = await store.workspaceBot(team);
             if (!token) return;
             running = await store.pendingInviteScan(team);
-            const roster = await scan(team, token);
+            const roster = await scan(team, token, running);
             if (roster) totals.scanned++;
             const result = await drain(team, token, roster);
             totals.sent += result.sent;
