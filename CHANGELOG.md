@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-11
+
 ### Changed
 
 - **Home tab pages open in a pop-up window.** Admin Configuration and Send test notification on the Home tab now open their page in a Slack pop-up window instead of a DM, and the menu buttons there update the same window. The test notification itself still arrives as a DM, Share ReactPing still opens the destination picker, and Give feedback still opens the website.
@@ -246,7 +248,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.16.0...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/ElliotDrel/reactping/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/ElliotDrel/reactping/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/ElliotDrel/reactping/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/ElliotDrel/reactping/compare/v1.13.1...v1.14.0
