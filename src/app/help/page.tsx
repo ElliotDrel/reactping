@@ -37,12 +37,14 @@ export default function Help() {
           there update the same window.
         </p>
         <figure className="shot">
-          <img
-            src="/assets/help/menu.webp"
-            width={518}
-            height={505}
-            alt="The ReactPing menu in Slack: You're connected, then buttons for Send test notification, Share ReactPing, Admin Configuration, and Give feedback, and a footer with /reactping, Help, and Changelog."
-          />
+          <a className="shot-link" href="/assets/help/menu.webp">
+            <img
+              src="/assets/help/menu.webp"
+              width={518}
+              height={505}
+              alt="The ReactPing menu in Slack: You're connected, then buttons for Send test notification, Share ReactPing, Admin Configuration, and Give feedback, and a footer with /reactping, Help, and Changelog."
+            />
+          </a>
           <figcaption>The menu in the pop-up window from ReactPing's Home tab.</figcaption>
         </figure>
 
@@ -71,15 +73,17 @@ export default function Help() {
           </li>
         </ul>
         <figure className="shot">
-          <img
-            src="/assets/help/share.webp"
-            width={518}
-            height={446}
-            loading="lazy"
-            alt="The Share ReactPing page in Slack: a Send to someone button, the install link, and a Main menu button."
-          />
+          <a className="shot-link" href="/assets/help/share.webp">
+            <img
+              src="/assets/help/share.webp"
+              width={518}
+              height={446}
+              loading="lazy"
+              alt="The Share ReactPing page in Slack: a Send to someone button, the install link, and a Main menu button."
+            />
+          </a>
           <figcaption>
-            The Share page from the Home tab, where Post in #channel isn't offered. The workspace ID in the link is
+            The Share page from the Home tab, which has no Post in #channel button. The workspace ID in the link is
             hidden.
           </figcaption>
         </figure>
@@ -114,14 +118,16 @@ export default function Help() {
           </li>
         </ul>
         <figure className="shot">
-          <img
-            src="/assets/help/admin.webp"
-            width={518}
-            height={639}
-            loading="lazy"
-            alt="Admin Configuration in Slack: weekly reminders and new-member invitations, both off with Turn on buttons, then the member review showing everyone has connected."
-          />
-          <figcaption>Admin Configuration with both settings off.</figcaption>
+          <a className="shot-link" href="/assets/help/admin.webp">
+            <img
+              src="/assets/help/admin.webp"
+              width={518}
+              height={639}
+              loading="lazy"
+              alt="Admin Configuration in Slack: weekly reminders and new-member invitations, both off with Turn on buttons, then the member review showing everyone has connected, with the member's name hidden."
+            />
+          </a>
+          <figcaption>Admin Configuration with both settings off. The member's name is hidden.</figcaption>
         </figure>
         <p>
           Both settings are off until an admin turns them on. Admins can't see who stopped reminders. If ReactPing can't

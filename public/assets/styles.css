@@ -632,6 +632,11 @@ a:hover {
   margin: 1.5rem 0;
 }
 
+.shot-link {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .shot img {
   display: block;
   max-width: 100%;
