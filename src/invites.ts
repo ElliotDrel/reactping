@@ -322,11 +322,7 @@ export function createInvites(
       const token = await store.workspaceBot(team);
       const reply = async (card: SlackMessage) => {
         if (response) return slack.respond(response, card, { replaceOriginal: true });
-        if (token)
-          return slack.postMessage(token, user, card.text ?? "", {
-            blocks: card.blocks,
-            attachments: card.attachments,
-          });
+        if (token) return slack.postMessage(token, user, card.text, { blocks: card.blocks });
       };
       if (action === "rp_invite_stop") {
         await store.stopInvites(team, user);

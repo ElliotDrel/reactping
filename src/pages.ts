@@ -76,10 +76,8 @@ export function resultPage(outcome: Outcome, status: number, cookie: string, des
             app && team
               ? `<a class="btn btn-quiet btn-large" href="https://slack.com/app_redirect?app=${app}&amp;team=${team}">Open via Slack website</a>`
               : "",
-            // Without a Slack link, "already" still needs a way forward.
-            outcome === "connected" || !(app && team)
-              ? `<a class="btn btn-quiet btn-large" href="${INSTALL_PATH}">Add another workspace</a>`
-              : "",
+            // No team hint, so Slack shows its own workspace picker.
+            `<a class="btn btn-quiet btn-large" href="${INSTALL_PATH}">Add to another workspace</a>`,
           ]
         : [
             outcome === "approval"

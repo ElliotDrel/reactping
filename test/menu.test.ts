@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { responseUrl } from "../src/engagement.ts";
 import {
-  BRAND_COLOR,
   commandWord,
   connectPage,
   installCard,
@@ -18,9 +17,9 @@ import {
 const SITE = "https://reactping.example.test";
 type Button = { text: { text: string }; style?: string; url?: string };
 
-/** Section text and buttons, in display order, as Slack would render them (inside a page's attachment if any). */
+/** Section text and buttons, in display order, as Slack would render them. */
 function render(message: SlackMessage): { text: string[]; buttons: string[]; primary: string[]; context: string[] } {
-  const blocks = (message.attachments?.[0]?.blocks ?? message.blocks ?? []) as {
+  const blocks = (message.blocks ?? []) as {
     type: string;
     text?: { text: string };
     elements?: (Button & { text: unknown })[];
@@ -39,7 +38,7 @@ const ADMIN_FOOTER = FOOTER.replace("share · install", "share · admin · insta
 describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
   it("wires every button to its handler or the right link", () => {
     const ids = (message: SlackMessage) =>
-      JSON.stringify(message.attachments ?? message.blocks).match(/"action_id":"[a-z_]+"(,"url":"[^"]+")?/g);
+      JSON.stringify(message.blocks).match(/"action_id":"[a-z_]+"(,"url":"[^"]+")?/g);
     assert.deepEqual(ids(mainMenu(SITE, "T1", { connected: true, admin: true })), [
       '"action_id":"rp_test"',
       '"action_id":"rp_menu_share"',
@@ -51,7 +50,7 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
     ]);
   });
 
-  it("wraps every menu page in the brand bar with a header, dividers, and the commands footer", () => {
+  it("frames every menu page with a header, dividers, and the commands footer", () => {
     for (const page of [
       mainMenu(SITE, "T1", { connected: true }),
       connectPage(SITE, "T1", false),
@@ -59,12 +58,8 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
       shareResult(SITE, "T1", true),
       testResult(SITE, "T1", "AREACTPING", true),
     ]) {
-      assert.equal(page.text, undefined);
-      assert.equal(page.blocks, undefined);
-      const [attachment] = page.attachments!;
-      assert.equal(attachment!.color, BRAND_COLOR);
-      assert.ok(attachment!.fallback);
-      const types = attachment!.blocks.map((b) => b.type);
+      assert.ok(page.text, "notification fallback");
+      const types = page.blocks!.map((b) => b.type);
       assert.deepEqual([types[0], types[1], types.at(-2), types.at(-1)], ["header", "divider", "divider", "context"]);
       assert.equal(render(page).context.at(-1), FOOTER);
     }
@@ -114,7 +109,9 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
   it("flows 1.2 and 3: one generic install card, with nothing personal in it", () => {
     const card = installCard(SITE, "T1");
     assert.deepEqual(render(card), {
-      text: ["*Never miss a reaction 🔔*\n\nGet a DM whenever someone reacts to your Slack messages."],
+      text: [
+        "*Never miss a reaction 🔔*\n\nGet a DM whenever someone reacts to your Slack messages.\nEach teammate connects once, about 10 seconds.",
+      ],
       buttons: ["Connect ReactPing"],
       primary: ["Connect ReactPing"],
       context: ["Free · Already available in this workspace"],
@@ -129,11 +126,17 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
       "← Main menu",
     ]);
     assert.deepEqual(render(sharePage(SITE, "T1", false)).buttons, ["Send to someone…", "← Main menu"]);
+    assert.deepEqual(render(sharePage(SITE, "T1", false, true)).buttons, [
+      "Send to someone…",
+      "Invite everyone",
+      "← Main menu",
+    ]);
+    assert.match(JSON.stringify(sharePage(SITE, "T1", false, true)), /"Invite everyone"\},"action_id":"rp_menu_admin"/);
     assert.match(render(sharePage(SITE, "T1", false)).text.join("\n"), /\*Install link\*\n.*install\?team=T1/);
     assert.match(render(shareResult(SITE, "T1", false)).text[1]!, /Copy this link.*\n.*install\?team=T1$/);
   });
 
-  it("flow 2.1 step 3: the welcome DM keeps its own layout, with Admin Configuration for admins", () => {
+  it("flow 2.1 step 3: the welcome DM keeps its own layout; admins first see how to bring their team", () => {
     const welcome = render(welcomeMenu(SITE, "fallback"));
     assert.deepEqual(welcome.text, [
       "Welcome to ReactPing! 🎉\n\nYou're all set. Whenever someone reacts to your messages, I'll notify you here.",
@@ -146,12 +149,14 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
     assert.match(JSON.stringify(welcomeMenu(SITE, "x")), /utm_medium=welcome_dm/);
     const admin = render(welcomeMenu(SITE, "x", true));
     assert.deepEqual(admin.buttons, [
+      "Admin Configuration",
       "Send test notification",
       "Share ReactPing",
-      "Admin Configuration",
       "Give feedback",
     ]);
-    assert.match(admin.text.join("\n"), /workspace admin\. Open \*Admin Configuration\*/);
+    assert.deepEqual(admin.primary, ["Admin Configuration"]);
+    assert.match(admin.text[0]!, /^\*Get your whole team on ReactPing\*\n/);
+    assert.match(welcomeMenu(SITE, "x", true).text, /^Get your whole team on ReactPing\. x$/);
   });
 
   it("flows 1.1 and 10: test success opens the right DM; failure offers retry and report", () => {

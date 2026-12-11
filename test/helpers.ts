@@ -119,7 +119,7 @@ export class FakeSlack implements SlackApi {
     botToken: string,
     channel: string,
     text: string,
-    options?: { blocks?: SlackMessage["blocks"]; attachments?: SlackMessage["attachments"]; threadTs?: string },
+    options?: { blocks?: SlackMessage["blocks"]; threadTs?: string },
   ): Promise<void> {
     this.record("postMessage", botToken, channel, text, ...(options ? [options] : []));
   }
@@ -365,15 +365,12 @@ type ReadableBlock = {
   elements?: { text?: string | { text: string }; action_id?: string; url?: string; style?: string; value?: string }[];
   accessory?: { text: { text: string }; action_id: string };
 };
-/** A message's blocks as Slack shows them: a menu page's attachment, else its top-level blocks. */
 export function blocksOf(message: unknown): ReadableBlock[] {
-  const m = message as { blocks?: ReadableBlock[]; attachments?: { blocks: ReadableBlock[] }[] };
-  return m.attachments?.[0]?.blocks ?? m.blocks ?? [];
+  return (message as { blocks?: ReadableBlock[] }).blocks ?? [];
 }
 /** What someone reads: a plain message's text, or a menu page's header, sections, and context lines. */
 export function readable(message: unknown): string {
-  const m = message as { text?: string; attachments?: unknown[] };
-  if (!m.attachments) return m.text ?? "";
+  if (blocksOf(message)[0]?.type !== "header") return (message as { text?: string }).text ?? "";
   return blocksOf(message)
     .flatMap((b) =>
       b.type === "header" || b.type === "section"

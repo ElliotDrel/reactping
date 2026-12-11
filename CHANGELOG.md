@@ -17,7 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Admin Configuration.** Workspace admins see both invitation settings and their members as Connected, Not invited yet, and Invited, with when invitations last went out, on one page. Invite sends first invitations only and appears only when someone hasn't been invited; reminders come only from the weekly setting. Admins still can't tell who stopped reminders. Where ReactPing can't see the workspace's members, the page shows the current settings and a Reconnect ReactPing button.
 - **Share page.** Post the install card in the current channel, send it to a person or channel you pick, or copy the install link.
 - **`/reactping install`** now shows the Connect button privately instead of posting the install card; Share ReactPing posts the card.
-- **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, and feedback.
+- **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, feedback, and adding ReactPing to another workspace.
+- **Welcome DM for admins.** Leads with "Get your whole team on ReactPing" and an Admin Configuration button. The share page also offers admins Invite everyone.
+- **Install card.** Adds "Each teammate connects once, about 10 seconds."
+- **Reconnecting** sends a short Reconnected DM instead of nothing, and the connected page on reactping.com always offers Add to another workspace, which lets Slack ask which workspace.
 
 ### Fixed
 

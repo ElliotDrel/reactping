@@ -24,7 +24,7 @@ import {
 } from "./messages.ts";
 import { createOAuthState, OAUTH_STATE_TTL_SECONDS, verifyOAuthState } from "./oauth-state.ts";
 import { createEngagement, responseUrl, type Interaction, type MentionEvent } from "./engagement.ts";
-import { installLink, welcomeMenu } from "./menu.ts";
+import { installLink, RECONNECTED_TEXT, welcomeMenu } from "./menu.ts";
 import { resultPage, statsImage } from "./pages.ts";
 import {
   APP_ID,
@@ -336,9 +336,12 @@ export function createHandler(deps: Deps | null): Handler {
     background("scopes", () => store.setBotScopes(teamId, result.botScopes, REQUIRED_BOT_SCOPES));
     const appId = result.appId && APP_ID.test(result.appId) ? result.appId : null;
     const destination = appId ? { appId, teamId } : undefined;
-    // Reconnecting refreshes the tokens without a second welcome DM (flow 7).
+    // Reconnecting refreshes the tokens and sends a short Reconnected DM, not a second welcome (flow 7).
     if (existing) {
-      background("home", () => home(installation, true));
+      background("reconnected", async () => {
+        await slack.postMessage(installation.botToken, installation.userId, RECONNECTED_TEXT);
+        await home(installation, true);
+      });
       return page(200, "already", destination);
     }
     log("info", "installation_connected", { teamId });
@@ -347,9 +350,7 @@ export function createHandler(deps: Deps | null): Handler {
     background("welcome", async () => {
       const role = await invites.role(installation.teamId, installation.userId, installation.botToken);
       const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), role === "admin");
-      await slack.postMessage(installation.botToken, installation.userId, welcome.text ?? "", {
-        blocks: welcome.blocks,
-      });
+      await slack.postMessage(installation.botToken, installation.userId, welcome.text, { blocks: welcome.blocks });
       await home(installation, true);
     });
     return page(200, "connected", destination);

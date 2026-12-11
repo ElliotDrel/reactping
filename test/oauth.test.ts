@@ -62,7 +62,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.match(html, /https:\/\/slack\.com\/app_redirect\?app=AREACTPING&amp;team=T1/);
       assert.match(html, /slack:\/\/app\?team=T1&amp;id=AREACTPING&amp;tab=messages/);
       assert.match(html, /Notify me on mobile/);
-      assert.match(html, /href="\/api\/slack\/install">Add another workspace</);
+      assert.match(html, /href="\/api\/slack\/install">Add to another workspace</);
       assert.equal(res.headers.get("referrer-policy"), "no-referrer");
       assert.match(res.headers.get("set-cookie")!, /Max-Age=0/);
       assert.equal(app.slack.callsTo("postMessage").length, 0, "welcome waits for waitUntil");
@@ -124,7 +124,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
         assert.equal(res.status, 200);
         const html = await res.text();
         assert.doesNotMatch(html, /href="slack:\/\/|href="https:\/\/slack\.com\/app_redirect/);
-        assert.match(html, /Add another workspace/);
+        assert.match(html, /Add to another workspace/);
       }
     });
 
@@ -141,7 +141,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.ok(await app.store.get("T2", "UOTHER"));
     });
 
-    it("shared link authorizes the clicking user without repeating welcome", async () => {
+    it("shared link authorizes the clicking user; reconnecting sends a short Reconnected DM, not the welcome", async () => {
       await seed(app, "T1", "UAUTHOR");
       const browser = new Browser(app);
       app.slack.oauthResults.set("new-user", oauthResult("T1", "UOTHER"));
@@ -153,9 +153,16 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.equal(app.slack.callsTo("postMessage").length, 1);
       app.slack.oauthResults.set("repeat-user", oauthResult("T1", "UOTHER"));
       const again = await browser.callback({ code: "repeat-user", state: await browser.beginInstall("T1") });
-      assert.match(await again.text(), /You're already connected!/);
+      const html = await again.text();
+      assert.match(html, /You're already connected!/);
+      assert.match(html, /href="\/api\/slack\/install">Add to another workspace</);
       await app.settle();
-      assert.equal(app.slack.callsTo("postMessage").length, 1);
+      const dms = app.slack.callsTo("postMessage");
+      assert.equal(dms.length, 2);
+      assert.deepEqual(dms[1]!.args.slice(1, 3), [
+        "UOTHER",
+        "✅ Reconnected. ReactPing has your latest permissions and your reaction DMs keep working. Type `/reactping` for the menu.",
+      ]);
     });
 
     it("sends admin-approval errors back to Slack's approval flow without claiming success", async () => {

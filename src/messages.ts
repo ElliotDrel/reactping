@@ -192,7 +192,7 @@ export function homeView(options: {
           ]
         : []),
       section(
-        `<${site}/help|Help> · <${site}/changelog|Changelog> · <${escapeMrkdwn(feedbackLink(options.siteUrl, "home_tab"))}|Send feedback>`,
+        `<${site}/help|Help> · <${site}/changelog|Changelog> · <${escapeMrkdwn(feedbackLink(options.siteUrl, "home_tab"))}|Send feedback> · <${site}/api/slack/install|Add to another workspace>`,
       ),
       {
         type: "context",

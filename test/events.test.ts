@@ -222,7 +222,10 @@ describe("Slack events", { skip: dbSkip }, () => {
           view,
           /reactping\.example\.test\/help\|Help> · <https:\/\/reactping\.example\.test\/changelog\|Changelog>/,
         );
-        assert.match(view, /utm_medium=home_tab\|Send feedback>/);
+        assert.match(
+          view,
+          /utm_medium=home_tab\|Send feedback> · <https:\/\/reactping\.example\.test\/api\/slack\/install\|Add to another workspace>/,
+        );
       }
       assert.match(admin!, /"action_id":"rp_menu_admin"/);
       assert.match(admin!, /Run `\/reactping admin`/);

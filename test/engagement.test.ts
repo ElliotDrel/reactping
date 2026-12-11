@@ -127,17 +127,12 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     );
   });
 
-  it("styles every page with a header, dividers, the brand bar, and a footer with Help and Changelog", async () => {
+  it("styles every page with a header, dividers, and a footer with Help and Changelog", async () => {
     await slash("UAUTHOR", "");
     await app.settle();
-    const page = app.slack.callsTo("respond")[0]!.args[1] as {
-      text?: string;
-      attachments: { color: string; fallback: string; blocks: { type: string }[] }[];
-    };
-    assert.equal(page.text, undefined, "top-level text would show above the bar");
-    assert.equal(page.attachments[0]!.color, "#1f4bff");
-    assert.match(page.attachments[0]!.fallback, /You're connected!/);
-    const types = page.attachments[0]!.blocks.map((b) => b.type);
+    const page = app.slack.callsTo("respond")[0]!.args[1] as { text: string; blocks: { type: string }[] };
+    assert.match(page.text, /You're connected!/, "notification fallback");
+    const types = page.blocks.map((b) => b.type);
     assert.deepEqual([types[0], types[1], types.at(-2), types.at(-1)], ["header", "divider", "divider", "context"]);
     assert.match(
       readable(page),

@@ -66,7 +66,7 @@ export interface SlackApi {
     botToken: string,
     channel: string,
     text: string,
-    options?: { blocks?: SlackMessage["blocks"]; attachments?: SlackMessage["attachments"]; threadTs?: string },
+    options?: { blocks?: SlackMessage["blocks"]; threadTs?: string },
   ): Promise<void>;
   postEphemeral(
     botToken: string,
@@ -215,7 +215,6 @@ export function createSlackApi(options: {
           channel,
           text: message,
           ...(options?.blocks ? { blocks: options.blocks } : {}),
-          ...(options?.attachments ? { attachments: options.attachments } : {}),
           ...(options?.threadTs ? { thread_ts: options.threadTs } : {}),
           unfurl_links: false,
           unfurl_media: false,
@@ -228,9 +227,7 @@ export function createSlackApi(options: {
           token: botToken,
           channel,
           user,
-          text: message.text ?? "",
-          ...(message.blocks ? { blocks: message.blocks } : {}),
-          ...(message.attachments ? { attachments: message.attachments } : {}),
+          ...message,
           thread_ts: threadTs,
         }),
       );

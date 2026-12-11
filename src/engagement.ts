@@ -125,11 +125,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
     }
     const bot = await store.workspaceBot(ctx.team);
     if (bot && ctx.channel) return slack.postEphemeral(bot, ctx.channel, ctx.user, message, ctx.thread);
-    if (bot && options.dm)
-      return slack.postMessage(bot, ctx.user, message.text ?? "", {
-        blocks: message.blocks,
-        attachments: message.attachments,
-      });
+    if (bot && options.dm) return slack.postMessage(bot, ctx.user, message.text, { blocks: message.blocks });
     log("info", "engagement_unanswered", { reason: bot ? "no_channel" : "no_bot_token" });
   }
 
@@ -154,7 +150,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       else {
         const bot = await store.workspaceBot(ctx.team);
         if (!bot || !ctx.channel) throw new Error("no_bot_token");
-        await slack.postMessage(bot, ctx.channel, card.text ?? "", { blocks: card.blocks, threadTs: ctx.thread });
+        await slack.postMessage(bot, ctx.channel, card.text, { blocks: card.blocks, threadTs: ctx.thread });
       }
     } catch (error) {
       failed("share")(error);

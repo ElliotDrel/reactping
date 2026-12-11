@@ -57,8 +57,12 @@ export default function Help() {
           <li>
             <strong>Install link:</strong> the page shows the link as text so you can copy it.
           </li>
+          <li>
+            <strong>Invite everyone:</strong> for workspace admins, opens Admin Configuration to invite every member who
+            hasn't connected.
+          </li>
         </ul>
-        <p>The card contains nothing about you. Each person who selects Connect connects their own account.</p>
+        <p>The card contains nothing about you. Each person who selects Connect connects their own account, once.</p>
 
         <h2 id="admin">/reactping admin</h2>
         <p>
@@ -91,8 +95,9 @@ export default function Help() {
         <h2 id="install">/reactping install</h2>
         <p>
           Shows the Connect button for this workspace. Use it to connect, or to connect again when ReactPing asks you to
-          reconnect, for example to turn on a new feature. Connecting again keeps your notifications and doesn't send
-          another welcome DM.
+          reconnect, for example to turn on a new feature. Connecting again keeps your notifications and sends a short
+          Reconnected DM instead of the welcome. To add ReactPing to a different workspace, use Add to another workspace
+          on ReactPing's Home tab.
         </p>
 
         <h2 id="faq">FAQ</h2>

@@ -2,9 +2,7 @@
 import type { View } from "@slack/web-api";
 
 export type Block = View["blocks"][number];
-/** A legacy attachment, used only for its colored left bar around Block Kit blocks. */
-export type Attachment = { color: string; fallback: string; blocks: Block[] };
-export type SlackMessage = { text?: string; blocks?: Block[]; attachments?: Attachment[] };
+export type SlackMessage = { text: string; blocks?: Block[] };
 
 export const TEST_ACTION = "rp_test";
 /** Posts the install card where the menu is, or opens the picker in a DM. Also on older welcome DMs. */
@@ -16,8 +14,6 @@ export const MENU_ACTION = { main: "rp_menu_main", share: "rp_menu_share", admin
 export const TEST_TEXT =
   "🧪 *Test notification*\n\nSomeone reacted 🎉 to your message.\n\nThis is what your future reaction notifications will look like.";
 export const SHARED_TEXT = "✅ Shared successfully!";
-/** The website's logo blue. */
-export const BRAND_COLOR = "#1f4bff";
 
 export const section = (text: string): Block => ({ type: "section", text: { type: "mrkdwn", text } });
 export const context = (text: string): Block => ({ type: "context", elements: [{ type: "mrkdwn", text }] });
@@ -45,9 +41,9 @@ export function commandsLine(admin: boolean): string {
 }
 
 /**
- * Every menu page: a header, the page's blocks, and a footer listing commands and links, inside one attachment
- * whose brand-color bar marks it as ReactPing's menu. No top-level text: Slack would show it above the bar. The
- * attachment's fallback is what notifications and screen readers get.
+ * Every menu page: a header, the page's blocks, and a footer listing commands and links. `fallback` is the text
+ * notifications and screen readers get. No brand-color attachment bar: Slack collapses attachment blocks behind
+ * "Show more" after a few rows and shrinks their header (seen in Block Kit Builder, December 11, 2026).
  */
 export function page(
   site: string,
@@ -59,18 +55,13 @@ export function page(
     `Commands: \`${commandsLine(options.admin ?? false)}\` · <${site}/help|Help> · <${site}/changelog|Changelog>`,
   );
   return {
-    attachments: [
-      {
-        color: BRAND_COLOR,
-        fallback: options.fallback,
-        blocks: [
-          { type: "header", text: { type: "plain_text", text: title } },
-          { type: "divider" },
-          ...blocks,
-          { type: "divider" },
-          footer,
-        ],
-      },
+    text: options.fallback,
+    blocks: [
+      { type: "header", text: { type: "plain_text", text: title } },
+      { type: "divider" },
+      ...blocks,
+      { type: "divider" },
+      footer,
     ],
   };
 }
@@ -78,9 +69,11 @@ export function page(
 /** The public card: generic copy only, so any teammate who clicks starts OAuth for their own account. */
 export function installCard(site: string, team: string): SlackMessage {
   return {
-    text: "Never miss a reaction 🔔 Get a DM whenever someone reacts to your Slack messages.",
+    text: "Never miss a reaction 🔔 Get a DM whenever someone reacts to your Slack messages. Each teammate connects once, about 10 seconds.",
     blocks: [
-      section("*Never miss a reaction 🔔*\n\nGet a DM whenever someone reacts to your Slack messages."),
+      section(
+        "*Never miss a reaction 🔔*\n\nGet a DM whenever someone reacts to your Slack messages.\nEach teammate connects once, about 10 seconds.",
+      ),
       connect(site, team),
       availability,
     ],
@@ -143,6 +136,8 @@ export function sharePage(site: string, team: string, canPostHere: boolean, admi
       section(text),
       ...(canPostHere ? [button("Post in this channel", SHARE_ACTION, { style: "primary" })] : []),
       button("Send to someone…", SHARE_PICK_ACTION),
+      // Admins can DM every unconnected member an invitation instead of sharing one by one.
+      ...(admin ? [button("Invite everyone", MENU_ACTION.admin)] : []),
       section(`*Install link*\n${installLink(site, team)}`),
       mainMenuButton(),
     ],
@@ -158,25 +153,39 @@ export function shareResult(site: string, team: string, shared: boolean, admin =
   return page(site, "Share ReactPing", [section(text), mainMenuButton()], { fallback: text, admin });
 }
 
-/** The welcome DM. Its buttons open pages as new private messages, so the welcome itself stays. */
+/**
+ * The welcome DM. Admins first see how to bring their team. Its buttons open pages as new private messages, so the
+ * welcome itself stays.
+ */
 export function welcomeMenu(site: string, fallback: string, admin = false): SlackMessage {
   return {
-    text: fallback,
+    text: admin ? `Get your whole team on ReactPing. ${fallback}` : fallback,
     blocks: [
+      ...(admin
+        ? [
+            section(
+              "*Get your whole team on ReactPing*\nYou're a workspace admin. Invite everyone who hasn't connected, and turn on reminders, in Admin Configuration.",
+            ),
+            button("Admin Configuration", MENU_ACTION.admin, { style: "primary" }),
+            { type: "divider" as const },
+          ]
+        : []),
       section(
         "Welcome to ReactPing! 🎉\n\nYou're all set. Whenever someone reacts to your messages, I'll notify you here.",
       ),
       button("Send test notification", TEST_ACTION),
       button("Share ReactPing", SHARE_ACTION),
-      ...(admin ? [button("Admin Configuration", MENU_ACTION.admin)] : []),
       button("Give feedback", "rp_feedback", { url: feedbackLink(site, "welcome_dm") }),
-      ...(admin ? [section("You're a workspace admin. Open *Admin Configuration* to invite members to connect.")] : []),
       context(
         `*Message text is never stored. Disconnect from the Home tab. Replies to this DM aren't read.*\n<${site}/privacy|Privacy & data use> | <https://github.com/ElliotDrel/reactping|GitHub>`,
       ),
     ],
   };
 }
+
+/** After a reconnect: a short note instead of the full welcome again. */
+export const RECONNECTED_TEXT =
+  "✅ Reconnected. ReactPing has your latest permissions and your reaction DMs keep working. Type `/reactping` for the menu.";
 
 /** The test result page: success opens the right DM; failure offers a retry and a report. `app` is from Slack's signed payload. */
 export function testResult(

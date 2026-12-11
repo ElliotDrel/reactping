@@ -45,7 +45,7 @@ Use two accounts (recommender and teammate) on desktop, iOS, and Android. Automa
 - Share ReactPing from a threaded menu: card posts in that thread (relies on `thread_ts` in the button's container), then the private confirmation.
 - `@ReactPing install`, `/reactping install` in a channel and in a person-to-person DM (where Slack may refuse a public post: expect the copyable link).
 - Share from the welcome DM: the picker opens; picking a channel, a person, and a group DM each posts the card there with a private confirmation.
-- Teammate taps Connect ReactPing on the card: Slack preselects the workspace, the teammate's own account connects, welcome DM has three buttons. Reconnect shows "You're already connected!" with no second welcome.
+- Teammate taps Connect ReactPing on the card: Slack preselects the workspace, the teammate's own account connects, welcome DM has three buttons. Reconnect shows "You're already connected!" and a short Reconnected DM, no second welcome.
 - A workspace requiring admin approval: record what Slack shows and whether the callback ever returns `app_not_admin_approved` or `admin_approval_required` (unverified error codes).
 - After deploy, reauthorize an existing workspace for the new scopes; reaction DMs, Home tab, and Disconnect still work.
 
@@ -181,11 +181,13 @@ A local harness rendered four states to the verification app owner's DM through 
 
 ### In-Slack menu and Admin Configuration - December 11, 2026
 
-Automated checks only: signed synthetic commands, events, and button payloads against disposable PostgreSQL, with Slack mocked. No live Slack behavior is claimed here. They cover the main menu with Admin Configuration only for admins, `admin` falling back to the menu for non-admins, `share`/`invite`/`invites` opening one share page, `install` opening the connect page, the help line for unknown words, in-place replacement from ephemeral pages with a fallback to a new private message, new private pages from the welcome DM, the Home tab DMing the admin page, the read-only reconnect page where `users:read` is missing, page styling (header, dividers, brand attachment, footer), member grouping that never depends on opt-outs (including a rate-limited round), first-invitations-only rounds restarted from roster page 1, the member-list failure fallback after a send, and scan cancellation only when the bot token is unchanged.
+Block Kit Builder (Slack's own renderer, in a signed-in browser, no app or workspace data involved) showed that blocks inside a colored attachment collapse behind "Show more" after about five rows and that a header block there renders as small bold text, so the planned brand-color bar was dropped for plain top-level blocks.
+
+Automated checks only: signed synthetic commands, events, and button payloads against disposable PostgreSQL, with Slack mocked. No live Slack behavior is claimed here. They cover the main menu with Admin Configuration only for admins, `admin` falling back to the menu for non-admins, `share`/`invite`/`invites` opening one share page, `install` opening the connect page, the help line for unknown words, in-place replacement from ephemeral pages with a fallback to a new private message, new private pages from the welcome DM, the Home tab DMing the admin page, the read-only reconnect page where `users:read` is missing, page styling (header, dividers, footer), member grouping that never depends on opt-outs (including a rate-limited round), first-invitations-only rounds restarted from roster page 1, the member-list failure fallback after a send, and scan cancellation only when the bot token is unchanged.
 
 Pending live checks in Slack (desktop first, then mobile), each needing a real command or click:
 
-- `/reactping` in a channel and a DM: the page renders inside the blue bar with the header, dividers, and footer, and nothing shows above the bar. Record whether the bar shows on mobile.
+- `/reactping` in a channel and a DM: the page renders with the header, dividers, and footer, on desktop and mobile.
 - Each button replaces the same ephemeral message (Share, Main menu, Admin Configuration, Test), including a menu opened by @ReactPing inside a thread.
 - Welcome DM Admin Configuration opens a new private page and the welcome stays; Home tab Admin Configuration arrives as a DM and its toggles update that DM.
 - Admin Configuration in a workspace without `users:read`: read-only status and Reconnect; after approving, `/reactping admin` shows the controls.

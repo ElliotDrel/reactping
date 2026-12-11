@@ -44,16 +44,16 @@ export default function Security() {
           reminders.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L511-L545`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L512-L546`}>
             See reaction handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L430-L434`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L431-L435`}>
             See new-member invitations
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L93-L280`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L93-L276`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L288`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L285`}>
             See every Slack call it makes
           </a>
         </p>
