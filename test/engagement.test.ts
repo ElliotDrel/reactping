@@ -387,6 +387,59 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     );
   });
 
+  it("posts only the install card publicly, from Post in #channel, naming who shared it", async () => {
+    await slash("UAUTHOR", "share", { channel_name: "general" });
+    await app.settle();
+    assert.equal(buttonsOf(app.slack.callsTo("respond")[0]!.args[1])[0], "Post in #general -> rp_share");
+    await signedAction(app, button("rp_share", { ...ephemeralPage, channel: { id: CHANNEL, name: "general" } }));
+    await app.settle();
+    const [, card, confirmation] = app.slack.callsTo("respond").map((c) => c.args);
+    assert.equal((card![2] as { visibility: string }).visibility, "in_channel");
+    assert.match(readable(card![1]), /^Never miss a reaction/);
+    assert.match(JSON.stringify(card![1]), /"text":"Shared by <@UAUTHOR>"/);
+    assert.deepEqual(confirmation![2], { replaceOriginal: true }, "the confirmation replaces the private page");
+  });
+
+  it("keeps every other reply private: ephemeral in channels, a DM from the Home tab", async () => {
+    asAdmin("UAUTHOR");
+    for (const word of ["", "test", "share", "admin", "install", "banana"]) await slash("UAUTHOR", word);
+    await signedEvent(app, mention("UAUTHOR", "<@U0BOT>"));
+    await signedEvent(app, mention("UNEW", "<@U0BOT>"));
+    await app.settle();
+    for (const action of ["rp_test", "rp_menu_share", "rp_menu_admin", "rp_menu_main"]) {
+      await signedAction(app, button(action));
+      await signedAction(app, button(action, ephemeralPage));
+    }
+    // A Home tab click has neither a channel nor a response URL. A failed test still has to reach the person.
+    const homeTab = { channel: null, container: { type: "view" }, response_url: undefined };
+    await signedAction(app, button("rp_menu_main", homeTab));
+    await app.settle();
+    const post = app.slack.postMessage.bind(app.slack);
+    app.slack.postMessage = async (...args) => {
+      await post(...args);
+      if (args[2].startsWith("🧪")) throw new Error("channel_not_found");
+    };
+    await signedAction(app, button("rp_test", homeTab));
+    await app.settle();
+
+    for (const r of responses()) assert.ok(r.visibility === "ephemeral" || r.replace, JSON.stringify(r));
+    for (const c of app.slack.callsTo("postMessage")) assert.equal(c.args[1], "UAUTHOR", "DMs only, never a channel");
+    assert.deepEqual(
+      app.slack.callsTo("postEphemeral").map((c) => [c.args[2], title(readable(c.args[3]))]),
+      [
+        ["UAUTHOR", "ReactPing menu"],
+        ["UNEW", "Connect ReactPing"],
+      ],
+      "mentions answer only the person who mentioned ReactPing",
+    );
+    const homeReplies = app.slack
+      .callsTo("postMessage")
+      .filter((c) => c.args[3])
+      .map((c) => readable({ text: c.args[2], blocks: (c.args[3] as { blocks: unknown }).blocks }));
+    assert.equal(title(homeReplies.at(-2)!), "ReactPing menu");
+    assert.match(homeReplies.at(-1)!, /Couldn't send your test notification/);
+  });
+
   it("flow 1.2: a menu inside a thread answers there with the bot token, never the response URL", async () => {
     const inThread = { container: { channel_id: CHANNEL, thread_ts: MENTION_TS } };
     await signedAction(app, button("rp_share", inThread));

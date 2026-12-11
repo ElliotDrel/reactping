@@ -56,10 +56,11 @@ export default function Privacy() {
         <h2>How we use it</h2>
         <p>
           Only to deliver reaction notifications, send test notifications you ask for, answer when you @mention
-          ReactPing or use /reactping, post its install card where you ask, remind you to reconnect when a new feature
-          needs it, send occasional announcements you can mute, send admin-requested workspace invitations, weekly
-          connection reminders and new-member invitations, and manage your connection. Reaction notifications stay in
-          the workspace where the reaction happened. No advertising or sale of data.
+          ReactPing or use /reactping (only you see those replies), post its install card where you ask, with a line
+          naming you as the sharer, remind you to reconnect when a new feature needs it, send occasional announcements
+          you can mute, send admin-requested workspace invitations, weekly connection reminders and new-member
+          invitations, and manage your connection. Reaction notifications stay in the workspace where the reaction
+          happened. No advertising or sale of data.
         </p>
 
         <h2>Security and cookies</h2>

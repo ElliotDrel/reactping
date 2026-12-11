@@ -66,8 +66,11 @@ export function page(
   };
 }
 
-/** The public card: generic copy only, so any teammate who clicks starts OAuth for their own account. */
-export function installCard(site: string, team: string): SlackMessage {
+/**
+ * The install card, the only message ReactPing ever posts publicly. Generic copy, so any teammate who clicks
+ * starts OAuth for their own account; a shared card names who shared it.
+ */
+export function installCard(site: string, team: string, sharedBy?: string): SlackMessage {
   return {
     text: "Never miss a reaction 🔔 Get a DM whenever someone reacts to your Slack messages. Each teammate connects once, about 10 seconds.",
     blocks: [
@@ -76,6 +79,7 @@ export function installCard(site: string, team: string): SlackMessage {
       ),
       connect(site, team),
       availability,
+      ...(sharedBy ? [context(`Shared by <@${sharedBy}>`)] : []),
     ],
   };
 }
@@ -124,17 +128,27 @@ export function mainMenu(
 }
 
 /**
- * The share page. Posting the card here is offered only outside DMs: a card in someone's own DM with ReactPing
- * reaches nobody. The link is plain text so it can be selected and copied; Slack buttons can't copy.
+ * The share page. Its post button is the only thing that makes anything public, and only outside DMs (`postIn`
+ * unset): a card in someone's own DM with ReactPing reaches nobody. The link is plain text so it can be selected
+ * and copied; Slack buttons can't copy.
  */
-export function sharePage(site: string, team: string, canPostHere: boolean, admin = false): SlackMessage {
+export function sharePage(
+  site: string,
+  team: string,
+  postIn: { name?: string } | undefined,
+  admin = false,
+): SlackMessage {
   const text = "Send teammates a card they can use to connect their own account.";
+  // Slack caps button text at 75 characters; channel names can run to 80.
+  const name = postIn?.name && (postIn.name.length > 66 ? `${postIn.name.slice(0, 65)}…` : postIn.name);
   return page(
     site,
     "Share ReactPing",
     [
       section(text),
-      ...(canPostHere ? [button("Post in this channel", SHARE_ACTION, { style: "primary" })] : []),
+      ...(postIn
+        ? [button(name ? `Post in #${name}` : "Post in this channel", SHARE_ACTION, { style: "primary" })]
+        : []),
       button("Send to someone…", SHARE_PICK_ACTION),
       // Admins can DM every unconnected member an invitation instead of sharing one by one.
       ...(admin ? [button("Invite everyone", MENU_ACTION.admin)] : []),

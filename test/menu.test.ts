@@ -54,7 +54,7 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
     for (const page of [
       mainMenu(SITE, "T1", { connected: true }),
       connectPage(SITE, "T1", false),
-      sharePage(SITE, "T1", true),
+      sharePage(SITE, "T1", {}),
       shareResult(SITE, "T1", true),
       testResult(SITE, "T1", "AREACTPING", true),
     ]) {
@@ -117,22 +117,32 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
       context: ["Free · Already available in this workspace"],
     });
     assert.doesNotMatch(JSON.stringify(card), /U[A-Z0-9]{6,}|xox/);
+    assert.deepEqual(render(installCard(SITE, "T1", "UAUTHOR")).context, [
+      "Free · Already available in this workspace",
+      "Shared by <@UAUTHOR>",
+    ]);
   });
 
   it("the share page posts here only outside DMs, picks a destination, and shows a copyable link", () => {
-    assert.deepEqual(render(sharePage(SITE, "T1", true)).buttons, [
-      "Post in this channel",
+    assert.deepEqual(render(sharePage(SITE, "T1", { name: "general" })).buttons, [
+      "Post in #general",
       "Send to someone…",
       "← Main menu",
     ]);
-    assert.deepEqual(render(sharePage(SITE, "T1", false)).buttons, ["Send to someone…", "← Main menu"]);
-    assert.deepEqual(render(sharePage(SITE, "T1", false, true)).buttons, [
+    assert.equal(render(sharePage(SITE, "T1", {})).buttons[0], "Post in this channel", "mentions carry no name");
+    const long = render(sharePage(SITE, "T1", { name: "x".repeat(80) })).buttons[0]!;
+    assert.equal(long.length, 75, "fits Slack's button limit");
+    assert.deepEqual(render(sharePage(SITE, "T1", undefined)).buttons, ["Send to someone…", "← Main menu"]);
+    assert.deepEqual(render(sharePage(SITE, "T1", undefined, true)).buttons, [
       "Send to someone…",
       "Invite everyone",
       "← Main menu",
     ]);
-    assert.match(JSON.stringify(sharePage(SITE, "T1", false, true)), /"Invite everyone"\},"action_id":"rp_menu_admin"/);
-    assert.match(render(sharePage(SITE, "T1", false)).text.join("\n"), /\*Install link\*\n.*install\?team=T1/);
+    assert.match(
+      JSON.stringify(sharePage(SITE, "T1", undefined, true)),
+      /"Invite everyone"\},"action_id":"rp_menu_admin"/,
+    );
+    assert.match(render(sharePage(SITE, "T1", undefined)).text.join("\n"), /\*Install link\*\n.*install\?team=T1/);
     assert.match(render(shareResult(SITE, "T1", false)).text[1]!, /Copy this link.*\n.*install\?team=T1$/);
   });
 

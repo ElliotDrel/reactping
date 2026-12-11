@@ -48,11 +48,12 @@ export default function Help() {
         </p>
         <ul>
           <li>
-            <strong>Post in this channel:</strong> posts a card with a Connect button that anyone in the channel can
-            see. It isn't offered in DMs.
+            <strong>Post in #channel:</strong> posts a card with a Connect button that everyone in the channel can see,
+            with a line saying you shared it. It isn't offered in DMs.
           </li>
           <li>
-            <strong>Send to someone:</strong> pick a person or channel, and ReactPing posts the card there.
+            <strong>Send to someone:</strong> pick a person or channel, and ReactPing posts the card there, with the
+            same line.
           </li>
           <li>
             <strong>Install link:</strong> the page shows the link as text so you can copy it.
@@ -62,7 +63,11 @@ export default function Help() {
             hasn't connected.
           </li>
         </ul>
-        <p>The card contains nothing about you. Each person who selects Connect connects their own account, once.</p>
+        <p>
+          The card is the only thing ReactPing ever posts for others to see. Everything else, including every menu page
+          and every reply to a mention, is visible only to you. Each person who selects Connect connects their own
+          account, once.
+        </p>
 
         <h2 id="admin">/reactping admin</h2>
         <p>
