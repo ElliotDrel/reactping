@@ -334,26 +334,38 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     assert.ok(!buttonsOf(lastPage(app)).some((b) => b.endsWith("rp_invite_send")));
   });
 
-  it("shows an everyone-connected state, and the weekly note only while someone is waiting for a first invitation", async () => {
+  it("shows one weekly status line, and says when everyone has been invited instead of an Invite button", async () => {
     asAdmin(app);
     roster(app, ["UADMIN"]);
     await app.store.setInvites("T1", "weekly", true);
     const invites = createInvites(app.store, app.slack, SITE);
+    const reminds = /ReactPing reminds invited members once a week until they connect\./;
+    const nobody = /Weekly reminders go only to invited members\. Nobody has been invited yet\./;
     await invites.action("T1", "UADMIN", "rp_invite_manage");
     const connected = readable(lastPage(app));
     assert.match(connected, /Everyone in this workspace has connected/);
-    assert.doesNotMatch(connected, /Nobody has been invited yet/);
+    assert.match(connected, /On\*\nReactPing reminds/, "right under the weekly setting");
+    assert.doesNotMatch(connected, /Everyone has been invited/);
     assert.ok(!buttonsOf(lastPage(app)).some((b) => b.endsWith("rp_invite_send")));
 
     roster(app, ["UADMIN", "UNEW"]);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
-    assert.match(
-      readable(lastPage(app)),
-      /On\*\nWeekly reminders go only to people you've invited\. Nobody has been invited yet\./,
-    );
+    const waiting = readable(lastPage(app));
+    assert.match(waiting, nobody);
+    assert.doesNotMatch(waiting, reminds, "one status line, not two");
+    await invites.action("T1", "UADMIN", "rp_invite_list", "next");
+    assert.match(readable(lastPage(app)), reminds, "rounds start on page one, so a later page can't tell");
+
+    await invites.action("T1", "UADMIN", "rp_invite_send");
+    const invited = readable(lastPage(app));
+    assert.match(invited, reminds);
+    assert.doesNotMatch(invited, nobody);
+    assert.match(invited, /\*Invited \(1\)\*[^\n]*\n<@UNEW>\nEveryone has been invited\./);
+    assert.ok(!buttonsOf(lastPage(app)).some((b) => b.endsWith("rp_invite_send")));
+
     await app.store.setInvites("T1", "weekly", false);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
-    assert.doesNotMatch(readable(lastPage(app)), /Nobody has been invited yet/);
+    assert.doesNotMatch(readable(lastPage(app)), new RegExp(`${reminds.source}|${nobody.source}`));
   });
 
   it("moves opted-out members to invited with the same round, without DMing them or counting as a send", async () => {

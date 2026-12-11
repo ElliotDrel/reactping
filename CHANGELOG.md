@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Home tab pages open in a pop-up window.** Admin Configuration and Send test notification on the Home tab now open their page in a Slack pop-up window instead of a DM, and the menu buttons there update the same window. The test notification itself still arrives as a DM, Share ReactPing still opens the destination picker, and Give feedback still opens the website.
+- **Weekly reminder status.** While weekly reminders are on, Admin Configuration shows one line under the setting: "ReactPing reminds invited members once a week until they connect." Before anyone is invited, the line says reminders go only to invited members. When members haven't connected but all have been invited, it says "Everyone has been invited." where the Invite button was.
+- **Menu footer.** Each menu page ends with `/reactping`, Help, and Changelog, without the command list.
+
+### Removed
+
+- **Invite everyone on the Share page.** Admins invite members from Admin Configuration.
+
 ## [1.16.0] - 2026-12-11
 
 ### Changed

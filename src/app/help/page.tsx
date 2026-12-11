@@ -23,17 +23,18 @@ export default function Help() {
         <p>
           Type <code>/reactping</code> in any channel or DM, or mention <strong>@ReactPing</strong> in a channel
           ReactPing is in. The menu is visible only to you. Buttons update the same message, and pages have a{" "}
-          <strong>Main menu</strong> button to go back. Buttons in ReactPing's welcome DM, and the menu buttons on pages
-          it DMs you from the Home tab, open a new private page and keep the DM. If you aren't connected yet, the menu
-          shows a Connect button instead.
+          <strong>Main menu</strong> button to go back. Buttons in ReactPing's welcome DM open a new private page and
+          keep the welcome. If you aren't connected yet, the menu shows a Connect button instead.
         </p>
         <p>
           The menu has <strong>Send test notification</strong>, <strong>Share ReactPing</strong>,{" "}
           <strong>Give feedback</strong>, and, for workspace admins, <strong>Admin Configuration</strong>. Each page
-          lists the commands at the bottom. A command name ReactPing doesn't know opens the menu.
+          ends with links to this page and the changelog. A command name ReactPing doesn't know opens the menu.
         </p>
         <p>
           ReactPing's <strong>Home</strong> tab in Slack has the same buttons, a short guide, and the Disconnect button.
+          Its Admin Configuration and Send test notification buttons open their page in a pop-up window, and the buttons
+          there update the same window.
         </p>
 
         <h2 id="test">/reactping test</h2>
@@ -59,10 +60,6 @@ export default function Help() {
           <li>
             <strong>Install link:</strong> the page shows the link as text so you can copy it.
           </li>
-          <li>
-            <strong>Invite everyone:</strong> for workspace admins, opens Admin Configuration, where Invite sends
-            invitations to members who haven't connected. Members who chose Don't remind me are skipped.
-          </li>
         </ul>
         <p>
           The card is the only thing ReactPing ever posts for others to see. Everything else, including every menu page
@@ -78,7 +75,8 @@ export default function Help() {
         <ul>
           <li>
             <strong>Weekly reminders for members who haven't connected:</strong> invited members get one reminder a week
-            until they connect or select Don't remind me. Reminders go only to people who were already invited.
+            until they connect or select Don't remind me. Reminders go only to people who were already invited. While
+            this is on, the page says so under the setting, or says that nobody has been invited yet.
           </li>
           <li>
             <strong>Invite new members when they join:</strong> each new workspace member gets an invitation DM.
@@ -89,7 +87,8 @@ export default function Help() {
           </li>
           <li>
             <strong>Invite:</strong> sends a first invitation to everyone not invited yet. It never sends a second
-            invitation; reminders come only from the weekly setting.
+            invitation; reminders come only from the weekly setting. Members who chose Don't remind me are skipped. When
+            members haven't connected but all have been invited, the page says "Everyone has been invited." instead.
           </li>
         </ul>
         <p>

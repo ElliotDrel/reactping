@@ -50,10 +50,10 @@ export default function Security() {
           <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L436-L440`}>
             See new-member invitations
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L100-L291`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L114-L331`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L285`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L178-L295`}>
             See every Slack call it makes
           </a>
         </p>

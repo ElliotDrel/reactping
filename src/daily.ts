@@ -18,7 +18,7 @@ const RECONNECT_GAP_MS = 7 * 24 * 3_600_000;
 
 export interface DailyDeps {
   store: Store;
-  slack: Pick<SlackApi, "authTest" | "postMessage" | "workspaceMembers" | "workspaceMember" | "respond">;
+  slack: Pick<SlackApi, "authTest" | "postMessage" | "workspaceMembers" | "workspaceMember" | "respond" | "updateView">;
   siteUrl: string;
   /** Callers must send `Authorization: Bearer <secret>`; without a secret every request is refused. */
   secret: string | undefined;

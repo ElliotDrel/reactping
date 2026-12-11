@@ -8,6 +8,7 @@ import {
   installLink,
   mainMenu,
   mainMenuButton,
+  menuModal,
   page,
   section,
   type Block,
@@ -59,7 +60,7 @@ const missingScope = (error: unknown) => classifySlackError(error).message === "
 
 export function createInvites(
   store: Store,
-  slack: Pick<SlackApi, "postMessage" | "workspaceMembers" | "workspaceMember" | "respond">,
+  slack: Pick<SlackApi, "postMessage" | "workspaceMembers" | "workspaceMember" | "respond" | "updateView">,
   site: string,
   now: () => number = Date.now,
 ) {
@@ -103,10 +104,7 @@ export function createInvites(
       site,
       "Admin Configuration",
       [section(status), section(text), reconnectButton(team), mainMenuButton()],
-      {
-        fallback: text,
-        admin: true,
-      },
+      text,
     );
   }
 
@@ -243,13 +241,16 @@ export function createInvites(
         ? "Invite everyone not yet invited"
         : `Invite ${fresh.length} ${fresh.length === 1 ? "person" : "people"}`;
       blocks.push(button(label, "rp_invite_send", { style: "primary" }));
+    } else if (pending.length) {
+      // Nobody left to invite, so say so where the Invite button would be.
+      blocks.push(context(paged ? "Everyone on this page has been invited." : "Everyone has been invited."));
     }
     if (roster.nextCursor)
       blocks.push({
         type: "actions",
         elements: [plainButton("Next members →", "rp_invite_list", { value: roster.nextCursor })],
       });
-    return { blocks, fresh: fresh.length };
+    return { blocks, fresh: fresh.length, invited: waiting.length };
   }
 
   /** Admin Configuration: the two invitation settings, then the member review. Only for confirmed admins. */
@@ -261,8 +262,9 @@ export function createInvites(
     ]);
     let review: Block[];
     let fresh = 0;
+    let invited = 0;
     try {
-      ({ blocks: review, fresh } = await members(team, token, last, cursor));
+      ({ blocks: review, fresh, invited } = await members(team, token, last, cursor));
     } catch (error) {
       const code = classifySlackError(error).message;
       // Lost the member-list permission since the admin check: show the read-only page, never the toggles.
@@ -285,9 +287,17 @@ export function createInvites(
         settings.weekly ? "Turn off" : "Turn on",
         settings.weekly ? "rp_invite_weekly_off" : "rp_invite_weekly_on",
       ),
-      // Weekly reminders only follow a first invitation, so say so while that hasn't happened and someone is waiting.
-      ...(settings.weekly && !last && fresh
-        ? [context("Weekly reminders go only to people you've invited. Nobody has been invited yet.")]
+      // One status line while reminders are on. No member count: who gets a reminder depends on opt-outs, which admins
+      // never see. Reminders only follow a first invitation, so say so while nobody has been invited.
+      ...(settings.weekly
+        ? [
+            context(
+              // Rounds start on the first roster page, so only that page can tell that nobody was invited.
+              !last && !cursor && !invited && fresh
+                ? "Weekly reminders go only to invited members. Nobody has been invited yet."
+                : "ReactPing reminds invited members once a week until they connect.",
+            ),
+          ]
         : []),
       toggle(
         `Invite new members when they join: *${settings.new_members ? "On" : "Off"}*`,
@@ -300,7 +310,7 @@ export function createInvites(
       ...review,
       mainMenuButton(),
     ];
-    return page(site, "Admin Configuration", blocks, { fallback: notice ?? "Admin Configuration", admin: true });
+    return page(site, "Admin Configuration", blocks, notice ?? "Admin Configuration");
   }
 
   /** Starts a round from the first roster page, so members who joined pages already scanned are included. */
@@ -341,11 +351,28 @@ export function createInvites(
       if (access === "admin") return adminPage(team, token);
     },
 
-    /** Admin page buttons. They replace the message they are on; without a response URL the page is DMed. */
-    async action(team: string, user: string, action: string, value?: unknown, response?: string) {
+    /**
+     * Admin page buttons. They update the page they are on: the Home tab's modal (`view`), or the message (`response`).
+     * Without either, the page is DMed.
+     */
+    async action(
+      team: string,
+      user: string,
+      action: string,
+      value?: unknown,
+      on: { response?: string; view?: string } = {},
+    ) {
       const token = await store.workspaceBot(team);
       const reply = async (card: SlackMessage) => {
-        if (response) return slack.respond(response, card, { replaceOriginal: true });
+        // A failed update usually means the modal was closed; nothing else is sent.
+        if (on.view) {
+          if (token)
+            await slack.updateView(token, on.view, menuModal(card)).catch((error: unknown) => {
+              log("warn", "admin_modal_update_failed", { error: classifySlackError(error).message });
+            });
+          return;
+        }
+        if (on.response) return slack.respond(on.response, card, { replaceOriginal: true });
         if (token) return slack.postMessage(token, user, card.text, { blocks: card.blocks });
       };
       if (action === "rp_invite_stop") {
@@ -361,9 +388,7 @@ export function createInvites(
         // A Slack outage or rate limit: say so on the page instead of leaving the click unanswered.
         log("warn", "admin_check_failed", { error: classifySlackError(error).message });
         const text = ":warning: Couldn't check your admin status with Slack. Try again in a minute.";
-        return reply(
-          page(site, "Admin Configuration", [section(text), mainMenuButton()], { fallback: text, admin: true }),
-        );
+        return reply(page(site, "Admin Configuration", [section(text), mainMenuButton()], text));
       }
       if (access === "reconnect") return reply(await reconnectPage(team));
       if (access === "member") return reply(mainMenu(site, team, { connected: Boolean(await store.get(team, user)) }));
