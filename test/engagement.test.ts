@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { SlackCallError } from "../src/slack.ts";
 import {
   dbSkip,
   eventEnvelope,
@@ -89,6 +90,72 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
         [user, user],
       );
     }
+    assert.deepEqual(
+      responses().map(({ url, visibility, text }) => [url, visibility, text.includes("Workspace admin configuration")]),
+      [
+        [HOOK, "ephemeral", true],
+        [HOOK, "ephemeral", false],
+      ],
+    );
+    assert.deepEqual(
+      app.slack
+        .callsTo("postEphemeral")
+        .map(({ args }) => [
+          args[1],
+          args[2],
+          String((args[3] as { text: string }).text).includes("Workspace admin configuration"),
+        ]),
+      [
+        [CHANNEL, "UAUTHOR", true],
+        [CHANNEL, "UOTHER", false],
+      ],
+    );
+    for (const call of app.slack.callsTo("respond")) assert.deepEqual(call.args[2], { visibility: "ephemeral" });
+  });
+
+  it("shows the reconnect prompt privately in both destinations when roster permission is missing", async () => {
+    app.slack.workspaceMember = async () => {
+      throw new SlackCallError("failed", "missing_scope");
+    };
+    await slash("UAUTHOR", "invites");
+    await app.settle();
+    const dm = app.slack.callsTo("postMessage");
+    assert.equal(dm.length, 1);
+    assert.equal(dm[0]!.args[1], "UAUTHOR");
+    assert.match(String(dm[0]!.args[2]), /Reconnect ReactPing/);
+    assert.equal(responses().length, 1);
+    assert.equal(responses()[0]!.visibility, "ephemeral");
+    assert.equal(responses()[0]!.text, dm[0]!.args[2]);
+    assert.equal(app.slack.callsTo("respond")[0]!.args[0], HOOK);
+  });
+
+  it("still replies privately where requested if the invite-control DM fails", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    app.slack.postMessage = async () => {
+      throw new SlackCallError("failed", "cannot_dm_bot");
+    };
+    await slash("UAUTHOR", "invites");
+    await app.settle();
+    assert.equal(responses().length, 1);
+    assert.equal(responses()[0]!.visibility, "ephemeral");
+    assert.match(responses()[0]!.text, /Workspace admin configuration/);
+  });
+
+  it("keeps the invite-control DM and falls back to a private channel message if the response URL fails", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    app.slack.respond = async () => {
+      throw new SlackCallError("failed", "response_failed_500");
+    };
+    await slash("UAUTHOR", "invites");
+    await app.settle();
+    const dm = app.slack.callsTo("postMessage");
+    assert.equal(dm.length, 1);
+    assert.equal(dm[0]!.args[1], "UAUTHOR");
+    const local = app.slack.callsTo("postEphemeral");
+    assert.equal(local.length, 1);
+    assert.equal(local[0]!.args[1], CHANNEL);
+    assert.equal(local[0]!.args[2], "UAUTHOR");
+    assert.equal((local[0]!.args[3] as { text: string }).text, dm[0]!.args[2]);
   });
 
   it("forwards member-list button cursors through signed interactions", async () => {
@@ -126,8 +193,7 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     }
     assert.equal(app.slack.callsTo("postMessage").length, 0);
     assert.equal(app.slack.callsTo("respond").length, 7);
-    for (const call of app.slack.callsTo("respond"))
-      assert.deepEqual(call.args[2], { visibility: "in_channel", replaceOriginal: true });
+    for (const call of app.slack.callsTo("respond")) assert.deepEqual(call.args[2], { replaceOriginal: true });
     assert.match(JSON.stringify(app.slack.callsTo("respond")[1]!.args[1]), /Weekly invitation reminders: On/);
     assert.match(JSON.stringify(app.slack.callsTo("respond")[5]!.args[1]), /Back to settings/);
   });

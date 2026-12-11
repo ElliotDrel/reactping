@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Invite review.** Admins review and invite from one screen that separates members not yet invited from those already invited, shows when invitations last went out, and offers Invite only when someone is new. The button never re-sends invitations; reminders come only from the weekly setting.
+
+### Fixed
+
+- **Invite command replies.** `/reactping invites` now shows controls privately where requested as well as in the ReactPing DM; buttons preserve the original message's visibility.
+
 ## [1.13.1] - 2026-12-11
 
 ### Fixed

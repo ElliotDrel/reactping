@@ -60,6 +60,8 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     const off = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args);
     assert.match(off, /Any Slack workspace admin or owner can edit/);
     assert.match(off, /Remind invited members weekly until they connect or opt out/);
+    assert.match(off, /No invitations sent yet/);
+    assert.equal(actionText(app.slack.callsTo("postMessage")[0]!.args[3], "rp_invite_list"), "📤 Review and invite");
 
     assert.match(off, /Weekly invitation reminders: Off/);
     assert.match(off, /Turn on weekly reminders/);
@@ -70,8 +72,10 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
       );
     await app.store.setInvites("T1", "weekly", true);
     await app.store.setInvites("T1", "new_members", true);
+    await app.store.claimInvite("T1", "UNEW", false);
     await invites.action("T1", "UADMIN", "rp_invite_manage");
     const on = JSON.stringify(app.slack.callsTo("postMessage")[1]!.args);
+    assert.match(on, /Last invitations sent <!date\^/);
     assert.match(on, /Weekly invitation reminders: On/);
     assert.match(on, /Turn off weekly reminders/);
     for (const actionId of ["rp_invite_weekly_off", "rp_invite_new_off"])
@@ -269,11 +273,89 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     await invites.action("T1", "UADMIN", "rp_invite_list");
     const first = app.slack.callsTo("postMessage")[0]!.args;
     assert.equal(app.slack.callsTo("postMessage").length, 1);
-    assert.match(String(first[2]), /UMEMBER119/);
+    assert.match(JSON.stringify(first[3]), /UMEMBER119/);
     assert.match(JSON.stringify(first[3]), /Next members/);
+    assert.equal(actionText(first[3], "rp_invite_confirm"), "📤 Invite everyone not yet invited");
     await app.store.stopInvites("T1", "UMEMBER1");
     await invites.action("T1", "UADMIN", "rp_invite_list");
     assert.deepEqual(app.slack.callsTo("postMessage")[1]!.args, first);
+  });
+
+  it("reviews and invites on one screen, sends first invitations only, then shows who is already invited", async () => {
+    const roster = ["UADMIN", "UNEWA", "UNEWB", "UOLD"];
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    app.slack.workspaceMembers = async () => ({
+      members: roster.map((id) => ({ id, team: "T1", active: true, admin: id === "UADMIN" })),
+    });
+    await app.store.setInvites("T1", "weekly", true);
+    await app.store.claimInvite("T1", "UOLD", false);
+    // UOLD's weekly reminder is due, but only the weekly schedule may send it.
+    app.clock.t += 8 * 86400000;
+    const invites = createInvites(app.store, app.slack, SITE);
+    await invites.action("T1", "UADMIN", "rp_invite_list");
+    const review = app.slack.callsTo("postMessage")[0]!.args[3];
+    assert.match(JSON.stringify(review), /Not invited yet \(2\)\*\\n<@UNEWA>, <@UNEWB>/);
+    assert.match(JSON.stringify(review), /Invited, not connected yet \(1\)\*\\n<@UOLD>/);
+    assert.match(JSON.stringify(review), /Last invitations sent <!date\^\d+\^\{date_short_pretty\} \(\{ago\}\)\|/);
+    assert.equal(actionText(review, "rp_invite_confirm"), "📤 Invite 2 members");
+
+    await invites.action("T1", "UADMIN", "rp_invite_confirm");
+    const sent = app.slack.callsTo("postMessage").slice(1);
+    assert.deepEqual(
+      sent.filter((call) => call.args[1] !== "UADMIN").map((call) => call.args[1]),
+      ["UNEWA", "UNEWB"],
+    );
+    const after = JSON.stringify(sent.at(-1)!.args[3]);
+    assert.match(after, /Invitations sent\./);
+    assert.match(after, /Everyone who hasn't connected has been invited\.\*/);
+    assert.match(after, /Invited, not connected yet \(3\)/);
+    assert.doesNotMatch(after, /rp_invite_confirm|rp_invite_weekly_on/);
+  });
+
+  it("shows an everyone-connected state and offers weekly reminders once everyone is invited", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    const members = [{ id: "UADMIN", team: "T1", active: true, admin: true }];
+    app.slack.workspaceMembers = async () => ({ members });
+    const invites = createInvites(app.store, app.slack, SITE);
+    await invites.action("T1", "UADMIN", "rp_invite_list");
+    const connected = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args[3]);
+    assert.match(connected, /Everyone in this workspace has connected/);
+    assert.match(connected, /No invitations sent yet/);
+    assert.doesNotMatch(connected, /rp_invite_confirm|rp_invite_weekly_on/);
+
+    members.push({ id: "UOLD", team: "T1", active: true, admin: false });
+    await app.store.claimInvite("T1", "UOLD", false);
+    await invites.action("T1", "UADMIN", "rp_invite_list");
+    const invited = app.slack.callsTo("postMessage")[1]!.args[3];
+    assert.match(JSON.stringify(invited), /Turn on weekly reminders to nudge them/);
+    assert.match(JSON.stringify(invited), /"action_id":"rp_invite_weekly_on","value":"list"/);
+    await invites.action("T1", "UADMIN", "rp_invite_weekly_on", "list");
+    assert.equal((await app.store.inviteSettings("T1")).weekly, true);
+    const saved = JSON.stringify(app.slack.callsTo("postMessage")[2]!.args[3]);
+    assert.match(saved, /Weekly reminder setting saved/);
+    assert.match(saved, /Weekly reminders are on/);
+    assert.doesNotMatch(saved, /rp_invite_weekly_on/);
+  });
+
+  it("moves opted-out members to invited with the same round, without DMing them", async () => {
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+    app.slack.workspaceMembers = async () => ({
+      members: ["UADMIN", "UNEW", "UQUIT"].map((id) => ({ id, team: "T1", active: true, admin: id === "UADMIN" })),
+    });
+    // UQUIT connected once and disconnected, which opts them out without an invitation timestamp.
+    await app.store.stopInvites("T1", "UQUIT");
+    const invites = createInvites(app.store, app.slack, SITE);
+    await invites.action("T1", "UADMIN", "rp_invite_list");
+    assert.match(JSON.stringify(app.slack.callsTo("postMessage")[0]!.args[3]), /Not invited yet \(2\)/);
+    await invites.action("T1", "UADMIN", "rp_invite_confirm");
+    const sent = app.slack.callsTo("postMessage").slice(1);
+    assert.deepEqual(
+      sent.filter((call) => call.args[1] !== "UADMIN").map((call) => call.args[1]),
+      ["UNEW"],
+    );
+    assert.match(JSON.stringify(sent.at(-1)!.args[3]), /Invited, not connected yet \(2\)\*\\n<@UNEW>, <@UQUIT>/);
+    app.clock.t += 8 * 86400000;
+    assert.equal(await app.store.claimInvite("T1", "UQUIT", true), undefined);
   });
 
   it("skips optional-scope admin welcome failures and rejects malformed identities in storage", async () => {

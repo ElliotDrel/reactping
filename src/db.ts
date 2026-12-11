@@ -242,6 +242,23 @@ export class Store {
     ]);
   }
 
+  /** Members who have received an invitation. Reads only `sent_at`, so the admin view never depends on opt-outs. */
+  async invitedAmong(team: string, users: string[]): Promise<Set<string>> {
+    const { rows } = await this.pool.query(
+      "select user_id from reactping_slack.invites where team_id = $1 and user_id = any($2::text[]) and sent_at is not null",
+      [team, users],
+    );
+    return new Set(rows.map((r) => String(r.user_id)));
+  }
+
+  async lastInviteSent(team: string): Promise<Date | undefined> {
+    const { rows } = await this.pool.query(
+      "select max(sent_at) as at from reactping_slack.invites where team_id = $1",
+      [team],
+    );
+    return rows[0]?.at ?? undefined;
+  }
+
   async inviteSettings(team: string): Promise<{ weekly: boolean; new_members: boolean }> {
     const { rows } = await this.pool.query(
       "select weekly, new_members from reactping_slack.invite_settings where team_id = $1",
@@ -321,15 +338,22 @@ export class Store {
     );
   }
 
-  /** Advance a roster page and queue its members together. Concurrent scans cannot move an advanced cursor back. */
+  /**
+   * Advance a roster page and queue its members together. Concurrent scans cannot move an advanced cursor back.
+   * Opted-out members on the page are marked as covered by this round without a DM, so they move to "invited" in
+   * the admin view exactly when real recipients do and their choice stays private.
+   */
   async advanceInviteScan(team: string, cursor: string | null, users: string[], nextCursor?: string): Promise<void> {
     await this.pool.query(
       `with scan as (
       update reactping_slack.invite_settings set scan_cursor=$3, scan_pending=$3::text is not null
       where team_id=$1 and scan_pending and scan_cursor is not distinct from $2::text returning team_id
+    ), covered as (
+      update reactping_slack.invites i set sent_at=$5 from scan
+      where i.team_id=scan.team_id and i.user_id = any($4::text[]) and i.opted_out and i.sent_at is null
     ) insert into reactping_slack.invites (team_id,user_id)
       select scan.team_id, member from scan cross join unnest($4::text[]) as member on conflict do nothing`,
-      [team, cursor, nextCursor ?? null, users],
+      [team, cursor, nextCursor ?? null, users, new Date(this.now())],
     );
   }
 

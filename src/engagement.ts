@@ -136,7 +136,15 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
   }
 
   async function command(ctx: Context, word: string): Promise<void> {
-    if (word === "invites") return createInvites(store, slack, site).action(ctx.team, ctx.user, "rp_invite_manage");
+    if (word === "invites")
+      return createInvites(store, slack, site).action(
+        ctx.team,
+        ctx.user,
+        "rp_invite_manage",
+        undefined,
+        undefined,
+        (card) => reply(ctx, card),
+      );
     if (word === "install") return share(ctx, false);
     if (word === "test") return test(ctx);
     const connected = Boolean(await store.get(ctx.team, ctx.user));
