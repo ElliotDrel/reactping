@@ -99,15 +99,15 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       assert.deepEqual(rows, [{ bot_scopes: ["chat:write", "app_mentions:read", "commands", "users:read"] }]);
     });
 
-    it("includes admin controls in the single welcome DM and keeps regular welcomes working on lookup failures", async () => {
+    it("offers Admin Configuration in the single welcome DM for admins, and plain welcomes on lookup failures", async () => {
       app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
       await new Browser(app).connect("T1", "UADMIN");
       await app.settle();
       assert.equal(app.slack.callsTo("postMessage").length, 1);
       const content = JSON.stringify(app.slack.callsTo("postMessage")[0]!.args);
       assert.match(content, /Welcome to ReactPing/);
-      assert.match(content, /Workspace admin configuration/);
-      assert.match(content, /Review and invite/);
+      assert.match(content, /"Admin Configuration"\},"action_id":"rp_menu_admin"/);
+      assert.match(content, /You're a workspace admin/);
       assert.doesNotMatch(content, /Manage workspace invites|best effort|backfilled/i);
       app.slack.workspaceMember = async () => {
         throw new Error("lookup unavailable");
@@ -115,7 +115,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       await new Browser(app).connect("T1", "UOTHER");
       await app.settle();
       assert.equal(app.slack.callsTo("postMessage").length, 2);
-      assert.doesNotMatch(JSON.stringify(app.slack.callsTo("postMessage")[1]!.args), /Workspace admin configuration/);
+      assert.doesNotMatch(JSON.stringify(app.slack.callsTo("postMessage")[1]!.args), /Admin Configuration/);
     });
 
     it("does not create Slack links from a missing or malformed app ID", async () => {

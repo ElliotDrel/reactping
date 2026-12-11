@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import { feedbackLink } from "../src/messages.ts";
+import { feedbackLink } from "../src/menu.ts";
 import { dbSkip, eventEnvelope, seed, signedEvent, SITE, startApp, useDatabase, type TestApp } from "./helpers.ts";
 
 describe("feedback", { skip: dbSkip }, () => {

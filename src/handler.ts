@@ -204,10 +204,12 @@ export function createHandler(deps: Deps | null): Handler {
     }
     const upgrade = scopes !== undefined && REQUIRED_BOT_SCOPES.some((scope) => !scopes.includes(scope));
     const reconnectUrl = upgrade ? installLink(config.siteUrl, installation.teamId) : undefined;
+    // Admin Configuration shows for admins and where admin status needs a reconnect to check (it leads there).
+    const admin = connected && (await invites.role(installation.teamId, installation.userId)) !== "member";
     await slack.publishHome(
       installation.botToken,
       installation.userId,
-      homeView({ connected, siteUrl: config.siteUrl, includeSelfReactions, reconnectUrl }),
+      homeView({ connected, siteUrl: config.siteUrl, includeSelfReactions, reconnectUrl, admin }),
     );
   }
 
@@ -343,10 +345,11 @@ export function createHandler(deps: Deps | null): Handler {
     if (deps!.analytics) background("analytics", () => deps!.analytics!(request.headers.get("cookie")));
     background("activity", () => store.recordActivity(teamId, "connected"));
     background("welcome", async () => {
-      const adminWelcome = await invites.welcome(installation.teamId, installation.userId, installation.botToken);
-      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), adminWelcome?.blocks);
-      if (adminWelcome) welcome.text += "\n\n" + adminWelcome.text;
-      await slack.postMessage(installation.botToken, installation.userId, welcome.text, { blocks: welcome.blocks });
+      const role = await invites.role(installation.teamId, installation.userId, installation.botToken);
+      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), role === "admin");
+      await slack.postMessage(installation.botToken, installation.userId, welcome.text ?? "", {
+        blocks: welcome.blocks,
+      });
       await home(installation, true);
     });
     return page(200, "connected", destination);

@@ -206,6 +206,30 @@ describe("Slack events", { skip: dbSkip }, () => {
       assert.doesNotMatch(JSON.stringify(call!.args[2]), /Reconnect ReactPing/);
     });
 
+    it("is the guide: menu buttons, how to open the menu, admin settings for admins, and links", async () => {
+      app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: true });
+      await signedEvent(app, eventEnvelope("T1", { type: "app_home_opened", user: "UAUTHOR", tab: "home" }));
+      await app.settle();
+      app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+      await signedEvent(app, eventEnvelope("T1", { type: "app_home_opened", user: "UAUTHOR", tab: "home" }));
+      await app.settle();
+      const [admin, member] = app.slack.callsTo("publishHome").map((call) => JSON.stringify(call.args[2]));
+      for (const view of [admin!, member!]) {
+        assert.match(view, /"action_id":"rp_test".*"action_id":"rp_share_pick"/);
+        assert.match(view, /Type `\/reactping` in any channel or DM to open the menu/);
+        assert.match(view, /Mention @ReactPing in a channel/);
+        assert.match(
+          view,
+          /reactping\.example\.test\/help\|Help> · <https:\/\/reactping\.example\.test\/changelog\|Changelog>/,
+        );
+        assert.match(view, /utm_medium=home_tab\|Send feedback>/);
+      }
+      assert.match(admin!, /"action_id":"rp_menu_admin"/);
+      assert.match(admin!, /Run `\/reactping admin`/);
+      assert.match(admin!, /test · share · admin · install/);
+      assert.doesNotMatch(member!, /rp_menu_admin|reactping admin|· admin ·/);
+    });
+
     it("prompts a reconnect, preselecting the workspace, while the bot lacks newer scopes", async () => {
       app.slack.botScopes = ["chat:write"];
       await signedEvent(app, eventEnvelope("T1", { type: "app_home_opened", user: "UAUTHOR", tab: "home" }));

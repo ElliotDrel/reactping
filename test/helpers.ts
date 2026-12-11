@@ -119,7 +119,7 @@ export class FakeSlack implements SlackApi {
     botToken: string,
     channel: string,
     text: string,
-    options?: { blocks?: SlackMessage["blocks"]; threadTs?: string },
+    options?: { blocks?: SlackMessage["blocks"]; attachments?: SlackMessage["attachments"]; threadTs?: string },
   ): Promise<void> {
     this.record("postMessage", botToken, channel, text, ...(options ? [options] : []));
   }
@@ -357,4 +357,37 @@ export class Browser {
     this.app.slack.oauthResults.set(code, oauthResult(teamId, userId, overrides));
     return this.callback({ code, state: await this.beginInstall() });
   }
+}
+
+type ReadableBlock = {
+  type: string;
+  text?: { text: string };
+  elements?: { text?: string | { text: string }; action_id?: string; url?: string; style?: string; value?: string }[];
+  accessory?: { text: { text: string }; action_id: string };
+};
+/** A message's blocks as Slack shows them: a menu page's attachment, else its top-level blocks. */
+export function blocksOf(message: unknown): ReadableBlock[] {
+  const m = message as { blocks?: ReadableBlock[]; attachments?: { blocks: ReadableBlock[] }[] };
+  return m.attachments?.[0]?.blocks ?? m.blocks ?? [];
+}
+/** What someone reads: a plain message's text, or a menu page's header, sections, and context lines. */
+export function readable(message: unknown): string {
+  const m = message as { text?: string; attachments?: unknown[] };
+  if (!m.attachments) return m.text ?? "";
+  return blocksOf(message)
+    .flatMap((b) =>
+      b.type === "header" || b.type === "section"
+        ? [b.text!.text]
+        : b.type === "context"
+          ? b.elements!.map((e) => String(e.text))
+          : [],
+    )
+    .join("\n");
+}
+/** Every button in display order, as `label -> action_id`. */
+export function buttonsOf(message: unknown): string[] {
+  return blocksOf(message).flatMap((b) => [
+    ...(b.type === "actions" ? b.elements! : []).map((e) => `${(e.text as { text: string }).text} -> ${e.action_id}`),
+    ...(b.accessory ? [`${b.accessory.text.text} -> ${b.accessory.action_id}`] : []),
+  ]);
 }
