@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Feedback spam protection.** The feedback form now catches automated submissions with a hidden field and a minimum time on the page. They are kept for review instead of alerting the developer; real feedback still alerts as before. Without JavaScript, feedback is still saved but waits for that review.
+- **Privacy policy.** Says feedback that looks automated is kept for review instead of being posted to the developer's Slack channel.
+
+### Removed
+
+- **Feedback analytics event.** The website no longer sends a feedback-submission event to PostHog, and the privacy page, security page, and AI documentation no longer list it.
+
 ## [1.12.0] - 2026-12-10
 
 ### Changed

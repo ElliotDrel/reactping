@@ -1,20 +1,16 @@
 "use client";
 
-import { posthog } from "posthog-js";
+import type { FormEvent } from "react";
 
-const posthogConfigured = Boolean(
-  process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
-);
+/** Tells the server how long the page was open; a POST without it is treated as a bot (see websiteFeedback). */
+function stampElapsed(event: FormEvent<HTMLFormElement>) {
+  const elapsed = event.currentTarget.elements.namedItem("elapsed") as HTMLInputElement;
+  elapsed.value = String(Math.round(performance.now()));
+}
 
 export function FeedbackForm() {
-  function captureSubmission() {
-    if (posthogConfigured) {
-      posthog.capture("feedback_submission_started", { source: "website" });
-    }
-  }
-
   return (
-    <form className="form" method="post" action="/api/feedback" onSubmit={captureSubmission}>
+    <form className="form" method="post" action="/api/feedback" onSubmit={stampElapsed}>
       <label htmlFor="message">Feedback</label>
       <textarea
         id="message"
@@ -33,6 +29,12 @@ export function FeedbackForm() {
         Email <span>(optional)</span>
       </label>
       <input id="email" name="email" type="email" maxLength={254} autoComplete="email" placeholder="Your email" />
+      {/* Spam honeypot: people never see or fill this field; bots that fill every field do. */}
+      <div className="trap" aria-hidden="true">
+        <label htmlFor="website">Leave this empty</label>
+        <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+      <input type="hidden" name="elapsed" />
       <button className="btn btn-large" type="submit">
         Submit feedback
       </button>

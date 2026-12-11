@@ -47,8 +47,8 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L425-L429": [/if \(event.type === "team_join"\)/, /invites\.joined/],
-  "src/handler.ts#L496-L530": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/handler.ts#L427-L431": [/if \(event.type === "team_join"\)/, /invites\.joined/],
+  "src/handler.ts#L507-L541": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
   "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
   "src/slack.ts#L174-L277": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
@@ -179,7 +179,6 @@ describe("website", () => {
       "referral sources",
       "install starts",
       "completed installs tied to website visits",
-      "feedback submission starts",
       "JavaScript errors",
       "page speed",
     ];
@@ -345,6 +344,12 @@ describe("website", () => {
     }
     const section = /<section[^>]*id="feedback"[\s\S]*?<\/section>/.exec(html["index.html"]!)![0];
     assert.deepEqual(links(section), [["/feedback", "Send feedback"]]);
+  });
+
+  it("gives the feedback form the spam fields the server checks", () => {
+    const form = /<form[\s\S]*?<\/form>/.exec(html["feedback.html"]!)![0];
+    assert.match(form, /<div class="trap" aria-hidden="true">[^]*?<input(?=[^>]*name="website")(?=[^>]*tabindex="-1")/);
+    assert.match(form, /<input type="hidden" name="elapsed"/);
   });
 
   it("renders every released version of CHANGELOG.md on /changelog, newest first", () => {
