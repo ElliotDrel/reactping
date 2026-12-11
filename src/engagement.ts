@@ -144,7 +144,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
 
   /** Admin Configuration for admins (or Reconnect where admins can't be checked); everyone else gets the menu. */
   async function admin(ctx: Context, role: Role): Promise<void> {
-    const page = role === "member" ? undefined : await invites.open(ctx.team, ctx.user, role);
+    const page = role === "member" ? undefined : await invites.open(ctx.team, role);
     if (page) return reply(ctx, page);
     await menu(ctx);
   }
