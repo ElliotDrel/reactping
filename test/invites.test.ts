@@ -553,6 +553,21 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     assert.equal((await app.store.lastInviteSent("T1"))?.getTime(), oldSend);
   });
 
+  it("still logs a refused invitation when releasing its claim fails", async () => {
+    await db.pool().query("truncate reactping_slack.invite_log");
+    await app.store.setInvites("T1", "new_members", true);
+    app.slack.workspaceMember = async (_token, user) => ({ id: user, team: "T1", active: true, admin: false });
+    app.slack.postMessage = async () => {
+      throw new SlackCallError("failed", "cannot_dm_bot");
+    };
+    app.store.releaseInvite = async () => {
+      throw new Error("connection lost");
+    };
+    await assert.rejects(createInvites(app.store, app.slack, SITE).joined("T1", "UNEW"), /connection lost/);
+    const { rows } = await db.pool().query("select result, error from reactping_slack.invite_log");
+    assert.deepEqual(rows, [{ result: "failed", error: "cannot_dm_bot" }]);
+  });
+
   it("a refused reminder keeps the earlier invitation, so it stays a weekly reminder", async () => {
     const first = (await app.store.claimInvite("T1", "UNEW", false))!;
     assert.equal(first.prior, null);
