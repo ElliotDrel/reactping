@@ -128,8 +128,9 @@ export function mainMenu(
 }
 
 /**
- * The share page. Its post button is the only thing that makes anything public, and only outside DMs (`postIn`
- * unset): a card in someone's own DM with ReactPing reaches nobody. The link is plain text so it can be selected
+ * The share page. The card can be posted two ways: the post button, here (shown only when `postIn` is set, never in
+ * a one-to-one DM, where a card in someone's own DM with ReactPing reaches nobody), or Send to someone, anywhere
+ * the sharer picks. The link is plain text so it can be selected
  * and copied; Slack buttons can't copy.
  */
 export function sharePage(

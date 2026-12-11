@@ -387,7 +387,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     assert.deepEqual(await app.store.invitedUsers("T1", false), ["UNEW"], "UNEW stays queued for delivery");
   });
 
-  it("keeps a queued member's place when they opt out, and counts only real sends as the last invitation", async () => {
+  it("keeps a queued member's place when they opt out, and counts only real sends as the last invitation, even after an opt-out", async () => {
     await app.store.startInviteScan("T1");
     await app.store.advanceInviteScan("T1", null, ["UQUEUED", "USENT"]);
     const sentAt = app.clock.t;
@@ -400,7 +400,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     ]);
     assert.equal((await app.store.lastInviteSent("T1"))?.getTime(), sentAt);
     await app.store.stopInvites("T1", "USENT");
-    assert.equal(await app.store.lastInviteSent("T1"), undefined);
+    assert.equal((await app.store.lastInviteSent("T1"))?.getTime(), sentAt, "an opt-out never moves the time");
   });
 
   it("starts each manual round from the first roster page, so members on scanned pages are included", async () => {
@@ -429,6 +429,17 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     assert.match(page, /Invitations sent to members who haven't opted out/);
     assert.match(page, /Couldn't load the member list right now/);
     assert.match(page, /Weekly reminders for members who haven't connected/);
+  });
+
+  it("shows the read-only page, never the toggles, when the member list loses its permission", async () => {
+    asAdmin(app);
+    app.slack.workspaceMembers = async () => {
+      throw new SlackCallError("failed", "missing_scope");
+    };
+    await createInvites(app.store, app.slack, SITE).action("T1", "UADMIN", "rp_invite_manage");
+    const page = lastPage(app);
+    assert.match(readable(page), /Reconnect ReactPing to list members and change these settings\./);
+    assert.doesNotMatch(JSON.stringify(page), /rp_invite_/);
   });
 
   it("gives non-admins the menu instead of settings, and Reconnect where admins can't be checked", async () => {

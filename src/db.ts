@@ -256,10 +256,13 @@ export class Store {
     return new Set(rows.map((r) => String(r.user_id)));
   }
 
-  /** The latest invitation actually sent. Opted-out rows are skipped: their stamps are round coverage, not sends. */
+  /**
+   * The latest invitation actually sent, including to members who opted out later. Coverage stamps (`-infinity`,
+   * see stopInvites and advanceInviteScan) mark a member Invited without being a send, so they never move this time.
+   */
   async lastInviteSent(team: string): Promise<Date | undefined> {
     const { rows } = await this.pool.query(
-      "select max(sent_at) as at from reactping_slack.invites where team_id = $1 and not opted_out",
+      "select max(sent_at) as at from reactping_slack.invites where team_id = $1 and sent_at > '-infinity'",
       [team],
     );
     return rows[0]?.at ?? undefined;
@@ -285,8 +288,8 @@ export class Store {
   async stopInvites(team: string, user: string, client: Pick<pg.Pool, "query"> = this.pool): Promise<void> {
     await client.query(
       `insert into reactping_slack.invites (team_id, user_id, opted_out) values ($1, $2, true)
-      on conflict (team_id, user_id) do update set opted_out = true, sent_at = coalesce(invites.sent_at, $3)`,
-      [team, user, new Date(this.now())],
+      on conflict (team_id, user_id) do update set opted_out = true, sent_at = coalesce(invites.sent_at, '-infinity')`,
+      [team, user],
     );
   }
 
@@ -357,8 +360,8 @@ export class Store {
       where team_id=$1 and scan_pending and scan_cursor is not distinct from $2::text returning team_id
     ) insert into reactping_slack.invites (team_id,user_id)
       select scan.team_id, member from scan cross join unnest($4::text[]) as member
-      on conflict (team_id,user_id) do update set sent_at=$5 where invites.opted_out and invites.sent_at is null`,
-      [team, cursor, nextCursor ?? null, users, new Date(this.now())],
+      on conflict (team_id,user_id) do update set sent_at='-infinity' where invites.opted_out and invites.sent_at is null`,
+      [team, cursor, nextCursor ?? null, users],
     );
   }
 

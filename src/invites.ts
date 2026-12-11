@@ -77,10 +77,6 @@ export function createInvites(
 
   const reconnectButton = (team: string) =>
     button("Reconnect ReactPing", "rp_connect", { url: installLink(site, team), style: "primary" });
-  const reconnect = (team: string): Block[] => [
-    section("ReactPing can't see your workspace's members yet. Reconnect to let it list them."),
-    reconnectButton(team),
-  ];
   /**
    * Without `users:read` nobody can be confirmed as an admin, so nothing can change. The page shows read-only status
    * from ReactPing's own data (no member names) and one-click Reconnect.
@@ -242,8 +238,9 @@ export function createInvites(
       ({ blocks: review, fresh } = await members(team, token, last, cursor));
     } catch (error) {
       const code = classifySlackError(error).message;
-      if (code === "missing_scope") review = reconnect(team);
-      else if (cursor && code === "invalid_cursor")
+      // Lost the member-list permission since the admin check: show the read-only page, never the toggles.
+      if (code === "missing_scope") return reconnectPage(team);
+      if (cursor && code === "invalid_cursor")
         review = [section("This member page expired."), button("Show members again", "rp_invite_list")];
       else {
         // The settings still work; only the list is unavailable, so the page (and any notice) still shows.

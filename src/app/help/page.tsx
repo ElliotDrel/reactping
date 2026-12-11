@@ -22,9 +22,9 @@ export default function Help() {
         <h2 id="menu">Open the menu</h2>
         <p>
           Type <code>/reactping</code> in any channel or DM, or mention <strong>@ReactPing</strong> in a channel
-          ReactPing is in. The menu is visible only to you. Buttons update the same message, and every page has a{" "}
-          <strong>Main menu</strong> button to go back. If you aren't connected yet, the menu shows a Connect button
-          instead.
+          ReactPing is in. The menu is visible only to you. Buttons update the same message, and pages have a{" "}
+          <strong>Main menu</strong> button to go back. Buttons in ReactPing's welcome DM open a new private page and
+          keep the welcome. If you aren't connected yet, the menu shows a Connect button instead.
         </p>
         <p>
           The menu has <strong>Send test notification</strong>, <strong>Share ReactPing</strong>,{" "}
@@ -49,18 +49,18 @@ export default function Help() {
         <ul>
           <li>
             <strong>Post in #channel:</strong> posts a card with a Connect button that everyone in the channel can see,
-            with a line saying you shared it. It isn't offered in DMs.
+            with a line saying you shared it. It isn't offered in one-to-one DMs.
           </li>
           <li>
             <strong>Send to someone:</strong> pick a person or channel, and ReactPing posts the card there, with the
-            same line.
+            same line. A card sent to a person is visible only in your conversation with them.
           </li>
           <li>
             <strong>Install link:</strong> the page shows the link as text so you can copy it.
           </li>
           <li>
-            <strong>Invite everyone:</strong> for workspace admins, opens Admin Configuration to invite every member who
-            hasn't connected.
+            <strong>Invite everyone:</strong> for workspace admins, opens Admin Configuration, where Invite sends
+            invitations to members who haven't connected. Members who chose Don't remind me are skipped.
           </li>
         </ul>
         <p>

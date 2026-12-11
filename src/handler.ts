@@ -339,7 +339,12 @@ export function createHandler(deps: Deps | null): Handler {
     // Reconnecting refreshes the tokens and sends a short Reconnected DM, not a second welcome (flow 7).
     if (existing) {
       background("reconnected", async () => {
-        await slack.postMessage(installation.botToken, installation.userId, RECONNECTED_TEXT);
+        // A failed DM must not keep the Home tab from showing the new permissions.
+        await slack
+          .postMessage(installation.botToken, installation.userId, RECONNECTED_TEXT)
+          .catch((error: unknown) =>
+            log("warn", "reconnected_dm_failed", { error: classifySlackError(error).message }),
+          );
         await home(installation, true);
       });
       return page(200, "already", destination);

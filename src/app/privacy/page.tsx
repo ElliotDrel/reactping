@@ -27,9 +27,10 @@ export default function Privacy() {
           reminders to reconnect we've sent you (at most two) when a new feature needs a permission your workspace
           hasn't approved yet. For occasional announcements, we note the last one we sent you and whether you muted
           them. For workspace invitations, we store workspace settings, invited member IDs, the last invitation time,
-          and reminder opt-outs. Admins can see which active members have connected and whether the rest were invited,
-          never who opted out. In a workspace that hasn't approved ReactPing's member-list permission, anyone who opens
-          Admin Configuration sees the invitation settings and how many members are connected, with no names.
+          reminder opt-outs, and how far ReactPing has read the workspace's member list. Admins can see which active
+          members have connected and whether the rest were invited, never who opted out. In a workspace that hasn't
+          approved ReactPing's member-list permission, anyone who opens Admin Configuration sees the invitation settings
+          and how many members are connected, with no names.
         </p>
         <p>
           We track when you connect and when you disconnect, and keep hourly totals of reactions handled and DMs sent,
