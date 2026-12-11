@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Help page screenshots.** [Help](https://reactping.com/help) now shows the menu, the Share page, and Admin Configuration as they look in Slack.
+
 ## [1.17.0] - 2026-12-11
 
 ### Changed

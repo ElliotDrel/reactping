@@ -36,6 +36,17 @@ export default function Help() {
           Its Admin Configuration and Send test notification buttons open their page in a pop-up window, and the buttons
           there update the same window.
         </p>
+        <figure className="shot">
+          <a className="shot-link" href="/assets/help/menu.webp">
+            <img
+              src="/assets/help/menu.webp"
+              width={518}
+              height={505}
+              alt="The ReactPing menu in Slack: You're connected, then buttons for Send test notification, Share ReactPing, Admin Configuration, and Give feedback, and a footer with /reactping, Help, and Changelog."
+            />
+          </a>
+          <figcaption>The menu in the pop-up window from ReactPing's Home tab.</figcaption>
+        </figure>
 
         <h2 id="test">/reactping test</h2>
         <p>
@@ -61,6 +72,18 @@ export default function Help() {
             <strong>Install link:</strong> the page shows the link as text so you can copy it.
           </li>
         </ul>
+        <figure className="shot">
+          <a className="shot-link" href="/assets/help/share.webp">
+            <img
+              src="/assets/help/share.webp"
+              width={518}
+              height={446}
+              loading="lazy"
+              alt="The Share ReactPing page in Slack: a Send to someone button, the install link, and a Main menu button."
+            />
+          </a>
+          <figcaption>The Share page from the Home tab, which has no Post in #channel button.</figcaption>
+        </figure>
         <p>
           The card is the only thing ReactPing ever posts for others to see. Everything else, including every menu page
           and every reply to a mention, is visible only to you. Each person who selects Connect connects their own
@@ -91,6 +114,18 @@ export default function Help() {
             members haven't connected but all have been invited, the page says "Everyone has been invited." instead.
           </li>
         </ul>
+        <figure className="shot">
+          <a className="shot-link" href="/assets/help/admin.webp">
+            <img
+              src="/assets/help/admin.webp"
+              width={518}
+              height={639}
+              loading="lazy"
+              alt="Admin Configuration in Slack: weekly reminders and new-member invitations, both off with Turn on buttons, then the member review showing everyone has connected."
+            />
+          </a>
+          <figcaption>Admin Configuration with both settings off.</figcaption>
+        </figure>
         <p>
           Both settings are off until an admin turns them on. Admins can't see who stopped reminders. If ReactPing can't
           see your workspace's members, the page shows the current settings and a <strong>Reconnect ReactPing</strong>{" "}

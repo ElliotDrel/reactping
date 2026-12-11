@@ -625,3 +625,27 @@ a:hover {
   padding: 0.25rem 0.5rem;
   vertical-align: 0.1em;
 }
+
+/* Help page screenshots of ReactPing in Slack */
+
+.shot {
+  margin: 1.5rem 0;
+}
+
+.shot-link {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.shot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.shot figcaption {
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+}
