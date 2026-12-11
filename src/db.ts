@@ -242,6 +242,32 @@ export class Store {
     ]);
   }
 
+  /**
+   * Members included in an invitation round: queued by a roster scan or sent an invitation. A scan stamps opted-out
+   * members on its page at the same moment it queues everyone else (`advanceInviteScan`), and an opt-out keeps a
+   * queued member's place (`stopInvites`), so this never reveals who opted out.
+   */
+  async invitedAmong(team: string, users: string[]): Promise<Set<string>> {
+    const { rows } = await this.pool.query(
+      `select user_id from reactping_slack.invites
+      where team_id = $1 and user_id = any($2::text[]) and (sent_at is not null or not opted_out)`,
+      [team, users],
+    );
+    return new Set(rows.map((r) => String(r.user_id)));
+  }
+
+  /**
+   * The latest invitation actually sent, including to members who opted out later. Coverage stamps (`-infinity`,
+   * see stopInvites and advanceInviteScan) mark a member Invited without being a send, so they never move this time.
+   */
+  async lastInviteSent(team: string): Promise<Date | undefined> {
+    const { rows } = await this.pool.query(
+      "select max(sent_at) as at from reactping_slack.invites where team_id = $1 and sent_at > '-infinity'",
+      [team],
+    );
+    return rows[0]?.at ?? undefined;
+  }
+
   async inviteSettings(team: string): Promise<{ weekly: boolean; new_members: boolean }> {
     const { rows } = await this.pool.query(
       "select weekly, new_members from reactping_slack.invite_settings where team_id = $1",
@@ -258,10 +284,11 @@ export class Store {
     );
   }
 
-  async stopInvites(team: string, user: string): Promise<void> {
-    await this.pool.query(
+  /** Opts out for good. A member already in a round keeps its place there, so the admin view can't tell. */
+  async stopInvites(team: string, user: string, client: Pick<pg.Pool, "query"> = this.pool): Promise<void> {
+    await client.query(
       `insert into reactping_slack.invites (team_id, user_id, opted_out) values ($1, $2, true)
-      on conflict (team_id, user_id) do update set opted_out = true`,
+      on conflict (team_id, user_id) do update set opted_out = true, sent_at = coalesce(invites.sent_at, '-infinity')`,
       [team, user],
     );
   }
@@ -288,12 +315,11 @@ export class Store {
     );
   }
 
+  /** Starts discovery from the first roster page. Members already queued stay queued, so rescanning is harmless. */
   async startInviteScan(team: string): Promise<void> {
     await this.pool.query(
       `insert into reactping_slack.invite_settings (team_id, scan_pending) values ($1,true)
-      on conflict (team_id) do update set
-      scan_cursor = case when invite_settings.scan_pending then invite_settings.scan_cursor else null end,
-      scan_pending = true`,
+      on conflict (team_id) do update set scan_cursor = null, scan_pending = true`,
       [team],
     );
   }
@@ -321,14 +347,20 @@ export class Store {
     );
   }
 
-  /** Advance a roster page and queue its members together. Concurrent scans cannot move an advanced cursor back. */
+  /**
+   * Advance a roster page and queue its members together. Concurrent scans cannot move an advanced cursor back.
+   * Opted-out members on the page are stamped as covered by this round without a DM, in the same statement that
+   * queues everyone else, so the admin view moves them to "Invited" together. ON CONFLICT DO UPDATE sees the latest
+   * row, including an opt-out committed while this statement ran.
+   */
   async advanceInviteScan(team: string, cursor: string | null, users: string[], nextCursor?: string): Promise<void> {
     await this.pool.query(
       `with scan as (
       update reactping_slack.invite_settings set scan_cursor=$3, scan_pending=$3::text is not null
       where team_id=$1 and scan_pending and scan_cursor is not distinct from $2::text returning team_id
     ) insert into reactping_slack.invites (team_id,user_id)
-      select scan.team_id, member from scan cross join unnest($4::text[]) as member on conflict do nothing`,
+      select scan.team_id, member from scan cross join unnest($4::text[]) as member
+      on conflict (team_id,user_id) do update set sent_at='-infinity' where invites.opted_out and invites.sent_at is null`,
       [team, cursor, nextCursor ?? null, users],
     );
   }
@@ -505,11 +537,7 @@ export class Store {
       if (userIds) {
         // Opt out only connections this event actually removed; stale events must preserve later reinstalls.
         for (const row of result.rows) {
-          await client.query(
-            `insert into reactping_slack.invites (team_id,user_id,opted_out) values ($1,$2,true)
-             on conflict (team_id,user_id) do update set opted_out=true`,
-            [teamId, row.user_id],
-          );
+          await this.stopInvites(teamId, String(row.user_id), client);
         }
       } else if ((await client.query(`select 1 from ${TABLE} where team_id=$1 limit 1`, [teamId])).rowCount === 0) {
         await client.query("delete from reactping_slack.invites where team_id=$1", [teamId]);

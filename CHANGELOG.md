@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Help page.** reactping.com/help explains the ReactPing menu and each command (test, share, admin, install), with a short FAQ. It's linked from the site's header and footer and from every menu page in Slack.
+
+### Changed
+
+- **One menu in Slack.** `/reactping` and @ReactPing open a private menu with Send test notification, Share ReactPing, Give feedback, and Admin Configuration for workspace admins. `/reactping admin`, `share`, `test`, and `install` open its pages directly; `invite` and `invites` open the share page. Buttons update the same message, every page has a Main menu button, and an unknown command shows the menu.
+- **Admin Configuration.** Workspace admins see both invitation settings and their members as Connected, Not invited yet, and Invited, with when invitations last went out, on one page. Invite sends first invitations only and appears only when someone hasn't been invited; reminders come only from the weekly setting. Admins still can't tell who stopped reminders. Where ReactPing can't see the workspace's members, the page shows the current settings and a Reconnect ReactPing button.
+- **Private by default.** Every menu page, reply, and error is visible only to the person who asked, including replies to @ReactPing in public channels; from the Home tab they arrive as a DM. The install card is the only thing ReactPing posts for others to see.
+- **Share page.** Post in #channel posts the install card in the current channel, with a "Shared by" line naming you. You can also send it to a person or channel you pick, or copy the install link.
+- **`/reactping install`** now shows the Connect button privately instead of posting the install card; Share ReactPing posts the card.
+- **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, feedback, and adding ReactPing to another workspace.
+- **Welcome DM for admins.** Leads with "Get your whole team on ReactPing" and an Admin Configuration button. The share page also offers admins Invite everyone.
+- **Slack app description.** Now reads "Get a DM when someone reacts to your messages.", matching the Slack Marketplace listing.
+- **Install card.** Adds "Each teammate connects once, about 10 seconds."
+- **Reconnecting** sends a short Reconnected DM instead of nothing, and the connected page on reactping.com always offers Add to another workspace, which lets Slack ask which workspace.
+
+### Fixed
+
+- **Invitation status.** "Last invitations sent" counts only invitations that were sent, and a member never moves between Not invited yet and Invited because they opted out.
+
 ## [1.14.0] - 2026-12-11
 
 ### Changed

@@ -80,7 +80,7 @@ export interface SlackApi {
   respond(
     url: string,
     message: SlackMessage,
-    options: { visibility: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
+    options: { visibility?: "ephemeral" | "in_channel"; replaceOriginal?: boolean },
   ): Promise<void>;
   publishHome(botToken: string, userId: string, view: View): Promise<void>;
   revoke(token: string): Promise<void>;
@@ -222,7 +222,15 @@ export function createSlackApi(options: {
       );
     },
     async postEphemeral(botToken, channel, user, message, threadTs) {
-      await call(() => client.chat.postEphemeral({ token: botToken, channel, user, ...message, thread_ts: threadTs }));
+      await call(() =>
+        client.chat.postEphemeral({
+          token: botToken,
+          channel,
+          user,
+          ...message,
+          thread_ts: threadTs,
+        }),
+      );
     },
     async openView(botToken, triggerId, view) {
       await call(() => client.views.open({ token: botToken, trigger_id: triggerId, view }));

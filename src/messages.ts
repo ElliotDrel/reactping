@@ -1,4 +1,5 @@
 import type { View } from "@slack/web-api";
+import { commandsLine, feedbackLink, MENU_ACTION, SHARE_PICK_ACTION, TEST_ACTION } from "./menu.ts";
 
 export const DISCONNECT_ACTION = "disconnect";
 export const MUTE_ACTION = "rp_mute";
@@ -86,14 +87,6 @@ export function reactionNotification(
   return preview ? `${line}\n>"${preview}"` : line;
 }
 
-/**
- * The website feedback form, linked from Slack. UTM tags say which Slack message it was opened from; the form's
- * handler reads them back from the Referer, so feedback from Slack can be told apart from direct website visits.
- */
-export function feedbackLink(siteUrl: string, medium: "welcome_dm" | "home_tab"): string {
-  return `${siteUrl}/feedback?utm_source=slack&utm_medium=${medium}`;
-}
-
 /** ReactPing can't read replies (no message-history permission), so feedback goes through the website form. */
 export function welcomeText(siteUrl: string): string {
   return (
@@ -134,12 +127,23 @@ export function upgradeBlocks(reconnectUrl: string): View["blocks"] {
   ];
 }
 
+const homeButton = (text: string, action_id: string, url?: string) => ({
+  type: "button" as const,
+  text: { type: "plain_text" as const, text },
+  action_id,
+  ...(url ? { url } : {}),
+});
+
+/** The Home tab is the guide: the menu's buttons, how to reach the menu, where admin settings are, and links. */
 export function homeView(options: {
   connected: boolean;
   siteUrl: string;
   includeSelfReactions: boolean;
   reconnectUrl?: string;
+  /** Shows Admin Configuration (admins, and workspaces where admin status needs a reconnect to check). */
+  admin?: boolean;
 }): View {
+  const site = escapeMrkdwn(options.siteUrl);
   if (!options.connected) {
     return {
       type: "home",
@@ -149,24 +153,47 @@ export function homeView(options: {
           type: "section",
           text: {
             type: "mrkdwn",
-            text: `*Not connected.* You won't get reaction DMs in this workspace. To connect again, <${escapeMrkdwn(options.siteUrl)}/connect|add ReactPing to Slack>.`,
+            text: `*Not connected.* You won't get reaction DMs in this workspace. To connect again, <${site}/connect|add ReactPing to Slack>.`,
           },
         },
       ],
     };
   }
+  const section = (text: string) => ({ type: "section" as const, text: { type: "mrkdwn" as const, text } });
   return {
     type: "home",
     blocks: [
       { type: "header", text: { type: "plain_text", text: "ReactPing" } },
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: `*Connected.* When someone else reacts to one of your messages in this workspace, ReactPing DMs you here with the emoji, who reacted, and a link back.\n\n*Have feedback or found a bug?* Tell us with this short form: <${escapeMrkdwn(feedbackLink(options.siteUrl, "home_tab"))}|send feedback>.`,
-        },
-      },
+      section(
+        "*Connected.* When someone else reacts to one of your messages in this workspace, ReactPing DMs you here with the emoji, who reacted, and a link back.",
+      ),
       ...(options.reconnectUrl ? upgradeBlocks(options.reconnectUrl) : []),
+      {
+        type: "actions",
+        elements: [
+          homeButton("Send test notification", TEST_ACTION),
+          homeButton("Share ReactPing", SHARE_PICK_ACTION),
+          ...(options.admin ? [homeButton("Admin Configuration", MENU_ACTION.admin)] : []),
+          homeButton("Give feedback", "rp_feedback", feedbackLink(options.siteUrl, "home_tab")),
+        ],
+      },
+      { type: "divider" },
+      section(
+        "*How to use ReactPing*\n" +
+          "• Type `/reactping` in any channel or DM to open the menu. Only you see it.\n" +
+          "• Mention @ReactPing in a channel it's in to open the same menu there.\n" +
+          `• Commands: \`${commandsLine(options.admin ?? false)}\``,
+      ),
+      ...(options.admin
+        ? [
+            section(
+              "*Workspace admins*\nRun `/reactping admin` or select *Admin Configuration* to invite members to connect, turn weekly reminders on or off, and invite new members when they join.",
+            ),
+          ]
+        : []),
+      section(
+        `<${site}/help|Help> · <${site}/changelog|Changelog> · <${escapeMrkdwn(feedbackLink(options.siteUrl, "home_tab"))}|Send feedback> · <${site}/api/slack/install|Add to another workspace>`,
+      ),
       {
         type: "context",
         elements: [

@@ -4,7 +4,7 @@
 # not this manifest; Marketplace submission is separate.
 display_information:
   name: ReactPing
-  description: Bot DMs when someone reacts to your messages.
+  description: Get a DM when someone reacts to your messages.
 features:
   bot_user:
     display_name: ReactPing
@@ -13,7 +13,7 @@ features:
     - command: /reactping
       url: https://YOUR_SITE_HOST/api/slack/commands
       description: Manage your ReactPing connection
-      usage_hint: "[install]"
+      usage_hint: "install | test | share | admin"
       should_escape: false
   app_home:
     home_tab_enabled: true

@@ -47,10 +47,10 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
     /BOT_SCOPES = \[\.\.\.REQUIRED_BOT_SCOPES, "users:read"\]/,
     /USER_SCOPES = \["reactions:read"\]/,
   ],
-  "src/handler.ts#L427-L431": [/if \(event.type === "team_join"\)/, /invites\.joined/],
-  "src/handler.ts#L508-L542": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
-  "src/engagement.ts#L83-L230": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
-  "src/slack.ts#L174-L277": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
+  "src/handler.ts#L436-L440": [/if \(event.type === "team_join"\)/, /invites\.joined/],
+  "src/handler.ts#L517-L551": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
+  "src/engagement.ts#L100-L291": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
+  "src/slack.ts#L174-L285": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
     /create table reactping_slack\.installations/,
     /primary key \(team_id, user_id\)/,
@@ -237,6 +237,7 @@ describe("website", () => {
     for (const file of [
       "index.html",
       "how-it-works.html",
+      "help.html",
       "security.html",
       "privacy.html",
       "connect.html",
@@ -377,7 +378,7 @@ describe("website", () => {
 describe("OAuth result pages", () => {
   const outcomes: Outcome[] = ["connected", "cancelled", "expired", "failed", "enterprise", "scopes"];
 
-  it("offers Open in Slack and Add another workspace after success", async () => {
+  it("offers Open in Slack and Add to another workspace after success", async () => {
     const html = await resultPage("connected", 200, "c=; Max-Age=0", { appId: "A1", teamId: "T1" }).text();
     const page = links(html);
     assert.match(html, /Notify me on mobile/);
@@ -386,13 +387,13 @@ describe("OAuth result pages", () => {
       ["slack://app?team=T1&amp;id=A1&amp;tab=messages", "Open Slack"],
       ["https://slack.com/app_redirect?app=A1&amp;team=T1", "Open via Slack website"],
       // Elliot: skip /connect here; the person just went through it, so go straight to Slack's approval page.
-      ["/api/slack/install", "Add another workspace"],
+      ["/api/slack/install", "Add to another workspace"],
     ]);
   });
 
-  it("still offers Add another workspace when no Slack link can be built", async () => {
+  it("still offers Add to another workspace when no Slack link can be built", async () => {
     const page = links(await resultPage("connected", 200, "c=; Max-Age=0").text());
-    assert.ok(page.some(([href, text]) => href === "/api/slack/install" && text === "Add another workspace"));
+    assert.ok(page.some(([href, text]) => href === "/api/slack/install" && text === "Add to another workspace"));
     assert.ok(!page.some(([href]) => href.startsWith("slack://") || href.startsWith("https://slack.com/")));
   });
 

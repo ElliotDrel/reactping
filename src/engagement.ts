@@ -1,19 +1,24 @@
 /**
  * Mentions, `/reactping`, and the menu buttons (issue #5). Identity comes only from Slack's signed team and user
- * fields; replies stay in that workspace. Private status goes through Slack's ephemeral responses; only the generic
- * install card is ever posted publicly.
+ * fields; replies stay in that workspace. Everything is private to the person who asked (ephemeral, or a DM), even
+ * in public channels and for mentions. The one exception is the install card someone chooses to share.
  */
-import { createInvites } from "./invites.ts";
+import { createInvites, type Role } from "./invites.ts";
 import type { Store } from "./db.ts";
 import { log } from "./log.ts";
 import {
   commandWord,
+  connectPage,
   installCard,
-  menu,
+  installLink,
+  MENU_ACTION,
+  mainMenu,
   SHARE_ACTION,
   SHARE_MODAL,
+  SHARE_PICK_ACTION,
   SHARED_TEXT,
-  shareFallback,
+  sharePage,
+  shareResult,
   shareView,
   TEST_ACTION,
   TEST_TEXT,
@@ -28,9 +33,15 @@ interface Context {
   user: string;
   app?: string;
   channel?: string;
+  /** The channel's name when Slack sends one, for the "Post in #channel" button. */
+  channelName?: string;
   thread?: string;
   /** Slack's per-request reply URL (commands, buttons). Mentions have none and use the bot token instead. */
   response?: string;
+  /** A button on a private menu page: the next page replaces it, so the menu navigates in place. */
+  replace?: boolean;
+  /** Admin Configuration shows for admins, and where admin status needs a reconnect to check. */
+  admin?: boolean;
 }
 
 export interface Interaction {
@@ -42,8 +53,8 @@ export interface Interaction {
   trigger_id?: unknown;
   response_url?: unknown;
   actions?: { action_id?: unknown; value?: unknown }[];
-  channel?: { id?: unknown } | null;
-  container?: { channel_id?: unknown; thread_ts?: unknown } | null;
+  channel?: { id?: unknown; name?: unknown } | null;
+  container?: { channel_id?: unknown; thread_ts?: unknown; is_ephemeral?: unknown } | null;
   message?: { thread_ts?: unknown } | null;
   view?: {
     callback_id?: unknown;
@@ -66,6 +77,12 @@ export interface MentionEvent {
 
 const is = (value: unknown, pattern: RegExp): value is string => typeof value === "string" && pattern.test(value);
 const opt = (value: unknown, pattern: RegExp) => (is(value, pattern) ? value : undefined);
+/** A channel's name, for the "Post in #channel" button. Slack sends placeholders for DMs, group DMs (`mpdm-…`), and some private channels. */
+const channelName = (value: unknown) => {
+  const name = opt(value, /^[\p{Ll}\p{Lo}\p{N}_.-]{1,80}$/u);
+  return !name || name === "directmessage" || name === "privategroup" || name.startsWith("mpdm-") ? undefined : name;
+};
+const MENU_ACTIONS = new Set<unknown>([TEST_ACTION, SHARE_ACTION, SHARE_PICK_ACTION, ...Object.values(MENU_ACTION)]);
 
 /** Only Slack's own response hosts, so a forged payload can't turn ReactPing into a request proxy. */
 export function responseUrl(value: unknown): string | undefined {
@@ -81,6 +98,7 @@ export function responseUrl(value: unknown): string | undefined {
 }
 
 export function createEngagement(store: Store, slack: SlackApi, site: string) {
+  const invites = createInvites(store, slack, site);
   const failed = (step: string) => (error: unknown) =>
     log("warn", "engagement_failed", { step, error: classifySlackError(error).message });
 
@@ -89,9 +107,22 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
    * `wrong_thread_ts`), so threads use the bot token. A thread only comes from a mention, so the bot is a member.
    */
   const responseOutsideThread = (ctx: Context) => (ctx.thread ? undefined : ctx.response);
+  /** A card posted in someone's DM with ReactPing reaches nobody, so DMs share through the picker instead. */
+  const canPostHere = (ctx: Context) => Boolean(ctx.channel && !ctx.channel.startsWith("D"));
+  const postIn = (ctx: Context) => (canPostHere(ctx) ? { name: ctx.channelName } : undefined);
 
-  /** Private to the requester: Slack's ephemeral response, else (or if that fails) an ephemeral bot message. */
+  /**
+   * Private to the requester. A click on a menu page replaces that page; otherwise Slack's ephemeral response, else
+   * (or if that fails) an ephemeral bot message. A click from the Home tab (no channel or response URL) gets a DM.
+   */
   async function reply(ctx: Context, message: SlackMessage): Promise<void> {
+    if (ctx.replace && ctx.response) {
+      const replaced = await slack.respond(ctx.response, message, { replaceOriginal: true }).then(
+        () => true,
+        (error: unknown) => (failed("replace")(error), false),
+      );
+      if (replaced) return;
+    }
     const response = responseOutsideThread(ctx);
     if (response) {
       const sent = await slack.respond(response, message, { visibility: "ephemeral" }).then(
@@ -101,13 +132,26 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       if (sent) return;
     }
     const bot = await store.workspaceBot(ctx.team);
-    if (!bot || !ctx.channel) return log("info", "engagement_unanswered", { reason: "no_bot_token" });
-    await slack.postEphemeral(bot, ctx.channel, ctx.user, message, ctx.thread);
+    if (bot && ctx.channel) return slack.postEphemeral(bot, ctx.channel, ctx.user, message, ctx.thread);
+    if (bot) return slack.postMessage(bot, ctx.user, message.text, { blocks: message.blocks });
+    log("info", "engagement_unanswered", { reason: "no_bot_token" });
   }
 
-  /** Posts the public card where the person asked. Confirms only after Slack accepted it; else offers the link. */
-  async function share(ctx: Context, confirm: boolean): Promise<void> {
-    const card = installCard(site, ctx.team);
+  async function menu(ctx: Context, help = false): Promise<void> {
+    const connected = Boolean(await store.get(ctx.team, ctx.user));
+    await reply(ctx, mainMenu(site, ctx.team, { connected, admin: ctx.admin, help }));
+  }
+
+  /** Admin Configuration for admins (or Reconnect where admins can't be checked); everyone else gets the menu. */
+  async function admin(ctx: Context, role: Role): Promise<void> {
+    const page = role === "member" ? undefined : await invites.open(ctx.team, role);
+    if (page) return reply(ctx, page);
+    await menu(ctx);
+  }
+
+  /** Posts the public card, naming the sharer, where they asked. Confirms only after Slack accepted it. */
+  async function share(ctx: Context): Promise<void> {
+    const card = installCard(site, ctx.team, ctx.user);
     try {
       const response = responseOutsideThread(ctx);
       if (response) await slack.respond(response, card, { visibility: "in_channel" });
@@ -118,34 +162,39 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       }
     } catch (error) {
       failed("share")(error);
-      return reply(ctx, shareFallback(site, ctx.team));
+      return reply(ctx, shareResult(site, ctx.team, false, ctx.admin));
     }
-    if (confirm) await reply(ctx, { text: SHARED_TEXT });
+    await reply(ctx, shareResult(site, ctx.team, true, ctx.admin));
   }
 
   /** Sends the test DM with the same token real notifications use, and records nothing as a real reaction. */
   async function test(ctx: Context): Promise<void> {
     const installation = await store.get(ctx.team, ctx.user);
-    if (!installation) return reply(ctx, menu(site, ctx.team, false));
+    if (!installation) return reply(ctx, connectPage(site, ctx.team, false, ctx.admin));
     let sent = true;
     await slack.postMessage(installation.botToken, ctx.user, TEST_TEXT).catch((error: unknown) => {
       failed("test")(error);
       sent = false;
     });
-    await reply(ctx, testResult(site, ctx.team, ctx.app, sent));
+    await reply(ctx, testResult(site, ctx.team, ctx.app, sent, ctx.admin));
   }
 
   async function command(ctx: Context, word: string): Promise<void> {
-    if (word === "invites") return createInvites(store, slack, site).action(ctx.team, ctx.user, "rp_invite_manage");
-    if (word === "install") return share(ctx, false);
+    const role = await invites.role(ctx.team, ctx.user);
+    ctx.admin = role !== "member";
+    if (word === "admin") return admin(ctx, role);
+    if (word === "share" || word === "invite" || word === "invites")
+      return reply(ctx, sharePage(site, ctx.team, postIn(ctx), ctx.admin));
     if (word === "test") return test(ctx);
-    const connected = Boolean(await store.get(ctx.team, ctx.user));
-    await reply(ctx, menu(site, ctx.team, connected, word !== "" && word !== "help"));
+    if (word === "install")
+      return reply(ctx, connectPage(site, ctx.team, Boolean(await store.get(ctx.team, ctx.user)), ctx.admin));
+    await menu(ctx, word !== "" && word !== "help");
   }
 
   return {
     /**
-     * `app_mention`: Slack only sends it from conversations ReactPing is in. Replies stay where the mention was:
+     * `app_mention`: Slack only sends it from conversations ReactPing is in. The reply is private to the person who
+     * mentioned ReactPing (their own Connect button, or the menu), never public. It stays where the mention was:
      * inside its thread, or inline for a top-level mention. A private reply in a new thread is invisible, because
      * Slack shows no reply indicator for ephemeral-only threads.
      */
@@ -157,7 +206,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       await command({ ...ctx, thread: opt(event.thread_ts, TS) }, commandWord(event.text));
     },
 
-    /** `/reactping [install]`, answered through the command's response URL (works in DMs without membership). */
+    /** `/reactping [install | test | share | admin]`, answered through the command's response URL (works in DMs). */
     async slash(form: URLSearchParams): Promise<void> {
       const team = form.get("team_id");
       const user = form.get("user_id");
@@ -166,7 +215,10 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       const response = responseUrl(form.get("response_url"));
       if (!response) return;
       const ctx = { team, user, response, channel: opt(form.get("channel_id"), CHANNEL_ID) };
-      await command({ ...ctx, app: opt(form.get("api_app_id"), APP_ID) }, commandWord(form.get("text") ?? ""));
+      await command(
+        { ...ctx, channelName: channelName(form.get("channel_name")), app: opt(form.get("api_app_id"), APP_ID) },
+        commandWord(form.get("text") ?? ""),
+      );
     },
 
     /**
@@ -189,28 +241,29 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
           // Without a response URL for the chosen conversation there is no private channel to answer on either.
           if (!response) return log("info", "engagement_unanswered", { reason: "no_destination_url" });
           // The confirmation or fallback link appears privately to the sharer in the conversation they chose.
-          const posted = await slack.respond(response, installCard(site, team), { visibility: "in_channel" }).then(
-            () => true,
-            (error: unknown) => (failed("modal")(error), false),
-          );
-          await slack.respond(response, posted ? { text: SHARED_TEXT } : shareFallback(site, team), {
-            visibility: "ephemeral",
-          });
+          const posted = await slack
+            .respond(response, installCard(site, team, user), { visibility: "in_channel" })
+            .then(
+              () => true,
+              (error: unknown) => (failed("modal")(error), false),
+            );
+          const text = posted ? SHARED_TEXT : `Copy this link to share ReactPing: ${installLink(site, team)}`;
+          await slack.respond(response, { text }, { visibility: "ephemeral" });
         });
         return true;
       }
 
       const action = payload.actions?.[0]?.action_id;
-      if (payload.type !== "block_actions" || (action !== TEST_ACTION && action !== SHARE_ACTION)) return false;
+      if (payload.type !== "block_actions" || !MENU_ACTIONS.has(action)) return false;
       ctx.channel = opt(payload.channel?.id ?? payload.container?.channel_id, CHANNEL_ID);
+      ctx.channelName = channelName(payload.channel?.name);
       ctx.thread = opt(payload.container?.thread_ts ?? payload.message?.thread_ts, TS);
       ctx.response = responseUrl(payload.response_url);
-      if (action === TEST_ACTION) {
-        background(() => test(ctx));
-        return true;
-      }
-      // In any DM (including ReactPing's own) ask where to share instead of posting into that DM.
-      if (!ctx.channel || ctx.channel.startsWith("D")) {
+      // Pages are private messages; buttons on other messages (the welcome DM) open a new page below them.
+      ctx.replace = payload.container?.is_ephemeral === true;
+
+      // In any DM (including ReactPing's own) or the Home tab, pick where to share instead of posting here.
+      if (action === SHARE_PICK_ACTION || (action === SHARE_ACTION && !canPostHere(ctx))) {
         const bot = await store.workspaceBot(team);
         const trigger = typeof payload.trigger_id === "string" ? payload.trigger_id : undefined;
         const opened =
@@ -220,10 +273,22 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
                 (error: unknown) => (failed("open_modal")(error), false),
               )
             : false;
-        if (!opened) background(() => reply(ctx, shareFallback(site, team)));
+        if (!opened)
+          background(async () => {
+            ctx.admin = (await invites.role(team, user)) !== "member";
+            await reply(ctx, shareResult(site, team, false, ctx.admin));
+          });
         return true;
       }
-      background(() => share(ctx, true));
+      background(async () => {
+        const role = await invites.role(team, user);
+        ctx.admin = role !== "member";
+        if (action === TEST_ACTION) return test(ctx);
+        if (action === SHARE_ACTION) return share(ctx);
+        if (action === MENU_ACTION.share) return reply(ctx, sharePage(site, team, postIn(ctx), ctx.admin));
+        if (action === MENU_ACTION.admin) return admin(ctx, role);
+        await menu(ctx);
+      });
       return true;
     },
   };

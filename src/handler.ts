@@ -24,7 +24,7 @@ import {
 } from "./messages.ts";
 import { createOAuthState, OAUTH_STATE_TTL_SECONDS, verifyOAuthState } from "./oauth-state.ts";
 import { createEngagement, responseUrl, type Interaction, type MentionEvent } from "./engagement.ts";
-import { installLink, welcomeMenu } from "./menu.ts";
+import { installLink, RECONNECTED_TEXT, welcomeMenu } from "./menu.ts";
 import { resultPage, statsImage } from "./pages.ts";
 import {
   APP_ID,
@@ -204,10 +204,12 @@ export function createHandler(deps: Deps | null): Handler {
     }
     const upgrade = scopes !== undefined && REQUIRED_BOT_SCOPES.some((scope) => !scopes.includes(scope));
     const reconnectUrl = upgrade ? installLink(config.siteUrl, installation.teamId) : undefined;
+    // Admin Configuration shows for admins and where admin status needs a reconnect to check (it leads there).
+    const admin = connected && (await invites.role(installation.teamId, installation.userId)) !== "member";
     await slack.publishHome(
       installation.botToken,
       installation.userId,
-      homeView({ connected, siteUrl: config.siteUrl, includeSelfReactions, reconnectUrl }),
+      homeView({ connected, siteUrl: config.siteUrl, includeSelfReactions, reconnectUrl, admin }),
     );
   }
 
@@ -334,18 +336,25 @@ export function createHandler(deps: Deps | null): Handler {
     background("scopes", () => store.setBotScopes(teamId, result.botScopes, REQUIRED_BOT_SCOPES));
     const appId = result.appId && APP_ID.test(result.appId) ? result.appId : null;
     const destination = appId ? { appId, teamId } : undefined;
-    // Reconnecting refreshes the tokens without a second welcome DM (flow 7).
+    // Reconnecting refreshes the tokens and sends a short Reconnected DM, not a second welcome (flow 7).
     if (existing) {
-      background("home", () => home(installation, true));
+      background("reconnected", async () => {
+        // A failed DM must not keep the Home tab from showing the new permissions.
+        await slack
+          .postMessage(installation.botToken, installation.userId, RECONNECTED_TEXT)
+          .catch((error: unknown) =>
+            log("warn", "reconnected_dm_failed", { error: classifySlackError(error).message }),
+          );
+        await home(installation, true);
+      });
       return page(200, "already", destination);
     }
     log("info", "installation_connected", { teamId });
     if (deps!.analytics) background("analytics", () => deps!.analytics!(request.headers.get("cookie")));
     background("activity", () => store.recordActivity(teamId, "connected"));
     background("welcome", async () => {
-      const adminWelcome = await invites.welcome(installation.teamId, installation.userId, installation.botToken);
-      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), adminWelcome?.blocks);
-      if (adminWelcome) welcome.text += "\n\n" + adminWelcome.text;
+      const role = await invites.role(installation.teamId, installation.userId, installation.botToken);
+      const welcome = welcomeMenu(config.siteUrl, welcomeText(config.siteUrl), role === "admin");
       await slack.postMessage(installation.botToken, installation.userId, welcome.text, { blocks: welcome.blocks });
       await home(installation, true);
     });

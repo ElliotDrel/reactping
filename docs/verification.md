@@ -45,7 +45,7 @@ Use two accounts (recommender and teammate) on desktop, iOS, and Android. Automa
 - Share ReactPing from a threaded menu: card posts in that thread (relies on `thread_ts` in the button's container), then the private confirmation.
 - `@ReactPing install`, `/reactping install` in a channel and in a person-to-person DM (where Slack may refuse a public post: expect the copyable link).
 - Share from the welcome DM: the picker opens; picking a channel, a person, and a group DM each posts the card there with a private confirmation.
-- Teammate taps Connect ReactPing on the card: Slack preselects the workspace, the teammate's own account connects, welcome DM has three buttons. Reconnect shows "You're already connected!" with no second welcome.
+- Teammate taps Connect ReactPing on the card: Slack preselects the workspace, the teammate's own account connects, welcome DM has three buttons. Reconnect shows "You're already connected!" and a short Reconnected DM, no second welcome.
 - A workspace requiring admin approval: record what Slack shows and whether the callback ever returns `app_not_admin_approved` or `admin_approval_required` (unverified error codes).
 - After deploy, reauthorize an existing workspace for the new scopes; reaction DMs, Home tab, and Disconnect still work.
 
@@ -154,3 +154,43 @@ The current verification panel was updated in place with one sentence per item a
 ### Main lifecycle integration - November 30, 2026
 
 Merged the current main branch OAuth lifecycle protections into the invitation feature. Invitation cleanup now participates in the lifecycle transaction, opts out only users actually removed, and preserves settings/recipient rows when a conclusively newer installation survives an old event. Both site builds and all 206 tests pass, including targeted integration regressions; Deno typechecking passes. The main lifecycle migration was applied only to the isolated local verification database for this preview refresh. The emoji-button screenshot still matches the unchanged invitation-card builder.
+
+### Private invite command replies - December 3, 2026
+
+Superseded by the in-Slack menu (December 11, 2026): `/reactping invites` now opens the share page and admin controls are a private menu page, so the dual DM-plus-channel delivery below no longer exists.
+
+Automated signed-request checks (isolated database, Slack mocked; not live Slack) verify that `/reactping invites` delivers the same authorized controls to the requester's DM and an ephemeral response at the command's origin. They cover admin/non-admin responses, missing roster permission, independent delivery failures, and message replacement without changing visibility. Both site builds and all 209 tests pass, along with typecheck, lint and formatting.
+
+A local harness using the isolated verification database and verification app's real Slack grant exercised the command's private-channel fallback by deliberately rejecting the response-URL adapter. Slack accepted the DM and ephemeral channel message; Chrome inspection confirmed both rendered and the channel copy showed "Only visible to you". The verification app was added to the development channel for this fallback check. No invitation settings or production grants were changed. This establishes live rendering and fallback delivery, not a new end-to-end Slack slash-command or button callback test; those inbound paths remain covered by signed synthetic requests with Slack mocked.
+
+### Invite review screen - December 3, 2026
+
+Superseded by Admin Configuration (December 11, 2026), which keeps this review inside the settings page.
+
+Invite members and View unconnected members are now one review screen. Automated checks against disposable PostgreSQL, with Slack mocked, cover the following:
+
+- Members are grouped into _Not invited yet_ and _Invited, not connected yet_, and the screen shows the last invitation time.
+- The Invite button sends first invitations only, even when a weekly reminder is due.
+- The button disappears once everyone has been invited, and an everyone-connected state replaces it when nobody is left.
+- Weekly reminders can be turned on from the review screen.
+- An opted-out member who was never invited moves to _Invited_ in the same round as real recipients and gets no DM, so the admin view still never depends on opt-outs.
+
+Both site builds, all 212 tests, typecheck, lint and formatting pass.
+
+A local harness rendered four states to the verification app owner's DM through the real Slack API, using the current builders and the isolated verification database read-only: the real roster's everyone-connected state, the settings card, a mixed review page and an all-invited page. The last three used in-memory roster and invitation fixtures. Slack accepted every message. Chrome inspection confirmed the `{date_short_pretty} ({ago})` date token, the green primary Invite button and the grouped mentions. No invitations were sent and no settings changed. Button callbacks were not exercised live; they are covered by signed synthetic requests with Slack mocked.
+
+### In-Slack menu and Admin Configuration - December 11, 2026
+
+Block Kit Builder (Slack's own renderer, in a signed-in browser, no app or workspace data involved) showed that blocks inside a colored attachment collapse behind "Show more" after about five rows and that a header block there renders as small bold text, so the planned brand-color bar was dropped for plain top-level blocks.
+
+Automated checks only: signed synthetic commands, events, and button payloads against disposable PostgreSQL, with Slack mocked. No live Slack behavior is claimed here. They cover the main menu with Admin Configuration only for admins, `admin` falling back to the menu for non-admins, `share`/`invite`/`invites` opening one share page, `install` opening the connect page, the help line for unknown words, in-place replacement from ephemeral pages with a fallback to a new private message, new private pages from the welcome DM, the Home tab DMing the admin page, the read-only reconnect page where `users:read` is missing, page styling (header, dividers, footer), member grouping that never depends on opt-outs (including a rate-limited round), first-invitations-only rounds restarted from roster page 1, the member-list failure fallback after a send, and scan cancellation only when the bot token is unchanged.
+
+Pending live checks in Slack (desktop first, then mobile), each needing a real command or click:
+
+- `/reactping` in a channel and a DM: the page renders with the header, dividers, and footer, on desktop and mobile.
+- Each button replaces the same ephemeral message (Share, Main menu, Admin Configuration, Test), including a menu opened by @ReactPing inside a thread.
+- Welcome DM Admin Configuration opens a new private page and the welcome stays; Home tab Admin Configuration arrives as a DM and its toggles update that DM.
+- Admin Configuration in a workspace without `users:read`: read-only status and Reconnect; after approving, `/reactping admin` shows the controls.
+- Invite from Admin Configuration in a test workspace: invitations arrive, the page moves members to Invited, and "Last invitations sent" shows.
+- An older admin message's Send invitations (`rp_invite_confirm`) only opens the page.
+- Post in #channel shows the channel's name, posts the card for everyone with "Shared by @user", and whether that line notifies the sharer. A @ReactPing mention in a public channel answers only the person who mentioned it, and a Home tab test failure arrives as a DM.

@@ -39,20 +39,21 @@ export default function Security() {
         <p>
           When someone reacts to your message, ReactPing checks it's someone else's reaction to your message in the same
           workspace, then sends your DM. It answers only when you @mention it, type /reactping, or tap its buttons, and
-          workspace admins can see which members have not connected. Admin-enabled invitations can arrive when you join,
-          with weekly reminders until you connect or stop reminders.
+          workspace admins can see which members have connected and whether the rest were invited (where the workspace
+          has approved ReactPing's member-list permission), never who stopped reminders. Admin-enabled invitations can
+          arrive when you join, with weekly reminders until you connect or stop reminders.
         </p>
         <p className="actions">
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L508-L542`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L517-L551`}>
             See reaction handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L427-L431`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L436-L440`}>
             See new-member invitations
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L83-L230`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L100-L291`}>
             See mention and command handling
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L277`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L174-L285`}>
             See every Slack call it makes
           </a>
         </p>
