@@ -84,6 +84,12 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     });
   };
   const ephemeralPage = { container: { channel_id: CHANNEL, is_ephemeral: true } };
+  const homeView = {
+    channel: null,
+    container: { type: "view", view_id: "VHOME1" },
+    view: { id: "VHOME1", type: "home" },
+    response_url: undefined,
+  };
 
   it("opens the main menu, with Admin Configuration only for admins, and `admin` only for admins", async () => {
     asAdmin("UAUTHOR");
@@ -480,11 +486,12 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     await app.settle();
     await signedAction(app, button("rp_invite_weekly_on", inModal));
     await app.settle();
+    await signedAction(app, button("rp_menu_main", inModal));
+    await app.settle();
     await signedAction(app, button("rp_menu_share", inModal));
     await app.settle();
+    // The picker stacks on top of the page, so it comes last.
     await signedAction(app, button("rp_share_pick", inModal));
-    await app.settle();
-    await signedAction(app, button("rp_menu_main", inModal));
     await app.settle();
 
     const pages = app.slack
@@ -494,10 +501,11 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
         title(readable({ text: "", blocks: (view as { blocks: unknown[] }).blocks })),
       ]);
     assert.deepEqual(pages, [
+      // The first page fills the loading modal by the id views.open returned.
+      ["VFROMSLACK1", "Admin Configuration"],
       ["VMODAL1", "Admin Configuration"],
-      ["VMODAL1", "Admin Configuration"],
-      ["VMODAL1", "Share ReactPing"],
       ["VMODAL1", "ReactPing menu"],
+      ["VMODAL1", "Share ReactPing"],
     ]);
     assert.equal((await app.store.inviteSettings("T1")).weekly, true);
     const [push] = app.slack.callsTo("pushView");
@@ -505,6 +513,46 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     assert.equal(app.slack.callsTo("openView").length, 1, "one modal; later pages update it");
     assert.equal(app.slack.callsTo("postMessage").length, 0, "no DMs");
     assert.equal(app.slack.callsTo("respond").length, 0);
+  });
+
+  it("acknowledges a Home tab click once the loading modal is open, before the page is built", async () => {
+    asAdmin("UAUTHOR");
+    let release!: () => void;
+    const slow = new Promise<void>((resolve) => (release = resolve));
+    app.slack.workspaceMembers = async () => {
+      await slow; // A slow Slack member list.
+      return { members: [] };
+    };
+    const res = await signedAction(app, button("rp_menu_admin", homeView));
+    assert.equal(res.status, 200);
+    assert.equal(app.slack.callsTo("openView").length, 1);
+    assert.equal(app.slack.callsTo("updateView").length, 0, "the page is built after the acknowledgement");
+    release();
+    await app.settle();
+    assert.equal(app.slack.callsTo("updateView").length, 1);
+  });
+
+  it("never leaves the modal on Loading, and sends nothing once it was closed", async () => {
+    app.store.get = async () => {
+      throw new Error("database unavailable");
+    };
+    await signedAction(app, button("rp_menu_main", homeView));
+    await app.settle();
+    const [failed] = app.slack.callsTo("updateView");
+    assert.match(JSON.stringify(failed!.args[2]), /Couldn't load this page\. Close it and try again in a minute\./);
+
+    app.slack.updateView = async () => {
+      throw new SlackCallError("failed", "not_found");
+    };
+    await signedAction(
+      app,
+      button("rp_test", { ...homeView, view: { id: "VMODAL1", type: "modal", callback_id: "rp_menu" } }),
+    );
+    await app.settle();
+    assert.ok(
+      app.slack.callsTo("postMessage").every((c) => !c.args[3]),
+      "no page arrives as a DM",
+    );
   });
 
   it("flow 1.2: a menu inside a thread answers there with the bot token, never the response URL", async () => {

@@ -49,7 +49,7 @@ const SOURCE_LINKS: Record<string, RegExp[]> = {
   ],
   "src/handler.ts#L436-L440": [/if \(event.type === "team_join"\)/, /invites\.joined/],
   "src/handler.ts#L517-L551": [/async function deliver\(/, /item_user: authorId, reaction/, /postMessage\(/],
-  "src/engagement.ts#L113-L323": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
+  "src/engagement.ts#L115-L330": [/export function createEngagement\(/, /postEphemeral/, /installCard/, /openView/],
   "src/slack.ts#L178-L295": [/return \{/, /oauthAccess/, /authTest/, /postMessage/, /respond/, /publishHome/, /revoke/],
   "supabase/migrations/20261113000000_reactping_slack_installations.sql#L14-L24": [
     /create table reactping_slack\.installations/,

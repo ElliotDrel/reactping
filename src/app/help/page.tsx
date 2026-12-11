@@ -33,7 +33,8 @@ export default function Help() {
         </p>
         <p>
           ReactPing's <strong>Home</strong> tab in Slack has the same buttons, a short guide, and the Disconnect button.
-          Its buttons open the pages in a pop-up window, and buttons there update the same window.
+          Its Admin Configuration and Send test notification buttons open their page in a pop-up window, and the buttons
+          there update the same window.
         </p>
 
         <h2 id="test">/reactping test</h2>
@@ -87,7 +88,7 @@ export default function Help() {
           <li>
             <strong>Invite:</strong> sends a first invitation to everyone not invited yet. It never sends a second
             invitation; reminders come only from the weekly setting. Members who chose Don't remind me are skipped. When
-            nobody is left to invite, the page says "Everyone has been invited." instead.
+            members haven't connected but all have been invited, the page says "Everyone has been invited." instead.
           </li>
         </ul>
         <p>

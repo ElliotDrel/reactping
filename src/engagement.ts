@@ -11,11 +11,13 @@ import {
   connectPage,
   installCard,
   installLink,
+  LOAD_FAILED,
   LOADING_MODAL,
   MENU_ACTION,
   MENU_MODAL,
   mainMenu,
   menuModal,
+  section,
   SHARE_ACTION,
   SHARE_MODAL,
   SHARE_PICK_ACTION,
@@ -125,19 +127,15 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
   const postIn = (ctx: Context) => (canPostHere(ctx) ? { name: ctx.channelName } : undefined);
 
   /**
-   * Private to the requester. A click from the Home tab updates its menu modal. A click on a menu page replaces that
-   * page; otherwise Slack's ephemeral response, else (or if that fails) an ephemeral bot message, else a DM.
+   * Private to the requester. A click from the Home tab updates its menu modal; if that fails (usually because the
+   * person closed it), nothing else is sent. A click on a menu page replaces that page; otherwise Slack's ephemeral
+   * response, else (or if that fails) an ephemeral bot message, else a DM.
    */
   async function reply(ctx: Context, message: SlackMessage): Promise<void> {
     if (ctx.view) {
       const bot = await store.workspaceBot(ctx.team);
-      const updated =
-        bot &&
-        (await slack.updateView(bot, ctx.view, menuModal(message)).then(
-          () => true,
-          (error: unknown) => (failed("update_modal")(error), false),
-        ));
-      if (updated) return;
+      if (bot) await slack.updateView(bot, ctx.view, menuModal(message)).catch(failed("update_modal"));
+      return;
     }
     if (ctx.replace && ctx.response) {
       const replaced = await slack.respond(ctx.response, message, { replaceOriginal: true }).then(
@@ -285,11 +283,14 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       // Pages are private messages; buttons on other messages (the welcome DM) open a new page below them.
       ctx.replace = payload.container?.is_ephemeral === true;
       ctx.view = menuModalId(payload);
-      const bot = await store.workspaceBot(team);
       const trigger = typeof payload.trigger_id === "string" ? payload.trigger_id : undefined;
+      const picker = action === SHARE_PICK_ACTION || (action === SHARE_ACTION && !canPostHere(ctx));
+      const home = payload.view?.type === "home";
+      // Only a modal needs the bot token before the acknowledgement: one indexed read, then one Slack call.
+      const bot = picker || home ? await store.workspaceBot(team).catch(failed("bot_lookup")) : undefined;
 
       // In any DM (including ReactPing's own), the Home tab, or the menu modal, pick where to share instead.
-      if (action === SHARE_PICK_ACTION || (action === SHARE_ACTION && !canPostHere(ctx))) {
+      if (picker) {
         const view = shareView(site, team);
         const opened =
           bot && trigger
@@ -301,21 +302,27 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
         if (!opened) background(() => reply(ctx, shareResult(site, team, false)));
         return true;
       }
-      // From the Home tab, pages open in a modal. Slack's trigger expires in 3 seconds, before the page can be built,
-      // so a loading modal opens now and the page replaces it.
-      if (payload.view?.type === "home" && bot && trigger)
+      // From the Home tab, pages open in a modal. Slack's trigger expires in 3 seconds, before the page can be built
+      // (Slack checks, member lists), so a loading modal opens now and the page replaces it after the acknowledgement.
+      if (home && bot && trigger)
         ctx.view = await slack.openView(bot, trigger, LOADING_MODAL).catch((error: unknown) => {
           failed("open_menu_modal")(error);
           return undefined;
         });
       background(async () => {
-        const role = await invites.role(team, user);
-        ctx.admin = role !== "member";
-        if (action === TEST_ACTION) return test(ctx);
-        if (action === SHARE_ACTION) return share(ctx);
-        if (action === MENU_ACTION.share) return reply(ctx, sharePage(site, team, postIn(ctx)));
-        if (action === MENU_ACTION.admin) return admin(ctx, role);
-        await menu(ctx);
+        try {
+          const role = await invites.role(team, user);
+          ctx.admin = role !== "member";
+          if (action === TEST_ACTION) return await test(ctx);
+          if (action === SHARE_ACTION) return await share(ctx);
+          if (action === MENU_ACTION.share) return await reply(ctx, sharePage(site, team, postIn(ctx)));
+          if (action === MENU_ACTION.admin) return await admin(ctx, role);
+          await menu(ctx);
+        } catch (error) {
+          // Never leave a modal stuck on "Loading…".
+          if (ctx.view) await reply(ctx, { text: LOAD_FAILED, blocks: [section(LOAD_FAILED)] });
+          throw error;
+        }
       });
       return true;
     },

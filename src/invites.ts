@@ -250,7 +250,7 @@ export function createInvites(
         type: "actions",
         elements: [plainButton("Next members →", "rp_invite_list", { value: roster.nextCursor })],
       });
-    return { blocks, fresh: fresh.length };
+    return { blocks, fresh: fresh.length, invited: waiting.length };
   }
 
   /** Admin Configuration: the two invitation settings, then the member review. Only for confirmed admins. */
@@ -262,8 +262,9 @@ export function createInvites(
     ]);
     let review: Block[];
     let fresh = 0;
+    let invited = 0;
     try {
-      ({ blocks: review, fresh } = await members(team, token, last, cursor));
+      ({ blocks: review, fresh, invited } = await members(team, token, last, cursor));
     } catch (error) {
       const code = classifySlackError(error).message;
       // Lost the member-list permission since the admin check: show the read-only page, never the toggles.
@@ -291,7 +292,7 @@ export function createInvites(
       ...(settings.weekly
         ? [
             context(
-              !last && fresh
+              !last && !invited && fresh
                 ? "Weekly reminders go only to invited members. Nobody has been invited yet."
                 : "ReactPing reminds invited members once a week until they connect.",
             ),
@@ -362,7 +363,14 @@ export function createInvites(
     ) {
       const token = await store.workspaceBot(team);
       const reply = async (card: SlackMessage) => {
-        if (on.view && token) return slack.updateView(token, on.view, menuModal(card));
+        // A failed update usually means the modal was closed; nothing else is sent.
+        if (on.view) {
+          if (token)
+            await slack.updateView(token, on.view, menuModal(card)).catch((error: unknown) => {
+              log("warn", "admin_modal_update_failed", { error: classifySlackError(error).message });
+            });
+          return;
+        }
         if (on.response) return slack.respond(on.response, card, { replaceOriginal: true });
         if (token) return slack.postMessage(token, user, card.text, { blocks: card.blocks });
       };

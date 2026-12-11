@@ -136,7 +136,7 @@ export class FakeSlack implements SlackApi {
   }
   async openView(botToken: string, triggerId: string, view: View): Promise<string | undefined> {
     this.record("openView", botToken, triggerId, view);
-    return "VMODAL1";
+    return "VFROMSLACK1";
   }
   async pushView(botToken: string, triggerId: string, view: View): Promise<void> {
     this.record("pushView", botToken, triggerId, view);
