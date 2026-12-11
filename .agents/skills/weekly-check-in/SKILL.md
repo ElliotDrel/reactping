@@ -6,6 +6,7 @@ description: Give Elliot a brief weekly ReactPing project update.
 Review the past seven days:
 
 - Feedback received through the app and project channels.
+- Feedback rows noted `Suspected bot (auto)` in `reactping_slack.feedback`: confirm each is a bot, then set its note to `Confirmed bot`.
 - Open PRs and issues, including reviews and anything blocked.
 - Production logs, alerts, and reaction delivery outcomes.
 - Git, deployment, and project conversation history.
