@@ -21,12 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Home tab.** Now a short guide: the menu's buttons, how to open the menu, where admin settings are, and links to Help, the changelog, feedback, and adding ReactPing to another workspace.
 - **Welcome DM for admins.** Leads with "Get your whole team on ReactPing" and an Admin Configuration button. The share page also offers admins Invite everyone.
 - **Missed reactions for admins.** Admin Configuration shows "Last 7 days: N reactions went to members who haven't connected." when that happened, so admins can see what their team is missing.
+- **Slack app description.** Now reads "Get a DM when someone reacts to your messages.", matching the Slack Marketplace listing.
 - **Install card.** Adds "Each teammate connects once, about 10 seconds."
 - **Reconnecting** sends a short Reconnected DM instead of nothing, and the connected page on reactping.com always offers Add to another workspace, which lets Slack ask which workspace.
 
 ### Fixed
 
 - **Invitation status.** "Last invitations sent" counts only invitations Slack confirmed sending, and a member never moves between Not invited yet and Invited because they opted out. A weekly reminder Slack refused no longer turns back into a first invitation, and restarting invitations can't be undone by a scan still running.
+
+## [1.14.0] - 2026-12-11
+
+### Changed
+
+- **Support email.** The website now lists friends@reactping.com for support instead of a personal address, and the feedback page says replies come within 2 business days.
+- **Privacy policy.** A new section says how long each kind of data is kept, and you can now ask for your data to be transferred as well as seen, exported, or deleted.
 
 ## [1.13.1] - 2026-12-11
 
@@ -215,7 +223,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.13.1...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/ElliotDrel/reactping/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/ElliotDrel/reactping/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/ElliotDrel/reactping/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/ElliotDrel/reactping/compare/v1.11.0...v1.12.0

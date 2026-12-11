@@ -22,4 +22,4 @@ Slack lists reactions in its Activity tab, but its notification settings cover D
 
 - [Source code](https://github.com/ElliotDrel/reactping)
 - [What it took to build ReactPing](https://elliotdrel.com/blog/building-reactping)
-- Support: elliotdrel@gmail.com
+- Support: friends@reactping.com

@@ -4,7 +4,7 @@
 # not this manifest; Marketplace submission is separate.
 display_information:
   name: ReactPing
-  description: Bot DMs when someone reacts to your messages.
+  description: Get a DM when someone reacts to your messages.
 features:
   bot_user:
     display_name: ReactPing
