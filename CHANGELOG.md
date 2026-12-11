@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-11
+
 ### Fixed
 
 - **Scheduled announcements.** A scheduled announcement now reaches everyone connected by its send time, not only people connected when it was written, and goes out even if it was written before an announcement scheduled sooner.
@@ -192,7 +194,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.13.0...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.13.1...HEAD
+[1.13.1]: https://github.com/ElliotDrel/reactping/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/ElliotDrel/reactping/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/ElliotDrel/reactping/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ElliotDrel/reactping/compare/v1.10.1...v1.11.0
