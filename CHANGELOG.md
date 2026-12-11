@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-11
+
 ### Changed
 
 - **Feedback spam protection.** The feedback form now catches automated submissions with a hidden field and a minimum time on the page. They are kept for review instead of alerting the developer; real feedback still alerts as before. Without JavaScript, feedback is still saved but waits for that review.
@@ -186,7 +188,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.12.0...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/ElliotDrel/reactping/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/ElliotDrel/reactping/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/ElliotDrel/reactping/compare/v1.10.1...v1.11.0
 [1.10.1]: https://github.com/ElliotDrel/reactping/compare/v1.10.0...v1.10.1
