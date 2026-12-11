@@ -536,6 +536,13 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     app.store.get = async () => {
       throw new Error("database unavailable");
     };
+    // The store goes down right after the token lookup that opened the modal.
+    const workspaceBot = app.store.workspaceBot.bind(app.store);
+    let lookups = 0;
+    app.store.workspaceBot = async (team) => {
+      if (lookups++) throw new Error("database unavailable");
+      return workspaceBot(team);
+    };
     await signedAction(app, button("rp_menu_main", homeView));
     await app.settle();
     const [failed] = app.slack.callsTo("updateView");

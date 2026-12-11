@@ -11,13 +11,12 @@ import {
   connectPage,
   installCard,
   installLink,
-  LOAD_FAILED,
+  LOAD_FAILED_MODAL,
   LOADING_MODAL,
   MENU_ACTION,
   MENU_MODAL,
   mainMenu,
   menuModal,
-  section,
   SHARE_ACTION,
   SHARE_MODAL,
   SHARE_PICK_ACTION,
@@ -319,8 +318,10 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
           if (action === MENU_ACTION.admin) return await admin(ctx, role);
           await menu(ctx);
         } catch (error) {
-          // Never leave a modal stuck on "Loading…".
-          if (ctx.view) await reply(ctx, { text: LOAD_FAILED, blocks: [section(LOAD_FAILED)] });
+          // Never leave a modal stuck on "Loading…": reuse the token that opened it, since the store may be what failed.
+          const token = ctx.view && (bot ?? (await store.workspaceBot(team).catch(() => undefined)));
+          if (ctx.view && token)
+            await slack.updateView(token, ctx.view, LOAD_FAILED_MODAL).catch(failed("update_modal"));
           throw error;
         }
       });

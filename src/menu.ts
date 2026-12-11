@@ -225,7 +225,8 @@ export function menuModal(message: SlackMessage): View {
     blocks: message.blocks ?? [section(message.text)],
   };
 }
-export const LOAD_FAILED = ":warning: Couldn't load this page. Close it and try again in a minute.";
+const LOAD_FAILED = ":warning: Couldn't load this page. Close it and try again in a minute.";
+export const LOAD_FAILED_MODAL = menuModal({ text: LOAD_FAILED, blocks: [section(LOAD_FAILED)] });
 /** Shown while the first page loads: Slack's trigger expires in 3 seconds, before Slack checks can finish. */
 export const LOADING_MODAL = menuModal({ text: "Loading…", blocks: [section("Loading…")] });
 

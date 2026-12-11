@@ -353,6 +353,8 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     const waiting = readable(lastPage(app));
     assert.match(waiting, nobody);
     assert.doesNotMatch(waiting, reminds, "one status line, not two");
+    await invites.action("T1", "UADMIN", "rp_invite_list", "next");
+    assert.match(readable(lastPage(app)), reminds, "rounds start on page one, so a later page can't tell");
 
     await invites.action("T1", "UADMIN", "rp_invite_send");
     const invited = readable(lastPage(app));

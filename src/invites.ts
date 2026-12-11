@@ -292,7 +292,8 @@ export function createInvites(
       ...(settings.weekly
         ? [
             context(
-              !last && !invited && fresh
+              // Rounds start on the first roster page, so only that page can tell that nobody was invited.
+              !last && !cursor && !invited && fresh
                 ? "Weekly reminders go only to invited members. Nobody has been invited yet."
                 : "ReactPing reminds invited members once a week until they connect.",
             ),
