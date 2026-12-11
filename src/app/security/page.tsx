@@ -89,6 +89,12 @@ export default function Security() {
           </a>
           <a
             className="btn btn-quiet btn-small"
+            href={`${CODE}supabase/migrations/20261211180000_reactping_invite_log.sql#L10-L19`}
+          >
+            See the invitation log
+          </a>
+          <a
+            className="btn btn-quiet btn-small"
             href={`${CODE}supabase/migrations/20261129230000_reactping_installation_lifecycle.sql#L6-L16`}
           >
             See cleanup markers

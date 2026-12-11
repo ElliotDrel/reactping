@@ -1,10 +1,10 @@
--- invite_log: one row per invitation DM attempt (src/invites.ts); `invites` stays the current state. Kinds and
+-- invite_log: one row per invitation outcome, an attempted DM or a refused claim (src/invites.ts); `invites` stays the current state. Kinds and
 -- results are in docs/setup.md (Data). Private: workspace and user IDs, never tokens or message content. Kept 30
 -- days (supabase/ops/cleanup.sql) and deleted with the workspace. RLS on, no policies, no anon/authenticated grants.
 --
 -- invite_settings.last_sent_at: the latest send Slack confirmed ("Last invitations sent"; `invites.sent_at` is
--- claimed before the DM). Backfilled from claims, so it may start at one unconfirmed send; the backfill only moves
--- it forward and is re-run after the deploy. invite_settings.scan_generation: bumped by each new roster scan, so a
+-- claimed before the DM). Backfilled from claims with no invite_log row (the old code's), so it may start at one
+-- unconfirmed send; the backfill only moves it forward and is re-run once after the deploy (docs/setup.md). invite_settings.scan_generation: bumped by each new roster scan, so a
 -- request still in flight for an older scan can't advance, reset, or cancel it.
 
 create table reactping_slack.invite_log (
@@ -27,6 +27,10 @@ alter table reactping_slack.invite_settings
   add column last_sent_at timestamptz,
   add column scan_generation bigint not null default 0;
 insert into reactping_slack.invite_settings (team_id, last_sent_at)
-select team_id, max(sent_at) from reactping_slack.invites where sent_at > '-infinity' group by team_id
+select i.team_id, max(i.sent_at) from reactping_slack.invites i
+where i.sent_at > '-infinity' and not exists (
+  select 1 from reactping_slack.invite_log l where l.team_id = i.team_id and l.user_id = i.user_id and l.at >= i.sent_at
+)
+group by i.team_id
 on conflict (team_id) do update
 set last_sent_at = greatest(invite_settings.last_sent_at, excluded.last_sent_at);

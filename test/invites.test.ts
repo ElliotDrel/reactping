@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, it } from "node:test";
 import { daily } from "../src/daily.ts";
 import { REQUIRED_BOT_SCOPES, SlackCallError } from "../src/slack.ts";
@@ -534,6 +535,22 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
       ["UFIRST", "weekly", "sent", null],
       ["UJOINED", "weekly", "failed", "cannot_dm_bot"],
     ]);
+  });
+
+  it("the last-sent backfill counts the old code's claims, never the new code's failed sends", async () => {
+    const migration = readFileSync(
+      new URL("../supabase/migrations/20261211180000_reactping_invite_log.sql", import.meta.url),
+      "utf8",
+    );
+    const backfill = migration.slice(migration.lastIndexOf("insert into reactping_slack.invite_settings"));
+    const oldSend = app.clock.t;
+    await app.store.claimInvite("T1", "UOLD", false); // Old code: a claim, no log row.
+    app.clock.t += 60000;
+    await app.store.claimInvite("T1", "UNEW", false); // New code: the DM failed ambiguously, so the claim stays.
+    await app.store.logInvite("T1", "UNEW", "manual", "failed", "request_failed");
+    await db.pool().query(backfill);
+    await db.pool().query(backfill); // Safe to repeat.
+    assert.equal((await app.store.lastInviteSent("T1"))?.getTime(), oldSend);
   });
 
   it("a refused reminder keeps the earlier invitation, so it stays a weekly reminder", async () => {

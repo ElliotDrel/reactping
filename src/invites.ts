@@ -145,9 +145,12 @@ export function createInvites(
       const failure = classifySlackError(error);
       // Explicit Slack refusals are safe to try later. Network failures and HTTP 5xx can be ambiguous.
       // Released before logging, so a crash between the two can lose a log row but never strand the claim.
-      if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
-        await store.releaseInvite(team, user, claim);
-      await record("failed", failure.message);
+      try {
+        if (failure.message !== "request_failed" && !/^http_5[0-9]{2}$/.test(failure.message))
+          await store.releaseInvite(team, user, claim);
+      } finally {
+        await record("failed", failure.message);
+      }
       if (failure.message === "missing_scope") throw error;
       log("warn", "invite_failed", { error: failure.message });
       return failure.kind === "rate_limited" ? "rate_limited" : "dm_failed";
