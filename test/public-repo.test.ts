@@ -20,3 +20,17 @@ it("keeps real Slack IDs out of the public repository", () => {
   });
   assert.deepEqual(leaks, [], "replace real Slack IDs with fakes like U123");
 });
+
+it("keeps UTF-8 byte-order marks out of tracked files", () => {
+  // Dec 1: a BOM before `---` hid the weekly-check-in skill's frontmatter from Claude Code.
+  const root = new URL("../", import.meta.url);
+  const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
+  const withBom = files.filter(
+    (file) =>
+      !lstatSync(new URL(file, root)).isSymbolicLink() &&
+      readFileSync(new URL(file, root))
+        .subarray(0, 3)
+        .equals(Buffer.from([0xef, 0xbb, 0xbf])),
+  );
+  assert.deepEqual(withBom, [], "save these files as UTF-8 without a BOM");
+});
