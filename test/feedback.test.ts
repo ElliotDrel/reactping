@@ -55,6 +55,8 @@ describe("feedback", { skip: dbSkip }, () => {
     const bots: Record<string, string>[] = [
       { message: "honeypot", website: "https://spam.test" },
       { message: "too fast", elapsed: "1200" },
+      { message: "just under", elapsed: "2999" },
+      { message: "junk", elapsed: "Infinity" },
       { message: "no script", elapsed: "" },
     ];
     for (const fields of bots) {
@@ -77,7 +79,7 @@ describe("feedback", { skip: dbSkip }, () => {
       .rows;
     assert.deepEqual(
       rows.map(({ message, status, note }) => ({ message, status, note })),
-      ["honeypot", "too fast", "no script", "direct"].map((message) => ({
+      ["honeypot", "too fast", "just under", "junk", "no script", "direct"].map((message) => ({
         message,
         status: "declined",
         note: "Suspected bot (auto)",

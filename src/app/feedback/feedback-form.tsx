@@ -30,7 +30,7 @@ export function FeedbackForm() {
       </label>
       <input id="email" name="email" type="email" maxLength={254} autoComplete="email" placeholder="Your email" />
       {/* Spam honeypot: people never see or fill this field; bots that fill every field do. */}
-      <div className="trap" aria-hidden="true">
+      <div className="trap" aria-hidden="true" inert>
         <label htmlFor="website">Leave this empty</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>

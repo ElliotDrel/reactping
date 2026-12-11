@@ -462,9 +462,10 @@ export function createHandler(deps: Deps | null): Handler {
     const source = feedbackSource(request.headers.get("referer"));
     const name = field(form.get("name"), 100);
     const email = field(form.get("email"), 254);
-    // Missing or blank counts as 0, so a POST that skipped the page's script is too fast by definition.
+    // Missing or blank is 0 and junk is NaN, so a POST that skipped the page's script is too fast by definition.
     const elapsed = Number(form.get("elapsed"));
-    const botReason = form.get("website") ? "honeypot" : elapsed >= MIN_FEEDBACK_MS ? undefined : "too_fast";
+    const human = Number.isSafeInteger(elapsed) && elapsed >= MIN_FEEDBACK_MS;
+    const botReason = form.get("website") ? "honeypot" : human ? undefined : "too_fast";
     const feedbackId = await store.saveFeedback({ source, message, name, email, suspectedBot: !!botReason });
     log("info", "feedback_saved", { source, ...(botReason ? { suspected_bot: botReason } : {}) });
     if (botReason) return resultPage("feedback", 200, "");
