@@ -243,7 +243,7 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     app.slack.postMessage = async () => {
       throw new Error("network timeout");
     };
-    assert.equal((await invites.daily()).failed, 1);
+    assert.equal((await invites.daily()).dm_failed, 1);
     assert.deepEqual(await app.store.invitedUsers("T1", false), []);
   });
 

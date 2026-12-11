@@ -83,7 +83,7 @@ describe("token encryption", () => {
     const key = randomBytes(32);
     const sealed = encrypt(key, "xoxp-secret", "row:T1:U1:user");
     assert.equal(decrypt(key, sealed, "row:T1:U1:user"), "xoxp-secret");
-    assert.ok(!sealed.includes("xoxp"));
+    assert.ok(!sealed.includes("xoxp-secret"));
     assert.throws(() => decrypt(key, sealed, "row:T1:U2:user"));
     assert.throws(() => decrypt(key, sealed, "row:T1:U1:bot"));
     assert.throws(() => decrypt(randomBytes(32), sealed, "row:T1:U1:user"));

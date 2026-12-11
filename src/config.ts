@@ -1,4 +1,6 @@
 import { Buffer } from "node:buffer";
+import { slackWebhook } from "./alert.ts";
+
 export interface Config {
   /** Canonical public origin (no trailing slash). The OAuth redirect and Slack request URLs live under it. */
   siteUrl: string;
@@ -82,9 +84,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     encryptionKey,
     selfReactionTeams,
     // Optional, and like the setting above it never takes the service down: anything but a Slack webhook URL means off.
-    alertWebhookUrl: env.ALERT_WEBHOOK_URL?.trim().startsWith("https://hooks.slack.com/")
-      ? env.ALERT_WEBHOOK_URL.trim()
-      : undefined,
+    alertWebhookUrl: slackWebhook(env.ALERT_WEBHOOK_URL),
     // Optional and never takes the service down: anything but canonical base64 of 32 bytes means no rotation. Node's
     // decoder skips invalid characters, so a typo could otherwise still decode to 32 bytes of the wrong key.
     nextEncryptionKey: ((value) => {

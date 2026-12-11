@@ -398,6 +398,33 @@ export class Store {
     return rows.map((r) => this.toInstallation(r as Row));
   }
 
+  /** Appends to the ops log (an alert, or a worker run with its full result). */
+  async recordOpsEvent(event: OpsEvent): Promise<void> {
+    await this.pool.query(
+      `insert into reactping_slack.ops_events (at, source, kind, summary, details, alerted)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [
+        new Date(this.now()),
+        event.source,
+        event.kind,
+        event.summary.slice(0, 1000),
+        JSON.stringify(event.details),
+        event.alerted,
+      ],
+    );
+  }
+
+  /** Whether `source` recorded an alert (delivered or not) within the last `withinMs`. */
+  async alertedRecently(source: string, withinMs: number): Promise<boolean> {
+    const { rows } = await this.pool.query(
+      `select exists (
+         select 1 from reactping_slack.ops_events where source = $1 and kind = 'alert' and at > $2
+       ) as alerted`,
+      [source, new Date(this.now() - withinMs)],
+    );
+    return rows[0]?.alerted === true;
+  }
+
   async muteAnnouncements(teamId: string, userId: string): Promise<void> {
     await this.pool.query(`update ${TABLE} set announcements_muted = true where team_id = $1 and user_id = $2`, [
       teamId,
@@ -525,11 +552,13 @@ export class Store {
   }
 
   /** Stores one piece of feedback from the website form, with the optional name and email the person gave. */
-  async saveFeedback(feedback: Feedback): Promise<void> {
-    await this.pool.query(
-      `insert into reactping_slack.feedback (source, name, email, message) values ($1, $2, $3, $4)`,
+  /** Returns the new row's ID. */
+  async saveFeedback(feedback: Feedback): Promise<number> {
+    const { rows } = await this.pool.query(
+      `insert into reactping_slack.feedback (source, name, email, message) values ($1, $2, $3, $4) returning id`,
       [feedback.source, feedback.name ?? null, feedback.email ?? null, feedback.message],
     );
+    return Number(rows[0].id);
   }
 
   /** Current per-workspace connections and workspaces; delivered reaction DMs all time. */
@@ -577,4 +606,19 @@ export interface Stats {
   users: number;
   workspaces: number;
   notifications: number;
+}
+
+/**
+ * One ops log row (reactping_slack.ops_events). `details` is for agents and may carry IDs, error messages and stacks;
+ * never intentionally tokens, OAuth codes, emails or Slack message content.
+ */
+export interface OpsEvent {
+  /** What wrote it: daily, invites, no-events, feedback, dm. */
+  source: string;
+  kind: "alert" | "run";
+  /** The short line Slack shows (or would show). */
+  summary: string;
+  details: Record<string, unknown>;
+  /** An alert: whether Slack accepted it. A run: whether the run posted an alert. */
+  alerted: boolean;
 }
