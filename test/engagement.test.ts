@@ -391,9 +391,12 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     await slash("UAUTHOR", "share", { channel_name: "general" });
     await app.settle();
     assert.equal(buttonsOf(app.slack.callsTo("respond")[0]!.args[1])[0], "Post in #general -> rp_share");
+    await slash("UAUTHOR", "share", { channel_name: "mpdm-ann--bo-1" });
+    await app.settle();
+    assert.equal(buttonsOf(app.slack.callsTo("respond")[1]!.args[1])[0], "Post in this channel -> rp_share");
     await signedAction(app, button("rp_share", { ...ephemeralPage, channel: { id: CHANNEL, name: "general" } }));
     await app.settle();
-    const [, card, confirmation] = app.slack.callsTo("respond").map((c) => c.args);
+    const [, , card, confirmation] = app.slack.callsTo("respond").map((c) => c.args);
     assert.equal((card![2] as { visibility: string }).visibility, "in_channel");
     assert.match(readable(card![1]), /^Never miss a reaction/);
     assert.match(JSON.stringify(card![1]), /"text":"Shared by <@UAUTHOR>"/);

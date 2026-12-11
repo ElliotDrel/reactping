@@ -327,7 +327,17 @@ export function createInvites(
         return;
       }
       if (!token) return;
-      const access = await role(team, user, token);
+      let access: Role;
+      try {
+        access = await role(team, user, token);
+      } catch (error) {
+        // A Slack outage or rate limit: say so on the page instead of leaving the click unanswered.
+        log("warn", "admin_check_failed", { error: classifySlackError(error).message });
+        const text = ":warning: Couldn't check your admin status with Slack. Try again in a minute.";
+        return reply(
+          page(site, "Admin Configuration", [section(text), mainMenuButton()], { fallback: text, admin: true }),
+        );
+      }
       if (access === "reconnect") return reply(await reconnectPage(team));
       if (access === "member") return reply(mainMenu(site, team, { connected: Boolean(await store.get(team, user)) }));
 

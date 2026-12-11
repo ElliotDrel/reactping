@@ -23,8 +23,9 @@ export default function Help() {
         <p>
           Type <code>/reactping</code> in any channel or DM, or mention <strong>@ReactPing</strong> in a channel
           ReactPing is in. The menu is visible only to you. Buttons update the same message, and pages have a{" "}
-          <strong>Main menu</strong> button to go back. Buttons in ReactPing's welcome DM open a new private page and
-          keep the welcome. If you aren't connected yet, the menu shows a Connect button instead.
+          <strong>Main menu</strong> button to go back. Buttons in ReactPing's welcome DM, and the menu buttons on pages
+          it DMs you from the Home tab, open a new private page and keep the DM. If you aren't connected yet, the menu
+          shows a Connect button instead.
         </p>
         <p>
           The menu has <strong>Send test notification</strong>, <strong>Share ReactPing</strong>,{" "}

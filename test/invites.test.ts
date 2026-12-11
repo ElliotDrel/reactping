@@ -442,6 +442,15 @@ describe("workspace invite claims", { skip: dbSkip }, () => {
     assert.doesNotMatch(JSON.stringify(page), /rp_invite_/);
   });
 
+  it("answers a settings click even when Slack can't confirm the admin right now", async () => {
+    app.slack.workspaceMember = async () => {
+      throw new SlackCallError("rate_limited", "ratelimited");
+    };
+    await createInvites(app.store, app.slack, SITE).action("T1", "UADMIN", "rp_invite_weekly_on");
+    assert.match(readable(lastPage(app)), /Couldn't check your admin status with Slack\. Try again in a minute\./);
+    assert.equal((await app.store.inviteSettings("T1")).weekly, false);
+  });
+
   it("gives non-admins the menu instead of settings, and Reconnect where admins can't be checked", async () => {
     asAdmin(app);
     const invites = createInvites(app.store, app.slack, SITE);

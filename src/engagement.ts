@@ -77,10 +77,10 @@ export interface MentionEvent {
 
 const is = (value: unknown, pattern: RegExp): value is string => typeof value === "string" && pattern.test(value);
 const opt = (value: unknown, pattern: RegExp) => (is(value, pattern) ? value : undefined);
-/** A channel's name, for the "Post in #channel" button. Slack sends placeholders for DMs and some private channels. */
+/** A channel's name, for the "Post in #channel" button. Slack sends placeholders for DMs, group DMs (`mpdm-…`), and some private channels. */
 const channelName = (value: unknown) => {
   const name = opt(value, /^[\p{Ll}\p{Lo}\p{N}_.-]{1,80}$/u);
-  return name === "directmessage" || name === "privategroup" ? undefined : name;
+  return !name || name === "directmessage" || name === "privategroup" || name.startsWith("mpdm-") ? undefined : name;
 };
 const MENU_ACTIONS = new Set<unknown>([TEST_ACTION, SHARE_ACTION, SHARE_PICK_ACTION, ...Object.values(MENU_ACTION)]);
 
@@ -273,7 +273,11 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
                 (error: unknown) => (failed("open_modal")(error), false),
               )
             : false;
-        if (!opened) background(() => reply(ctx, shareResult(site, team, false)));
+        if (!opened)
+          background(async () => {
+            ctx.admin = (await invites.role(team, user)) !== "member";
+            await reply(ctx, shareResult(site, team, false, ctx.admin));
+          });
         return true;
       }
       background(async () => {
