@@ -196,7 +196,7 @@ async function announce({ store, slack }: DailyDeps) {
   if (!announcement) return totals;
   totals.id = announcement.id;
   const message = announcementMessage(announcement.text);
-  const people = await store.claimAnnouncement(announcement.id, announcement.dueAt);
+  const people = await store.claimAnnouncement(announcement.id);
   await Promise.all(
     people.map((person) =>
       slack.postMessage(person.botToken, person.userId, message.text, { blocks: message.blocks }).then(

@@ -375,31 +375,37 @@ export class Store {
   }
 
   /**
-   * The announcement scheduled latest among those due, if any, and when it became due (the later of its send_after and
-   * created_at). Ordering by schedule, not id, lets an announcement written early for a late date go out after one
-   * written later for an earlier date.
+   * The due announcement scheduled latest (by send_after, then id), if any. Ordering by schedule, not id, lets an
+   * announcement written early for a late date go out after one written later for an earlier date.
    */
-  async dueAnnouncement(): Promise<{ id: number; text: string; dueAt: Date } | undefined> {
+  async dueAnnouncement(): Promise<{ id: number; text: string } | undefined> {
     const { rows } = await this.pool.query(
-      `select id, text, greatest(send_after, created_at) as due_at from reactping_slack.announcements
-       where send_after <= $1 order by send_after desc, id desc limit 1`,
+      `select id, text from reactping_slack.announcements where send_after <= $1 and created_at <= $1
+       order by send_after desc, id desc limit 1`,
       [new Date(this.now())],
     );
     const row = rows[0];
-    return row ? { id: Number(row.id), text: String(row.text), dueAt: new Date(row.due_at) } : undefined;
+    return row ? { id: Number(row.id), text: String(row.text) } : undefined;
   }
 
   /**
-   * Atomically claims everyone who should get this announcement (connected by the time it became due, not muted, not
-   * already sent it), so overlapping runs can't both send. The current announcement only ever moves to a later
-   * schedule, so `<>` sends each once; deleting a sent announcement would resend the previous one.
+   * Atomically claims everyone who should get this announcement: connected by the time it became due (the later of
+   * send_after and created_at), not muted, and whose last announcement isn't this one or one scheduled after it. So
+   * overlapping runs can't both send, and a stale run can't roll a newer marker back. A deleted last announcement
+   * counts as none, so deleting a sent one would resend the previous one.
    */
-  async claimAnnouncement(id: number, dueAt: Date): Promise<Installation[]> {
+  async claimAnnouncement(id: number): Promise<Installation[]> {
     const { rows } = await this.pool.query(
-      `update ${TABLE} set last_announcement_id = $1
-       where last_announcement_id <> $1 and not announcements_muted and created_at <= $2
-       returning *`,
-      [id, dueAt],
+      `with a as (select id, send_after, greatest(send_after, created_at) as due_at
+                  from reactping_slack.announcements where id = $1)
+       update ${TABLE} i set last_announcement_id = a.id from a
+       where not i.announcements_muted and i.created_at <= a.due_at
+         and not exists (
+           select 1 from reactping_slack.announcements prev
+           where prev.id = i.last_announcement_id and (prev.send_after, prev.id) >= (a.send_after, a.id)
+         )
+       returning i.*`,
+      [id],
     );
     return rows.map((r) => this.toInstallation(r as Row));
   }

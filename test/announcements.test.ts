@@ -85,6 +85,15 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
     );
   });
 
+  it("never lets a run that picked an earlier announcement roll back a later one's delivery", async () => {
+    await announce("Earlier");
+    await announce("Later", at(1));
+    app.clock.t += 1;
+    assert.equal((await app.store.claimAnnouncement(2)).length, 2);
+    assert.deepEqual(await app.store.claimAnnouncement(1), [], "the stale run claims no one");
+    assert.deepEqual(await run(), { id: 2, sent: 0, failed: 0 }, "so the later one is never resent");
+  });
+
   it("never sends twice when runs overlap, and a failed DM isn't retried", async () => {
     await announce("Update");
     app.clock.t += 1;
