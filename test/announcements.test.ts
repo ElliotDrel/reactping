@@ -53,11 +53,36 @@ describe("announcements (daily cron)", { skip: dbSkip }, () => {
     assert.deepEqual(await run(), { id: 2, sent: 0, failed: 0 }, "never twice, and older ones are skipped");
   });
 
-  it("waits for send_after, and skips people who connected after it was written", async () => {
+  it("waits for send_after, includes people who connected before it was due, and skips later ones", async () => {
     await announce("Scheduled", at(DAY), at(-DAY));
     assert.deepEqual(await run(), { id: 0, sent: 0, failed: 0 });
     app.clock.t += DAY;
-    assert.deepEqual(await run(), { id: 1, sent: 0, failed: 0 }, "both connected after it was written");
+    await seed(app, "T3", "UATDUE");
+    app.clock.t += 1;
+    await seed(app, "T4", "ULATE");
+    assert.deepEqual(await run(), { id: 1, sent: 3, failed: 0 }, "connected after it was written, before it was due");
+    assert.deepEqual(
+      sent()
+        .map(([user]) => user)
+        .sort(),
+      ["UATDUE", "UAUTHOR", "UOTHER"],
+    );
+    app.clock.t += DAY;
+    assert.deepEqual(await run(), { id: 1, sent: 0, failed: 0 }, "never to people who connected after it was due");
+  });
+
+  it("sends an announcement written first but scheduled later after one scheduled sooner", async () => {
+    await announce("Holiday", at(2 * DAY));
+    await announce("Update", at(DAY));
+    app.clock.t += DAY;
+    assert.deepEqual(await run(), { id: 2, sent: 2, failed: 0 });
+    app.clock.t += DAY;
+    assert.deepEqual(await run(), { id: 1, sent: 2, failed: 0 });
+    assert.deepEqual(await run(), { id: 1, sent: 0, failed: 0 });
+    assert.deepEqual(
+      sent().map(([, text]) => text),
+      ["Update", "Update", "Holiday", "Holiday"],
+    );
   });
 
   it("never sends twice when runs overlap, and a failed DM isn't retried", async () => {

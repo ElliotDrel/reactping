@@ -187,7 +187,7 @@ async function reconnectReminders({ store, slack, siteUrl }: DailyDeps) {
 }
 
 /**
- * DMs the newest due announcement once to everyone connected before it was created who hasn't muted them.
+ * DMs the latest-scheduled due announcement once to everyone connected by the time it became due who hasn't muted them.
  * Claimed before sending, so overlapping runs can't double-send and a failed DM isn't retried.
  */
 async function announce({ store, slack }: DailyDeps) {
@@ -196,7 +196,7 @@ async function announce({ store, slack }: DailyDeps) {
   if (!announcement) return totals;
   totals.id = announcement.id;
   const message = announcementMessage(announcement.text);
-  const people = await store.claimAnnouncement(announcement.id, announcement.createdAt);
+  const people = await store.claimAnnouncement(announcement.id, announcement.dueAt);
   await Promise.all(
     people.map((person) =>
       slack.postMessage(person.botToken, person.userId, message.text, { blocks: message.blocks }).then(

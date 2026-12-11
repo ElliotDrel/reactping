@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Scheduled announcements.** A scheduled announcement now reaches everyone connected by its send time, not only people connected when it was written, and goes out even if it was written before an announcement scheduled sooner.
+
 ## [1.12.0] - 2026-12-10
 
 ### Changed
