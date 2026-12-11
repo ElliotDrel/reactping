@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Home tab pages open in a pop-up window.** Admin Configuration and the other Home tab buttons now open in a Slack pop-up window, and buttons there update the same window instead of sending you DMs.
+- **Weekly reminder status.** While weekly reminders are on, Admin Configuration shows one line under the setting: "ReactPing reminds invited members once a week until they connect." When nobody is left to invite, it says "Everyone has been invited." where the Invite button was.
+- **Menu footer.** Each menu page ends with `/reactping`, Help, and Changelog, without the command list.
+
+### Removed
+
+- **Invite everyone on the Share page.** Admins invite members from Admin Configuration.
+
 ## [1.16.0] - 2026-12-11
 
 ### Changed

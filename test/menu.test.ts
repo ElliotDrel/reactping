@@ -32,8 +32,7 @@ function render(message: SlackMessage): { text: string[]; buttons: string[]; pri
     context: blocks.flatMap((b) => (b.type === "context" ? (b.elements as { text: string }[]).map((e) => e.text) : [])),
   };
 }
-const FOOTER = `Commands: \`/reactping test · share · install\` · <${SITE}/help|Help> · <${SITE}/changelog|Changelog>`;
-const ADMIN_FOOTER = FOOTER.replace("share · install", "share · admin · install");
+const FOOTER = `\`/reactping\` · <${SITE}/help|Help> · <${SITE}/changelog|Changelog>`;
 
 describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
   it("wires every button to its handler or the right link", () => {
@@ -63,7 +62,7 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
       assert.deepEqual([types[0], types[1], types.at(-2), types.at(-1)], ["header", "divider", "divider", "context"]);
       assert.equal(render(page).context.at(-1), FOOTER);
     }
-    assert.equal(render(mainMenu(SITE, "T1", { connected: true, admin: true })).context.at(-1), ADMIN_FOOTER);
+    assert.equal(render(mainMenu(SITE, "T1", { connected: true, admin: true })).context.at(-1), FOOTER);
   });
 
   it("flow 1: connected menu copy and button order, with Admin Configuration only for admins", () => {
@@ -133,15 +132,7 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
     const long = render(sharePage(SITE, "T1", { name: "x".repeat(80) })).buttons[0]!;
     assert.equal(long.length, 75, "fits Slack's button limit");
     assert.deepEqual(render(sharePage(SITE, "T1", undefined)).buttons, ["Send to someone…", "← Main menu"]);
-    assert.deepEqual(render(sharePage(SITE, "T1", undefined, true)).buttons, [
-      "Send to someone…",
-      "Invite everyone",
-      "← Main menu",
-    ]);
-    assert.match(
-      JSON.stringify(sharePage(SITE, "T1", undefined, true)),
-      /"Invite everyone"\},"action_id":"rp_menu_admin"/,
-    );
+    assert.doesNotMatch(JSON.stringify(sharePage(SITE, "T1", undefined)), /Invite everyone|rp_menu_admin/);
     assert.match(render(sharePage(SITE, "T1", undefined)).text.join("\n"), /\*Install link\*\n.*install\?team=T1/);
     assert.match(render(shareResult(SITE, "T1", false)).text[1]!, /Copy this link.*\n.*install\?team=T1$/);
   });

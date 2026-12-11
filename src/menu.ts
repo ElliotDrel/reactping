@@ -9,6 +9,8 @@ export const TEST_ACTION = "rp_test";
 export const SHARE_ACTION = "rp_share";
 export const SHARE_PICK_ACTION = "rp_share_pick";
 export const SHARE_MODAL = "rp_share_destination";
+/** The modal menu pages open in from the Home tab, where Slack gives no message to reply to. */
+export const MENU_MODAL = "rp_menu";
 /** Menu navigation buttons. */
 export const MENU_ACTION = { main: "rp_menu_main", share: "rp_menu_share", admin: "rp_menu_admin" } as const;
 export const TEST_TEXT =
@@ -35,27 +37,20 @@ export const feedbackLink = (site: string, medium: "welcome_dm" | "slack_menu" |
 const connect = (site: string, team: string, label = "Connect ReactPing") =>
   button(label, "rp_connect", { url: installLink(site, team), style: "primary" });
 
-/** The command list on every menu page and the Home tab; `admin` only for people who can open it. */
+/** The command list on the Home tab; `admin` only for people who can open it. */
 export function commandsLine(admin: boolean): string {
   return `/reactping test · share · ${admin ? "admin · " : ""}install`;
 }
 
 /**
- * Every menu page: a header, the page's blocks, and a footer listing commands and links. `fallback` is the text
+ * Every menu page: a header, the page's blocks, and a footer with the command and links. `fallback` is the text
  * notifications and screen readers get. No brand-color attachment bar: Slack collapses attachment blocks behind
  * "Show more" after a few rows and shrinks their header (seen in Block Kit Builder, December 11, 2026).
  */
-export function page(
-  site: string,
-  title: string,
-  blocks: Block[],
-  options: { fallback: string; admin?: boolean },
-): SlackMessage {
-  const footer = context(
-    `Commands: \`${commandsLine(options.admin ?? false)}\` · <${site}/help|Help> · <${site}/changelog|Changelog>`,
-  );
+export function page(site: string, title: string, blocks: Block[], fallback: string): SlackMessage {
+  const footer = context(`\`/reactping\` · <${site}/help|Help> · <${site}/changelog|Changelog>`);
   return {
-    text: options.fallback,
+    text: fallback,
     blocks: [
       { type: "header", text: { type: "plain_text", text: title } },
       { type: "divider" },
@@ -85,7 +80,7 @@ export function installCard(site: string, team: string, sharedBy?: string): Slac
 }
 
 /** The connect page: the menu for people not connected yet, and `/reactping install` for everyone. */
-export function connectPage(site: string, team: string, connected: boolean, admin = false): SlackMessage {
+export function connectPage(site: string, team: string, connected: boolean): SlackMessage {
   const text = connected
     ? "You're already connected. Connect again when ReactPing asks you to reconnect, for example to turn on a new feature."
     : "Hey! 👋 I send you a DM whenever someone reacts to your Slack messages.\n\nYou're not connected yet. Connect your account to get started!";
@@ -98,7 +93,7 @@ export function connectPage(site: string, team: string, connected: boolean, admi
       connected ? mainMenuButton() : button("Give feedback", "rp_feedback", { url: feedbackLink(site, "slack_menu") }),
       ...(connected ? [] : [availability]),
     ],
-    { fallback: text, admin },
+    text,
   );
 }
 
@@ -108,8 +103,7 @@ export function mainMenu(
   team: string,
   options: { connected: boolean; admin?: boolean; help?: boolean },
 ): SlackMessage {
-  const admin = options.admin ?? false;
-  if (!options.connected) return connectPage(site, team, false, admin);
+  if (!options.connected) return connectPage(site, team, false);
   const text = options.help
     ? "I didn't recognize that. Here's what I can help you with:"
     : "✅ You're connected!\nI'll notify you whenever someone reacts to your messages.";
@@ -120,10 +114,10 @@ export function mainMenu(
       section(text),
       button("Send test notification", TEST_ACTION),
       button("Share ReactPing", MENU_ACTION.share),
-      ...(admin ? [button("Admin Configuration", MENU_ACTION.admin)] : []),
+      ...(options.admin ? [button("Admin Configuration", MENU_ACTION.admin)] : []),
       button("Give feedback", "rp_feedback", { url: feedbackLink(site, "slack_menu") }),
     ],
-    { fallback: text, admin },
+    text,
   );
 }
 
@@ -133,12 +127,7 @@ export function mainMenu(
  * the sharer picks. The link is plain text so it can be selected
  * and copied; Slack buttons can't copy.
  */
-export function sharePage(
-  site: string,
-  team: string,
-  postIn: { name?: string } | undefined,
-  admin = false,
-): SlackMessage {
+export function sharePage(site: string, team: string, postIn: { name?: string } | undefined): SlackMessage {
   const text = "Send teammates a card they can use to connect their own account.";
   // Slack caps button text at 75 characters; channel names can run to 80.
   const name = postIn?.name && (postIn.name.length > 66 ? `${postIn.name.slice(0, 65)}…` : postIn.name);
@@ -151,21 +140,19 @@ export function sharePage(
         ? [button(name ? `Post in #${name}` : "Post in this channel", SHARE_ACTION, { style: "primary" })]
         : []),
       button("Send to someone…", SHARE_PICK_ACTION),
-      // Admins can DM every unconnected member an invitation instead of sharing one by one.
-      ...(admin ? [button("Invite everyone", MENU_ACTION.admin)] : []),
       section(`*Install link*\n${installLink(site, team)}`),
       mainMenuButton(),
     ],
-    { fallback: text, admin },
+    text,
   );
 }
 
 /** After a share: the confirmation, or the real link when Slack refused the post. Never a false success. */
-export function shareResult(site: string, team: string, shared: boolean, admin = false): SlackMessage {
+export function shareResult(site: string, team: string, shared: boolean): SlackMessage {
   const text = shared
     ? SHARED_TEXT
     : `Couldn't share from here. Copy this link to share ReactPing:\n${installLink(site, team)}`;
-  return page(site, "Share ReactPing", [section(text), mainMenuButton()], { fallback: text, admin });
+  return page(site, "Share ReactPing", [section(text), mainMenuButton()], text);
 }
 
 /**
@@ -203,13 +190,7 @@ export const RECONNECTED_TEXT =
   "✅ Reconnected. ReactPing has your latest permissions and your reaction DMs keep working. Type `/reactping` for the menu.";
 
 /** The test result page: success opens the right DM; failure offers a retry and a report. `app` is from Slack's signed payload. */
-export function testResult(
-  site: string,
-  team: string,
-  app: string | undefined,
-  sent: boolean,
-  admin = false,
-): SlackMessage {
+export function testResult(site: string, team: string, app: string | undefined, sent: boolean): SlackMessage {
   if (!sent) {
     const text = "⚠️ Couldn't send your test notification.";
     return page(
@@ -221,15 +202,31 @@ export function testResult(
         button("Report a problem", "rp_feedback", { url: feedbackLink(site, "slack_menu") }),
         mainMenuButton(),
       ],
-      { fallback: text, admin },
+      text,
     );
   }
   const text = "✅ Test notification sent!";
   const open = app
     ? [button("Open DM ↗", "rp_open", { url: `https://slack.com/app_redirect?app=${app}&team=${team}` })]
     : [];
-  return page(site, "Test notification", [section(text), ...open, mainMenuButton()], { fallback: text, admin });
+  return page(site, "Test notification", [section(text), ...open, mainMenuButton()], text);
 }
+
+/**
+ * A menu page as a modal, for clicks from the Home tab. The page's own header stays as the first block; the modal
+ * title is short because Slack caps it at 24 characters. Its buttons update this modal (views.update).
+ */
+export function menuModal(message: SlackMessage): View {
+  return {
+    type: "modal",
+    callback_id: MENU_MODAL,
+    title: { type: "plain_text", text: "ReactPing" },
+    close: { type: "plain_text", text: "Close" },
+    blocks: message.blocks ?? [section(message.text)],
+  };
+}
+/** Shown while the first page loads: Slack's trigger expires in 3 seconds, before Slack checks can finish. */
+export const LOADING_MODAL = menuModal({ text: "Loading…", blocks: [section("Loading…")] });
 
 /** The destination picker, so the card never lands in ReactPing's own DM. */
 export function shareView(site: string, team: string): View {

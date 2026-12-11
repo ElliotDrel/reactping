@@ -23,7 +23,7 @@ import {
   welcomeText,
 } from "./messages.ts";
 import { createOAuthState, OAUTH_STATE_TTL_SECONDS, verifyOAuthState } from "./oauth-state.ts";
-import { createEngagement, responseUrl, type Interaction, type MentionEvent } from "./engagement.ts";
+import { createEngagement, menuModalId, responseUrl, type Interaction, type MentionEvent } from "./engagement.ts";
 import { installLink, RECONNECTED_TEXT, welcomeMenu } from "./menu.ts";
 import { resultPage, statsImage } from "./pages.ts";
 import {
@@ -607,13 +607,10 @@ export function createHandler(deps: Deps | null): Handler {
     const inviteAction = payload.actions?.[0]?.action_id;
     if (valid && typeof inviteAction === "string" && inviteAction.startsWith("rp_invite_")) {
       background("invite_action", () =>
-        invites.action(
-          teamId,
-          userId,
-          inviteAction,
-          payload.actions?.[0]?.value,
-          responseUrl(payload.response_url) ?? undefined,
-        ),
+        invites.action(teamId, userId, inviteAction, payload.actions?.[0]?.value, {
+          response: responseUrl(payload.response_url),
+          view: menuModalId(payload),
+        }),
       );
       return plain(200);
     }

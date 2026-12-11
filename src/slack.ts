@@ -75,7 +75,11 @@ export interface SlackApi {
     message: SlackMessage,
     threadTs?: string,
   ): Promise<void>;
-  openView(botToken: string, triggerId: string, view: View): Promise<void>;
+  /** Opens a modal; returns its view ID so later pages can update it in place. */
+  openView(botToken: string, triggerId: string, view: View): Promise<string | undefined>;
+  /** Opens a modal on top of the one the click came from. */
+  pushView(botToken: string, triggerId: string, view: View): Promise<void>;
+  updateView(botToken: string, viewId: string, view: View): Promise<void>;
   /** Answers through a Slack response URL from a command, button, or modal. */
   respond(
     url: string,
@@ -233,7 +237,13 @@ export function createSlackApi(options: {
       );
     },
     async openView(botToken, triggerId, view) {
-      await call(() => client.views.open({ token: botToken, trigger_id: triggerId, view }));
+      return (await call(() => client.views.open({ token: botToken, trigger_id: triggerId, view }))).view?.id;
+    },
+    async pushView(botToken, triggerId, view) {
+      await call(() => client.views.push({ token: botToken, trigger_id: triggerId, view }));
+    },
+    async updateView(botToken, viewId, view) {
+      await call(() => client.views.update({ token: botToken, view_id: viewId, view }));
     },
     async respond(url, message, { visibility, replaceOriginal = false }) {
       const res = await (options.fetch ?? fetch)(url, {

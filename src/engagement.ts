@@ -11,8 +11,11 @@ import {
   connectPage,
   installCard,
   installLink,
+  LOADING_MODAL,
   MENU_ACTION,
+  MENU_MODAL,
   mainMenu,
+  menuModal,
   SHARE_ACTION,
   SHARE_MODAL,
   SHARE_PICK_ACTION,
@@ -40,6 +43,8 @@ interface Context {
   response?: string;
   /** A button on a private menu page: the next page replaces it, so the menu navigates in place. */
   replace?: boolean;
+  /** The menu modal (opened from the Home tab) the next page updates in place. */
+  view?: string;
   /** Admin Configuration shows for admins, and where admin status needs a reconnect to check. */
   admin?: boolean;
 }
@@ -57,6 +62,8 @@ export interface Interaction {
   container?: { channel_id?: unknown; thread_ts?: unknown; is_ephemeral?: unknown } | null;
   message?: { thread_ts?: unknown } | null;
   view?: {
+    id?: unknown;
+    type?: unknown;
     callback_id?: unknown;
     state?: { values?: { destination?: { conversation?: { selected_conversation?: unknown } } } };
   } | null;
@@ -83,6 +90,12 @@ const channelName = (value: unknown) => {
   return !name || name === "directmessage" || name === "privategroup" || name.startsWith("mpdm-") ? undefined : name;
 };
 const MENU_ACTIONS = new Set<unknown>([TEST_ACTION, SHARE_ACTION, SHARE_PICK_ACTION, ...Object.values(MENU_ACTION)]);
+
+/** The ID of ReactPing's menu modal when the click came from inside it. */
+export function menuModalId(payload: Interaction): string | undefined {
+  const view = payload.view;
+  return view?.type === "modal" && view.callback_id === MENU_MODAL ? opt(view.id, /^V[A-Z0-9]{1,31}$/) : undefined;
+}
 
 /** Only Slack's own response hosts, so a forged payload can't turn ReactPing into a request proxy. */
 export function responseUrl(value: unknown): string | undefined {
@@ -112,10 +125,20 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
   const postIn = (ctx: Context) => (canPostHere(ctx) ? { name: ctx.channelName } : undefined);
 
   /**
-   * Private to the requester. A click on a menu page replaces that page; otherwise Slack's ephemeral response, else
-   * (or if that fails) an ephemeral bot message. A click from the Home tab (no channel or response URL) gets a DM.
+   * Private to the requester. A click from the Home tab updates its menu modal. A click on a menu page replaces that
+   * page; otherwise Slack's ephemeral response, else (or if that fails) an ephemeral bot message, else a DM.
    */
   async function reply(ctx: Context, message: SlackMessage): Promise<void> {
+    if (ctx.view) {
+      const bot = await store.workspaceBot(ctx.team);
+      const updated =
+        bot &&
+        (await slack.updateView(bot, ctx.view, menuModal(message)).then(
+          () => true,
+          (error: unknown) => (failed("update_modal")(error), false),
+        ));
+      if (updated) return;
+    }
     if (ctx.replace && ctx.response) {
       const replaced = await slack.respond(ctx.response, message, { replaceOriginal: true }).then(
         () => true,
@@ -162,21 +185,21 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       }
     } catch (error) {
       failed("share")(error);
-      return reply(ctx, shareResult(site, ctx.team, false, ctx.admin));
+      return reply(ctx, shareResult(site, ctx.team, false));
     }
-    await reply(ctx, shareResult(site, ctx.team, true, ctx.admin));
+    await reply(ctx, shareResult(site, ctx.team, true));
   }
 
   /** Sends the test DM with the same token real notifications use, and records nothing as a real reaction. */
   async function test(ctx: Context): Promise<void> {
     const installation = await store.get(ctx.team, ctx.user);
-    if (!installation) return reply(ctx, connectPage(site, ctx.team, false, ctx.admin));
+    if (!installation) return reply(ctx, connectPage(site, ctx.team, false));
     let sent = true;
     await slack.postMessage(installation.botToken, ctx.user, TEST_TEXT).catch((error: unknown) => {
       failed("test")(error);
       sent = false;
     });
-    await reply(ctx, testResult(site, ctx.team, ctx.app, sent, ctx.admin));
+    await reply(ctx, testResult(site, ctx.team, ctx.app, sent));
   }
 
   async function command(ctx: Context, word: string): Promise<void> {
@@ -184,10 +207,10 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
     ctx.admin = role !== "member";
     if (word === "admin") return admin(ctx, role);
     if (word === "share" || word === "invite" || word === "invites")
-      return reply(ctx, sharePage(site, ctx.team, postIn(ctx), ctx.admin));
+      return reply(ctx, sharePage(site, ctx.team, postIn(ctx)));
     if (word === "test") return test(ctx);
     if (word === "install")
-      return reply(ctx, connectPage(site, ctx.team, Boolean(await store.get(ctx.team, ctx.user)), ctx.admin));
+      return reply(ctx, connectPage(site, ctx.team, Boolean(await store.get(ctx.team, ctx.user))));
     await menu(ctx, word !== "" && word !== "help");
   }
 
@@ -261,31 +284,36 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
       ctx.response = responseUrl(payload.response_url);
       // Pages are private messages; buttons on other messages (the welcome DM) open a new page below them.
       ctx.replace = payload.container?.is_ephemeral === true;
+      ctx.view = menuModalId(payload);
+      const bot = await store.workspaceBot(team);
+      const trigger = typeof payload.trigger_id === "string" ? payload.trigger_id : undefined;
 
-      // In any DM (including ReactPing's own) or the Home tab, pick where to share instead of posting here.
+      // In any DM (including ReactPing's own), the Home tab, or the menu modal, pick where to share instead.
       if (action === SHARE_PICK_ACTION || (action === SHARE_ACTION && !canPostHere(ctx))) {
-        const bot = await store.workspaceBot(team);
-        const trigger = typeof payload.trigger_id === "string" ? payload.trigger_id : undefined;
+        const view = shareView(site, team);
         const opened =
           bot && trigger
-            ? await slack.openView(bot, trigger, shareView(site, team)).then(
+            ? await (ctx.view ? slack.pushView(bot, trigger, view) : slack.openView(bot, trigger, view)).then(
                 () => true,
                 (error: unknown) => (failed("open_modal")(error), false),
               )
             : false;
-        if (!opened)
-          background(async () => {
-            ctx.admin = (await invites.role(team, user)) !== "member";
-            await reply(ctx, shareResult(site, team, false, ctx.admin));
-          });
+        if (!opened) background(() => reply(ctx, shareResult(site, team, false)));
         return true;
       }
+      // From the Home tab, pages open in a modal. Slack's trigger expires in 3 seconds, before the page can be built,
+      // so a loading modal opens now and the page replaces it.
+      if (payload.view?.type === "home" && bot && trigger)
+        ctx.view = await slack.openView(bot, trigger, LOADING_MODAL).catch((error: unknown) => {
+          failed("open_menu_modal")(error);
+          return undefined;
+        });
       background(async () => {
         const role = await invites.role(team, user);
         ctx.admin = role !== "member";
         if (action === TEST_ACTION) return test(ctx);
         if (action === SHARE_ACTION) return share(ctx);
-        if (action === MENU_ACTION.share) return reply(ctx, sharePage(site, team, postIn(ctx), ctx.admin));
+        if (action === MENU_ACTION.share) return reply(ctx, sharePage(site, team, postIn(ctx)));
         if (action === MENU_ACTION.admin) return admin(ctx, role);
         await menu(ctx);
       });
