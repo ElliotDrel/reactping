@@ -111,7 +111,8 @@ export function responseUrl(value: unknown): string | undefined {
   }
 }
 
-export function createEngagement(store: Store, slack: SlackApi, site: string) {
+export function createEngagement(store: Store, slack: SlackApi, site: string, verification = false) {
+  const slashCommand = verification ? "/reactping_test" : "/reactping";
   const invites = createInvites(store, slack, site);
   const failed = (step: string) => (error: unknown) =>
     log("warn", "engagement_failed", { step, error: classifySlackError(error).message });
@@ -230,7 +231,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string) {
     async slash(form: URLSearchParams): Promise<void> {
       const team = form.get("team_id");
       const user = form.get("user_id");
-      if (form.get("command") !== "/reactping" || !is(team, TEAM_ID) || !is(user, USER_ID)) return;
+      if (form.get("command") !== slashCommand || !is(team, TEAM_ID) || !is(user, USER_ID)) return;
       if (form.get("is_enterprise_install") === "true") return;
       const response = responseUrl(form.get("response_url"));
       if (!response) return;
