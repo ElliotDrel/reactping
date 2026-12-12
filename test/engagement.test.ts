@@ -294,7 +294,7 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     await app.settle();
     assert.equal(app.slack.calls.length, 0);
 
-    app = startApp(db.pool(), { verificationCommand: true });
+    app = startApp(db.pool(), { ...app.config, verificationCommand: true });
     await slash("UAUTHOR", "");
     await app.settle();
     assert.equal(app.slack.calls.length, 0);
