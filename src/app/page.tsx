@@ -1,6 +1,6 @@
 import { publicStats } from "../public-stats.ts";
 import { UsageStats } from "./usage-stats.tsx";
-import { Footer, Header, pageMetadata, SITE_URL, SOCIAL_CARD } from "./site.tsx";
+import { Footer, Header, pageMetadata, SITE_URL } from "./site.tsx";
 
 const DESCRIPTION =
   "Get a DM when someone reacts to your Slack message. See who reacted, which emoji they used, and jump back to the conversation. Free forever.";
@@ -38,7 +38,7 @@ const STRUCTURED_DATA = {
       description: DESCRIPTION,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Slack",
-      image: SOCIAL_CARD,
+      image: `${SITE_URL}/logo.png`,
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       license: "https://opensource.org/licenses/MIT",

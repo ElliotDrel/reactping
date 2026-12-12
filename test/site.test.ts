@@ -328,6 +328,7 @@ describe("website", () => {
     const app = byType("WebApplication");
     assert.equal(app.description, /name="description"\s+content="([^"]+)"/.exec(page)![1]);
     assert.equal(app.offers.price, "0");
+    assert.equal(app.image, "https://reactping.com/logo.png");
     assert.match(page, /Free forever/);
     // llms.txt may only point at pages that exist and are indexable.
     const sitemap = read("public/sitemap.xml");

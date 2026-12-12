@@ -6,15 +6,25 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 
 const root = new URL("../", import.meta.url);
-const source = await readFile(new URL("public/assets/favicon.svg", root), "utf8");
-// PNG/ICO are fixed-color fallbacks; only the SVG follows the browser theme.
-const light = source.replace(/<style>[\s\S]*?<\/style>/, "");
-const artwork = /<g id="mark">([\s\S]*?)<\/g>/.exec(light)?.[1];
-if (!artwork) throw new Error("favicon.svg must contain the mark group");
-const square = light.replace('rx="8"', "");
-const maskable = square.replace('<g id="mark">', '<g id="mark" transform="translate(4.8 4.8) scale(0.7)">');
+const logo = await readFile(new URL("logo.svg", root), "utf8");
+const background = '<rect width="32" height="32" fill="#ffffff"/>';
+const square = logo.replace("<path", background + "<path");
+// Keep artwork inside the central 40%-radius circle, even with a round launcher mask.
+const maskable = square
+  .replace("<path", '<g transform="translate(6.4 6.4) scale(0.6)"><path')
+  .replace("</svg>", "</g></svg>");
+const favicon = logo.replace(
+  "<path",
+  `<style>
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #ffffff; }
+    }
+  </style>
+  <rect width="32" height="32" rx="8" fill="none"/>
+  <path`,
+);
 const monochrome = (color) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${artwork.replace(/(?:fill|stroke)="#[a-fA-F0-9]+"/g, (attr) => attr.replace(/#[a-fA-F0-9]+/, color))}</svg>\n`;
+  logo.replace(/(?:fill|stroke)="#[a-fA-F0-9]+"/g, (attr) => attr.replace(/#[a-fA-F0-9]+/, color));
 // The source viewBox is 32 units. Rasterize at 2x the target, then downsample;
 // never enlarge a smaller bitmap if the source or density changes.
 const png = (svg, size) =>
@@ -23,7 +33,13 @@ const png = (svg, size) =>
     .png()
     .toBuffer();
 const outputs = new Map();
-outputs.set("public/assets/favicon-96x96.png", await png(light, 96));
+const thumbnail = await png(logo, 480);
+outputs.set("logo.png", thumbnail);
+outputs.set("public/logo.png", thumbnail);
+outputs.set("public/logo.svg", Buffer.from(logo));
+outputs.set("public/assets/favicon.svg", Buffer.from(favicon));
+outputs.set("slack-app-icon.png", await png(square, 1024));
+outputs.set("public/assets/favicon-96x96.png", await png(logo, 96));
 for (const size of [152, 167, 180]) {
   const image = await png(square, size);
   outputs.set(
@@ -45,7 +61,7 @@ outputs.set("public/assets/icon-monochrome-512x512.png", await png(monochrome("#
 // BGRA pixels run bottom-to-top; the DIB height includes both color and mask planes.
 const frames = [];
 for (const size of [16, 32, 48, 64]) {
-  const pixels = await sharp(await png(light, size))
+  const pixels = await sharp(await png(logo, size))
     .ensureAlpha()
     .raw()
     .toBuffer();
@@ -92,7 +108,7 @@ outputs.set("public/favicon.ico", Buffer.concat([directory, ...frames.map(({ fra
 // The production CSP must permit exactly the adaptive SVG's inline CSS.
 const config = await readFile(new URL("vercel.json", root), "utf8");
 const hash = createHash("sha256")
-  .update(/<style>([\s\S]*?)<\/style>/.exec(source)[1])
+  .update(/<style>([\s\S]*?)<\/style>/.exec(favicon)[1])
   .digest("base64");
 const updated = config.replace(/style-src 'self'(?: 'sha256-[^']+')?;/, "style-src 'self' 'sha256-" + hash + "';");
 outputs.set("vercel.json", Buffer.from(updated));
@@ -115,4 +131,4 @@ for (const [path, data] of outputs) {
   }
 }
 if (stale) process.exitCode = 1;
-else console.log(`${check ? "Verified" : "Generated"} ${outputs.size} derived files from favicon.svg.`);
+else console.log(`${check ? "Verified" : "Generated"} ${outputs.size} derived files from logo.svg.`);

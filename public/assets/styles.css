@@ -157,16 +157,6 @@ a:hover {
   text-decoration: none;
 }
 
-.logo {
-  fill: var(--ink);
-}
-
-.logo-dot {
-  fill: var(--react);
-  stroke: var(--paper);
-  stroke-width: 2.5;
-}
-
 /*
  * Links to other pages are buttons (Elliot, Nov 17), except the header's text links; test/site.test.ts enforces it.
  */

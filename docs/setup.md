@@ -84,14 +84,16 @@ If a required variable is missing or invalid, the function logs the variable nam
 
 ## Website icons
 
-The logo geometry and light/dark palettes live in `public/assets/favicon.svg`. Run `npm run icons:generate` after changing it; `npm run icons:check` is part of local checks and CI and rejects missing or stale exports. The generator uses Sharp, pinned as a direct development dependency, rasterizes at twice each target resolution before downsampling without upscaling, and also updates the CSP hash that permits the SVG's embedded theme CSS. It does not add a broad inline-style exception.
+The blue speech bubble and yellow dot in `logo.svg` are the source for the repo and site. The README uses the transparent 480 px `logo.png`. The site serves both at `/logo.svg` and `/logo.png`. The homepage identifies the PNG as the app image and keeps the wide card for social previews. Run `npm run icons:generate` after changing it; `npm run icons:check` is part of local checks and CI and rejects missing or stale exports. The generator uses Sharp, pinned as a direct development dependency, rasterizes at twice each target resolution before downsampling without upscaling, and also updates the CSP hash that permits the SVG's embedded theme CSS. It does not add a broad inline-style exception.
 
-- Browser tabs: adaptive SVG, 96 px PNG, and root `/favicon.ico` containing 16/32/48/64 px legacy frames. The SVG keeps the existing colors on light themes and uses a lighter blue tile with a navy bubble on dark themes.
+- Browser tabs: adaptive SVG, 96 px PNG, and root `/favicon.ico` containing 16/32/48/64 px legacy frames. The SVG adds a white tile behind the blue bubble on dark themes.
 - Apple home-screen shortcuts: opaque, square 180 px iPhone and 152/167 px iPad icons. The OS supplies the rounded corners. Root `/apple-touch-icon.png` is declared explicitly; the old `/assets/apple-touch-icon.png` remains available.
 - Android and desktop shortcuts: 192/512 px color icons, separate maskable versions with all artwork inside the central 40%-radius safe circle, and a monochrome icon declared in `site.webmanifest`.
 - Safari pinned tabs: a black SVG mask, tinted with the brand blue by the browser. Transparent black and white logo exports are also available at `/assets/logo-black.svg` and `/assets/logo-white.svg`.
 
 `src/site-icons.ts` supplies the same links to the Next layout and standalone connection/feedback result pages. The manifest leaves display mode at the browser default: ReactPing is a Slack app, and saving the website does not add offline functionality or a separate web app.
+
+The generator also exports the opaque 1024 px `slack-app-icon.png`. Updating this file leaves installed Slack apps unchanged.
 
 Verification covers exported dimensions and opacity, maskable crop safety, ICO directory integrity, every built page/result page's links, and the production CSP hash. Browser-emulated light/dark and mobile views do not replace testing an actual iOS/Android home-screen installation.
 
