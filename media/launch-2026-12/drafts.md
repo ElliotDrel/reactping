@@ -1,4 +1,4 @@
-﻿# ReactPing launch drafts
+# ReactPing launch drafts
 
 These are earlier versions for future campaigns. Use [the approved copy](README.md) for the December launch. The launch video before this campaign is in Git history. Do not reuse old permission counts or tester names.
 

@@ -1,4 +1,4 @@
-﻿# Marketplace submission notes
+# Marketplace submission notes
 
 Working answers for future submissions. Recheck against the app and its [privacy policy](https://reactping.com/privacy) before reuse. The separate installation and uninstall walkthrough is for reviewers only.
 
