@@ -28,6 +28,30 @@ It's free forever and [open source](https://github.com/ElliotDrel/reactping). I 
 
 I'd love to hear how you use reactions at work. Are there any reactions you'd specifically want to be notified about, or would you want them all?
 
+### Product categories and links
+
+Productivity, Team collaboration software and Slack apps. The open-source checkbox is separate from the Open Source launch tag.
+
+- [Website](https://reactping.com)
+- [Source code](https://github.com/ElliotDrel/reactping)
+- [How it works](https://reactping.com/how-it-works)
+- [Help](https://reactping.com/help)
+- [Security](https://reactping.com/security)
+
+### Built With founder reviews
+
+**Slack**
+
+I ask people to react with 🙋 if they’re coming to an event. I wanted to know who said yes without scrolling back through the channel. Slack’s API lets ReactPing send me a DM with their name and a link to the original question. Nobody else has to install anything.
+
+**Supabase**
+
+The same person can use ReactPing in two Slack workspaces and disconnect from just one. With Postgres on Supabase, I can use the workspace ID and the member ID together as the key for each connection. That keeps the two accounts separate.
+
+**Vercel**
+
+ReactPing started out with a dashboard and a separate login. I deleted both. Now the website and the code that handles Slack events live in one Next.js project on Vercel. I can ship a change to the install page and its Slack callback together.
+
 ## Slack Marketplace
 
 **Short description**
