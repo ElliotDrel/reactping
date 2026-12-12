@@ -1,58 +1,12 @@
 # ReactPing launch, December 2026
 
-Product Hunt confirmed [ReactPing](https://www.producthunt.com/products/reactping?launch=reactping) for Sunday, December 13, 2026 at 12:01 a.m. Pacific (3:01 a.m. Eastern). See the [submission notes](marketplace.md) for the separate Slack review.
-
 ## Product Hunt
 
-**Tagline**
-
-Reaction notifications for Slack
-
-**Description**
-
-Reactions get lost in busy Slack channels. ReactPing sends you a DM with who reacted, the emoji, and a link back to your message. Free forever and open source.
-
-### Maker comment
-
-Hey everyone, I'm Elliot.
-
-I ask people to react to messages in Slack all the time. Usually I'm trying to figure out who's coming to something or getting people to vote on a date. By the time people respond, I've already scrolled past the message.
-
-I figured getting a DM when someone reacted would be pretty simple to build.
-
-Four weeks and three versions later, I had built and deleted an entire dashboard, a login system and an inbox that combined reactions across workspaces. Somewhere along the way I'd given myself another place to check for notifications.
-
-The version I ended up shipping lives entirely inside Slack. You connect your account once per workspace and your teammates don't need to install anything.
-
-It's free forever and [open source](https://github.com/ElliotDrel/reactping). I also wrote about [what it took to build](https://elliotdrel.com/blog/building-reactping) if you're curious about the technical side.
-
-I'd love to hear how you use reactions at work. Are there any reactions you'd specifically want to be notified about, or would you want them all?
-
-### Product categories and links
-
-Productivity, Team collaboration software and Slack apps. The open-source checkbox is separate from the Open Source launch tag.
-
-- [Website](https://reactping.com)
-- [Source code](https://github.com/ElliotDrel/reactping)
-- [How it works](https://reactping.com/how-it-works)
-- [Help](https://reactping.com/help)
-- [Security](https://reactping.com/security)
-
-### Built With founder reviews
-
-**Slack**
-
-Slack’s API made sending DMs the easiest part of building ReactPing.
-
-**Supabase**
-
-Supabase is the easiest way I’ve found to get Postgres up and running.
-
-**Vercel**
-
-Vercel is hands down the easiest way to deploy a Next.js app.
+[December launch record](product-hunt.md) · [Listing copy](product-hunt.md#listing-copy) · [Maker comment](product-hunt.md#maker-comment) · [Built With](product-hunt.md#built-with-founder-reviews) · [Gallery and video](product-hunt.md#media) · [Review](product-hunt.md#maker-review) · [AI answers](product-hunt.md#ai-questions)
 
 ## Slack Marketplace
+
+[Submission notes](marketplace.md)
 
 **Short description**
 
