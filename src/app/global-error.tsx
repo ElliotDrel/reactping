@@ -16,7 +16,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
       <body>
         <main className="page wrap">
           <h1>We couldn't load this page.</h1>
-          <p>Refresh the page to try again. If it still won't load, email us.</p>
+          <p>Refresh the page to try again. If it still won't load, email friends@reactping.com.</p>
           <div className="actions">
             <a className="btn" href="/">
               Back to ReactPing
