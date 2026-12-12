@@ -35,17 +35,17 @@ Reactions get lost in busy Slack channels. ReactPing sends you a DM with who rea
 
 Hey everyone, I'm Elliot.
 
-I ask people to react to messages in Slack all the time. Usually I'm trying to figure out who's coming to something or getting people to vote on a date. By the time people respond, I've already scrolled past the message.
+Ever ask someone in Slack, "Can I send this to the client?" They react with a 👍, but you miss it.
 
-I figured getting a DM when someone reacted would be pretty simple to build.
+At your next meeting they ask, "Why didn't you send it?"
 
-Four weeks and three versions later, I had built and deleted an entire dashboard, a login system and an inbox that combined reactions across workspaces. Somewhere along the way I'd given myself another place to check for notifications.
+"I was waiting for you to say yes."
 
-The version I ended up shipping lives entirely inside Slack. You connect your account once per workspace and your teammates don't need to install anything.
+I built ReactPing for this. When someone reacts to your message, you get a DM in Slack.
 
-It's free forever and [open source](https://github.com/ElliotDrel/reactping). I also wrote about [what it took to build](https://elliotdrel.com/blog/building-reactping) if you're curious about the technical side.
+It's free forever and open source. https://github.com/ElliotDrel/reactping
 
-I'd love to hear how you use reactions at work. Are there any reactions you'd specifically want to be notified about, or would you want them all?
+Does a 👍 count as a yes on your team?
 
 ## Built With founder reviews
 
