@@ -39,7 +39,7 @@ const STRUCTURED_DATA = {
       description: DESCRIPTION,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Slack",
-      image: `${SITE_URL}/assets/social-card.png?v=2`,
+      image: `${SITE_URL}/logo.png`,
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       license: "https://opensource.org/licenses/MIT",

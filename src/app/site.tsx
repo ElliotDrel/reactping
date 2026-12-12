@@ -33,10 +33,7 @@ export function Header({ nav = true }: { nav?: boolean }) {
       </a>
       <header className="site-header wrap">
         <a className="brand" href="/" aria-label="ReactPing home">
-          <svg className="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
-            <path d="M6 5h20a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H14l-6.5 5v-5H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" />
-            <circle className="logo-dot" cx="23" cy="9.5" r="5" />
-          </svg>
+          <img src="/logo.svg" width="28" height="28" alt="" />
           <span>ReactPing</span>
         </a>
         {nav && (
