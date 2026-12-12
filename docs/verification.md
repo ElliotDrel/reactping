@@ -193,6 +193,7 @@ Pending live checks in Slack (desktop first, then mobile), each needing a real c
 - Admin Configuration in a workspace without `users:read`: read-only status and Reconnect; after approving, `/reactping admin` shows the controls.
 - Invite from Admin Configuration in a test workspace: invitations arrive, the page moves members to Invited, and "Last invitations sent" shows.
 - An older admin message's Send invitations (`rp_invite_confirm`) only opens the page.
+- On the next authorized channel share, confirm that the card shows the sharer's name in plain text and that no new mention appears in the sharer's Slack Activity.
 - A @ReactPing mention in a public channel answers only the person who mentioned it, and a Home tab test failure arrives as a DM.
 
 ### Share attribution

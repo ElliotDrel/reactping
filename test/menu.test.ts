@@ -105,7 +105,7 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
     );
   });
 
-  it("flows 1.2 and 3: one generic install card, with nothing personal in it", () => {
+  it("flows 1.2 and 3: the generic install card supports an optional plain-text byline", () => {
     const card = installCard(SITE, "T1");
     assert.deepEqual(render(card), {
       text: [
