@@ -18,7 +18,10 @@ export const TEST_TEXT =
 export const SHARED_TEXT = "✅ Shared successfully!";
 
 export const section = (text: string): Block => ({ type: "section", text: { type: "mrkdwn", text } });
-export const context = (text: string): Block => ({ type: "context", elements: [{ type: "mrkdwn", text }] });
+export const context = (text: string, type: "mrkdwn" | "plain_text" = "mrkdwn"): Block => ({
+  type: "context",
+  elements: [{ type, text }],
+});
 const availability = context("Free · Already available in this workspace");
 /** One button per actions block, so Slack stacks them vertically like the approved mock. */
 export function button(text: string, action_id: string, extra: { url?: string; style?: "primary" } = {}): Block {
@@ -74,7 +77,7 @@ export function installCard(site: string, team: string, sharedBy?: string): Slac
       ),
       connect(site, team),
       availability,
-      ...(sharedBy ? [context(`Shared by <@${sharedBy}>`)] : []),
+      ...(sharedBy ? [context(`Shared by ${sharedBy}`, "plain_text")] : []),
     ],
   };
 }

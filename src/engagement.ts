@@ -53,7 +53,7 @@ interface Context {
 export interface Interaction {
   type?: unknown;
   team?: { id?: unknown } | null;
-  user?: { id?: unknown; team_id?: unknown } | null;
+  user?: { id?: unknown; team_id?: unknown; name?: unknown; username?: unknown } | null;
   is_enterprise_install?: unknown;
   api_app_id?: unknown;
   trigger_id?: unknown;
@@ -171,8 +171,8 @@ export function createEngagement(store: Store, slack: SlackApi, site: string, ve
   }
 
   /** Posts the public card, naming the sharer, where they asked. Confirms only after Slack accepted it. */
-  async function share(ctx: Context): Promise<void> {
-    const card = installCard(site, ctx.team, ctx.user);
+  async function share(ctx: Context, sharedBy?: string): Promise<void> {
+    const card = installCard(site, ctx.team, sharedBy);
     try {
       const response = responseOutsideThread(ctx);
       if (response) await slack.respond(response, card, { visibility: "in_channel" });
@@ -254,6 +254,10 @@ export function createEngagement(store: Store, slack: SlackApi, site: string, ve
       if (userTeam !== undefined && userTeam !== team) return false;
       const ctx: Context = { team, user, app: opt(payload.api_app_id, APP_ID) };
 
+      const sharedBy = [payload.user?.name, payload.user?.username]
+        .map((value) => (typeof value === "string" ? value.trim() : ""))
+        .find((name) => name && name !== user && name.length <= 255);
+
       if (payload.type === "view_submission" && payload.view?.callback_id === SHARE_MODAL) {
         const destination = payload.view.state?.values?.destination?.conversation?.selected_conversation;
         const target = payload.response_urls?.find((r) => r.channel_id === destination);
@@ -263,7 +267,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string, ve
           if (!response) return log("info", "engagement_unanswered", { reason: "no_destination_url" });
           // The confirmation or fallback link appears privately to the sharer in the conversation they chose.
           const posted = await slack
-            .respond(response, installCard(site, team, user), { visibility: "in_channel" })
+            .respond(response, installCard(site, team, sharedBy), { visibility: "in_channel" })
             .then(
               () => true,
               (error: unknown) => (failed("modal")(error), false),
@@ -314,7 +318,7 @@ export function createEngagement(store: Store, slack: SlackApi, site: string, ve
           const role = await invites.role(team, user);
           ctx.admin = role !== "member";
           if (action === TEST_ACTION) return await test(ctx);
-          if (action === SHARE_ACTION) return await share(ctx);
+          if (action === SHARE_ACTION) return await share(ctx, sharedBy);
           if (action === MENU_ACTION.share) return await reply(ctx, sharePage(site, team, postIn(ctx)));
           if (action === MENU_ACTION.admin) return await admin(ctx, role);
           await menu(ctx);
