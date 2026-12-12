@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Website.** See how a thumbs-up answers a question, follow an RSVP count in a sample DM, and find setup and troubleshooting steps by task. The site now explains all five permissions, what happens to your data when you disconnect, and how to recover from setup and feedback errors.
 
+## [1.19.1] - 2026-12-12
+
+### Fixed
+
+- Shared install cards now show your name in plain text instead of a Slack mention.
+
 ## [1.19.0] - 2026-12-12
 
 ### Added
@@ -268,7 +274,8 @@ Pilot release.
 - **Per person, per workspace.** Each person adds ReactPing for themselves. DMs stay in the workspace where the reaction happened. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 - **Disconnect.** Disconnect from the app's Home tab. Uninstalling the app deletes the workspace's stored tokens. [5f6d336](https://github.com/ElliotDrel/reactping/commit/5f6d336)
 
-[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.19.0...HEAD
+[unreleased]: https://github.com/ElliotDrel/reactping/compare/v1.19.1...HEAD
+[1.19.1]: https://github.com/ElliotDrel/reactping/compare/v1.19.0...v1.19.1
 [1.19.0]: https://github.com/ElliotDrel/reactping/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/ElliotDrel/reactping/compare/v1.17.0...v1.18.0
 [1.17.0]: https://github.com/ElliotDrel/reactping/compare/v1.16.0...v1.17.0

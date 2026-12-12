@@ -35,8 +35,8 @@ export default function Privacy() {
         </p>
         <p>
           ReactPing sends reaction alerts in the same workspace, delivers test DMs and privately answers @mentions,
-          commands and button clicks. If you share an install card, it names you as the person who shared it. You may
-          also get occasional announcements. We don't sell your data or use it for ads.
+          commands and button clicks. When you share an install card, it shows your name in plain text if Slack provides
+          it. You may also get occasional announcements. We don't sell your data or use it for ads.
         </p>
         <p>
           We record connections and disconnections and count reactions handled and DMs sent each hour. These records

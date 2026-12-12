@@ -422,12 +422,20 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     await slash("UAUTHOR", "share", { channel_name: "mpdm-ann--bo-1" });
     await app.settle();
     assert.equal(buttonsOf(app.slack.callsTo("respond")[1]!.args[1])[0], "Post in this channel -> rp_share");
-    await signedAction(app, button("rp_share", { ...ephemeralPage, channel: { id: CHANNEL, name: "general" } }));
+    await signedAction(
+      app,
+      button("rp_share", {
+        ...ephemeralPage,
+        channel: { id: CHANNEL, name: "general" },
+        user: { id: "UAUTHOR", team_id: "T1", name: "UAUTHOR", username: "sam" },
+      }),
+    );
     await app.settle();
     const [, , card, confirmation] = app.slack.callsTo("respond").map((c) => c.args);
     assert.equal((card![2] as { visibility: string }).visibility, "in_channel");
     assert.match(readable(card![1]), /^Never miss a reaction/);
-    assert.match(JSON.stringify(card![1]), /"text":"Shared by <@UAUTHOR>"/);
+    assert.match(JSON.stringify(card![1]), /"type":"plain_text","text":"Shared by sam"/);
+    assert.doesNotMatch(JSON.stringify(card![1]), /UAUTHOR/);
     assert.deepEqual(confirmation![2], { replaceOriginal: true }, "the confirmation replaces the private page");
   });
 
@@ -652,7 +660,7 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     const submission = (selected: string, response_url = chosen) => ({
       type: "view_submission",
       team: { id: "T1" },
-      user: { id: "UAUTHOR", team_id: "T1" },
+      user: { id: "UAUTHOR", team_id: "T1", name: " Sam Lee ", username: "sam" },
       view: {
         callback_id: "rp_share_destination",
         state: { values: { destination: { conversation: { selected_conversation: selected } } } },
@@ -662,6 +670,10 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     const res = await signedAction(app, submission("C0CHOSEN"));
     assert.equal(res.status, 200);
     assert.equal(await res.text(), "", "an empty 200 closes the modal");
+    await app.settle();
+    const card = app.slack.callsTo("respond")[0]!.args[1];
+    assert.match(JSON.stringify(card), /"type":"plain_text","text":"Shared by Sam Lee"/);
+    assert.doesNotMatch(JSON.stringify(card), /UAUTHOR/);
     await signedAction(app, submission("C0OTHER"));
     await signedAction(app, submission("C0CHOSEN", "https://evil.test/app/T1/1/x"));
     await app.settle();
@@ -673,6 +685,20 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
       ],
     );
     assert.equal(app.slack.callsTo("postMessage").length, 0);
+
+    await signedAction(app, { ...submission("C0CHOSEN"), user: { id: "UAUTHOR", name: "x".repeat(256) } });
+    await app.settle();
+    const unnamedCard = app.slack.callsTo("respond")[2]!.args[1];
+    assert.match(readable(unnamedCard), /^Never miss a reaction/);
+    assert.doesNotMatch(JSON.stringify(unnamedCard), /Shared by|UAUTHOR/);
+  });
+
+  it("shares without a byline when Slack supplies no usable name", async () => {
+    await signedAction(app, button("rp_share", { user: { id: "UAUTHOR", name: " ", username: "UAUTHOR" } }));
+    await app.settle();
+    const card = app.slack.callsTo("respond")[0]!.args[1];
+    assert.match(readable(card), /^Never miss a reaction/);
+    assert.doesNotMatch(JSON.stringify(card), /Shared by|UAUTHOR/);
   });
 
   it("ignores buttons from another workspace's user, unknown actions, and Enterprise installs", async () => {

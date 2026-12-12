@@ -183,14 +183,19 @@ A local harness rendered four states to the verification app owner's DM through 
 
 Block Kit Builder (Slack's own renderer, in a signed-in browser, no app or workspace data involved) showed that blocks inside a colored attachment collapse behind "Show more" after about five rows and that a header block there renders as small bold text, so the planned brand-color bar was dropped for plain top-level blocks.
 
-Automated checks only: signed synthetic commands, events, and button payloads against disposable PostgreSQL, with Slack mocked. No live Slack behavior is claimed here. They cover the main menu with Admin Configuration only for admins, `admin` falling back to the menu for non-admins, `share`/`invite`/`invites` opening one share page, `install` opening the connect page, the help line for unknown words, in-place replacement from ephemeral pages with a fallback to a new private message, new private pages from the welcome DM, the Home tab DMing the admin page, the read-only reconnect page where `users:read` is missing, page styling (header, dividers, footer), member grouping that never depends on opt-outs (including a rate-limited round), first-invitations-only rounds restarted from roster page 1, the member-list failure fallback after a send, and scan cancellation only when the bot token is unchanged.
+Automated checks only: signed synthetic commands, events, and button payloads against disposable PostgreSQL, with Slack mocked. No live Slack behavior is claimed here. They cover the main menu with Admin Configuration only for admins, `admin` falling back to the menu for non-admins, `share`/`invite`/`invites` opening one share page, `install` opening the connect page, the help line for unknown words, in-place replacement from ephemeral pages with a fallback to a new private message, new private pages from the welcome DM, the Home tab opening the admin modal, the read-only reconnect page where `users:read` is missing, page styling (header, dividers, footer), member grouping that never depends on opt-outs (including a rate-limited round), first-invitations-only rounds restarted from roster page 1, the member-list failure fallback after a send, and scan cancellation only when the bot token is unchanged.
 
 Pending live checks in Slack (desktop first, then mobile), each needing a real command or click:
 
 - `/reactping` in a channel and a DM: the page renders with the header, dividers, and footer, on desktop and mobile.
 - Each button replaces the same ephemeral message (Share, Main menu, Admin Configuration, Test), including a menu opened by @ReactPing inside a thread.
-- Welcome DM Admin Configuration opens a new private page and the welcome stays; Home tab Admin Configuration arrives as a DM and its toggles update that DM.
+- Welcome DM Admin Configuration opens a new private page and the welcome stays; Home tab Admin Configuration opens a modal and its toggles update that modal.
 - Admin Configuration in a workspace without `users:read`: read-only status and Reconnect; after approving, `/reactping admin` shows the controls.
 - Invite from Admin Configuration in a test workspace: invitations arrive, the page moves members to Invited, and "Last invitations sent" shows.
 - An older admin message's Send invitations (`rp_invite_confirm`) only opens the page.
-- Post in #channel shows the channel's name, posts the card for everyone with "Shared by @user", and whether that line notifies the sharer. A @ReactPing mention in a public channel answers only the person who mentioned it, and a Home tab test failure arrives as a DM.
+- On the next authorized channel share, confirm that the card shows the sharer's name in plain text and that no new mention appears in the sharer's Slack Activity.
+- A @ReactPing mention in a public channel answers only the person who mentioned it, and a Home tab test failure arrives as a DM.
+
+### Share attribution
+
+On December 11, 2026, before the fix, a live Slack desktop channel share posted one install card, confirmed privately and preselected the right workspace. The byline created a Slack Activity mention for the sharer. Automated tests cover the plain-text replacement for both the channel button and destination picker, with no live post after the change.

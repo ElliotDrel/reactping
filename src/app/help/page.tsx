@@ -77,7 +77,8 @@ export default function Help() {
           </li>
         </ul>
         <p>
-          The card says who shared it. Each teammate selects <strong>Connect</strong> to get their own notifications.
+          If Slack provides your name, the card shows it in plain text without tagging you. Each teammate selects{" "}
+          <strong>Connect</strong> to get their own notifications.
         </p>
         <figure className="shot">
           <a className="shot-link" href="/assets/help/share.webp">

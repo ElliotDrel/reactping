@@ -49,9 +49,10 @@ export default function Security() {
 
         <h2>Who can see my notifications?</h2>
         <p>
-          ReactPing sends reaction DMs only to the author in the same workspace. Menu replies are private. A shared card
-          names you. Everyone in the channel can see it, whether you post there directly or choose the channel under{" "}
-          <strong>Send to someone</strong>. If you choose a person, the card stays in your conversation with them.
+          ReactPing sends reaction DMs only to the author in the same workspace. Menu replies are private. If Slack
+          provides your name, the shared card shows it in plain text without tagging you. Everyone in the channel can
+          see it, whether you post there directly or choose the channel under <strong>Send to someone</strong>. If you
+          choose a person, the card stays in your conversation with them.
         </p>
         <h2>What can admins see?</h2>
         <p>
@@ -70,7 +71,7 @@ export default function Security() {
           <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L436-L440`}>
             See new-member invitations
           </a>
-          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L114-L331`}>
+          <a className="btn btn-quiet btn-small" href={`${CODE}src/engagement.ts#L114-L335`}>
             See mention and command handling
           </a>
           <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L178-L295`}>

@@ -105,7 +105,7 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
     );
   });
 
-  it("flows 1.2 and 3: one generic install card, with nothing personal in it", () => {
+  it("flows 1.2 and 3: the generic install card supports an optional plain-text byline", () => {
     const card = installCard(SITE, "T1");
     assert.deepEqual(render(card), {
       text: [
@@ -116,10 +116,14 @@ describe("approved Slack menus (issue #5, December 2026 redesign)", () => {
       context: ["Free · Already available in this workspace"],
     });
     assert.doesNotMatch(JSON.stringify(card), /U[A-Z0-9]{6,}|xox/);
-    assert.deepEqual(render(installCard(SITE, "T1", "UAUTHOR")).context, [
+    assert.deepEqual(render(installCard(SITE, "T1", "Sam")).context, [
       "Free · Already available in this workspace",
-      "Shared by <@UAUTHOR>",
+      "Shared by Sam",
     ]);
+    assert.deepEqual(installCard(SITE, "T1", "<@UOTHER>").blocks?.at(-1), {
+      type: "context",
+      elements: [{ type: "plain_text", text: "Shared by <@UOTHER>" }],
+    });
   });
 
   it("the share page posts here only outside DMs, picks a destination, and shows a copyable link", () => {
