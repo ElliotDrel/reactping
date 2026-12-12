@@ -14,6 +14,22 @@ const manifest = JSON.parse(read("public/site.webmanifest").toString()) as {
 };
 
 describe("website icons", () => {
+  it("uses the blue bubble and yellow dot for the repo and public logo", async () => {
+    assert.match(read("README.md").toString(), /src="logo\.png"/);
+    assert.deepEqual(read("logo.png"), read("public/logo.png"));
+    assert.deepEqual(read("logo.svg"), read("public/logo.svg"));
+    const { data, info } = await sharp(read("logo.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.equal(info.width, 480);
+    assert.equal(info.height, 480);
+    const pixel = (x: number, y: number) => {
+      const start = 4 * (y * info.width + x);
+      return [...data.subarray(start, start + 4)];
+    };
+    assert.deepEqual(pixel(150, 180), [31, 75, 255, 255]);
+    assert.deepEqual(pixel(345, 135), [255, 225, 77, 255]);
+    assert.equal(pixel(0, 0)[3], 0);
+  });
+
   it("serves the same complete icon set on every built page and standalone result", async () => {
     const built = new URL(".next/server/app/", root);
     const pages = readdirSync(built).filter(
@@ -66,6 +82,7 @@ describe("website icons", () => {
       if (icon.purpose !== "monochrome") assert.equal((await sharp(data).stats()).isOpaque, true, icon.src);
     }
     for (const [path, size] of [
+      ["slack-app-icon.png", 1024],
       ["public/apple-touch-icon.png", 180],
       ["public/assets/apple-touch-icon-152x152.png", 152],
       ["public/assets/apple-touch-icon-167x167.png", 167],
@@ -91,7 +108,7 @@ describe("website icons", () => {
           const offset = (y * info.width + x) * info.channels;
           assert.deepEqual(
             [...data.subarray(offset, offset + 3)],
-            [31, 75, 255],
+            [255, 255, 255],
             `${icon.src} crops artwork at ${x},${y}`,
           );
         }

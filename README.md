@@ -1,3 +1,5 @@
+<img src="logo.png" width="80" height="80" alt="ReactPing logo" />
+
 # ReactPing
 
 A Slack app that DMs you when someone reacts to your messages. Free forever and open source under MIT.

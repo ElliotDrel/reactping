@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- ReactPing now uses the blue speech bubble and yellow dot in the README, website header, browser tabs and home screen shortcuts.
+
 ## [1.19.1] - 2026-12-12
 
 ### Fixed
