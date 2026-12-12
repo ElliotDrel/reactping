@@ -153,7 +153,7 @@ export function createHandler(deps: Deps | null): Handler {
   const siteHost = new URL(config.siteUrl).host;
   const lastAlert = new Map<string, number>();
   const invites = createInvites(store, slack, config.siteUrl);
-  const engagement = createEngagement(store, slack, config.siteUrl);
+  const engagement = createEngagement(store, slack, config.siteUrl, config.verificationCommand);
 
   /**
    * Sends an operator alert after the response and records it in the ops log with `details` for agents (src/alert.ts).

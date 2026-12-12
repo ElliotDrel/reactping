@@ -22,6 +22,15 @@ export default function Connect() {
           ReactPing asks to read reactions and @mentions, send messages, add /reactping and see workspace members so
           admins can manage invitations.
         </p>
+        <p className="note">By connecting, you agree to the terms of service.</p>
+        <p className="actions">
+          <a className="btn btn-quiet btn-small" href="/terms">
+            Terms of service
+          </a>
+          <a className="btn btn-quiet btn-small" href="/privacy">
+            Privacy policy
+          </a>
+        </p>
         <ConnectButton />
         <p className="note">Everyone connects for themselves. Repeat for each workspace where you want reaction DMs.</p>
         <p className="note">

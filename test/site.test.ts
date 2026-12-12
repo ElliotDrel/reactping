@@ -112,6 +112,7 @@ describe("website", () => {
       assert.match(html[file]!, /workspace members/i);
       assert.doesNotMatch(html[file]!, /ten seconds|actively monitoring|Nothing you do in Slack/i);
     }
+    assert.ok(links(page).some(([href, text]) => href === "/terms" && text === "Terms of service"));
     assert.match(page, /Safari or Chrome/);
     assert.match(page, /same browser/);
   });
@@ -256,6 +257,7 @@ describe("website", () => {
       "help.html",
       "security.html",
       "privacy.html",
+      "terms.html",
       "connect.html",
       "changelog.html",
     ]) {

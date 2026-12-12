@@ -6,6 +6,7 @@ export interface Config {
   siteUrl: string;
   databaseUrl: string;
   databaseCa?: string;
+  verificationCommand?: boolean;
   slackClientId: string;
   slackClientSecret: string;
   slackSigningSecret: string;
@@ -22,6 +23,10 @@ export interface Config {
 export type ConfigResult = { ok: true; config: Config } | { ok: false; problems: string[] };
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+export function isLocalDatabaseHost(host: string): boolean {
+  return LOCAL_HOSTS.has(host) || host === "[::1]";
+}
 
 /** Parses an origin, requiring https except for local development hosts. */
 export function parseOrigin(value: string): string {
@@ -74,9 +79,15 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     }),
     "base64",
   );
+  const databaseUrl = read("DATABASE_URL", parseDatabaseUrl);
   const config: Config = {
     siteUrl: read("PUBLIC_SITE_URL", parseOrigin),
-    databaseUrl: read("DATABASE_URL", parseDatabaseUrl),
+    databaseUrl,
+    verificationCommand:
+      env.REACTPING_VERIFICATION === "1" &&
+      !env.VERCEL &&
+      !!databaseUrl &&
+      isLocalDatabaseHost(new URL(databaseUrl).hostname),
     databaseCa: env.DATABASE_CA?.trim() || undefined,
     slackClientId: read("SLACK_CLIENT_ID"),
     slackClientSecret: read("SLACK_CLIENT_SECRET"),
