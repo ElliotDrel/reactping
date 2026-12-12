@@ -32,9 +32,14 @@ describe("feedback", { skip: dbSkip }, () => {
   it("saves website feedback with optional name and email as new, and thanks the sender", async () => {
     const res = await post({ message: "Great app", name: " Sam ", email: "sam@example.test" }, `${SITE}/feedback`);
     assert.equal(res.status, 200);
-    assert.match(await res.text(), /Thank you so much for your feedback/);
+    assert.match(await res.text(), /Thanks for the feedback!/);
     assert.equal((await post({ message: "No contact", name: "", email: "" })).status, 200);
-    assert.equal((await post({ message: "   " })).status, 400);
+    const blank = await post({ message: "   " });
+    assert.equal(blank.status, 400);
+    assert.match(await blank.text(), /Enter a message/);
+    const large = await post({ message: "a".repeat(33000) });
+    assert.equal(large.status, 413);
+    assert.match(await large.text(), /shorten your message/);
     assert.deepEqual(await saved(), [
       { source: "website", name: "Sam", email: "sam@example.test", message: "Great app", status: "new" },
       { source: "website", name: null, email: null, message: "No contact", status: "new" },
@@ -62,7 +67,7 @@ describe("feedback", { skip: dbSkip }, () => {
     for (const fields of bots) {
       const res = await post(fields);
       assert.equal(res.status, 200);
-      assert.match(await res.text(), /Thank you so much for your feedback/);
+      assert.match(await res.text(), /Thanks for the feedback!/);
     }
     // A plain POST straight to the endpoint, like the December spam, sends no elapsed field at all.
     const direct = await app.handler(

@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 
 export const SITE_URL = "https://reactping.com";
-const SOCIAL_CARD = `${SITE_URL}/assets/social-card.png?v=2`;
+const SOCIAL_CARD = `${SITE_URL}/assets/social-card.png?v=3`;
 
 /** Head tags for a shareable, indexable page: canonical URL plus complete link-preview tags. */
 export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }) {
@@ -18,7 +18,14 @@ export function pageMetadata({ title, description, path }: { title: string; desc
       url,
       title,
       description,
-      images: [{ url: SOCIAL_CARD, width: 1200, height: 630, alt: "ReactPing: reaction notifications for Slack" }],
+      images: [
+        {
+          url: SOCIAL_CARD,
+          width: 1200,
+          height: 630,
+          alt: "ReactPing: Get a DM when someone reacts to your Slack message.",
+        },
+      ],
     },
     twitter: { card: "summary_large_image", title, description, images: [SOCIAL_CARD] },
   } satisfies Metadata;
@@ -64,7 +71,12 @@ export function Header({ nav = true }: { nav?: boolean }) {
 export function Footer() {
   return (
     <footer className="site-footer wrap">
-      <p>Free forever. MIT licensed.</p>
+      <p>
+        Free forever.{" "}
+        <a className="btn btn-quiet btn-small" href="https://github.com/ElliotDrel/reactping/blob/main/LICENSE">
+          Open source
+        </a>
+      </p>
       <nav aria-label="Footer">
         <a className="btn btn-quiet btn-small" href="/">
           Home

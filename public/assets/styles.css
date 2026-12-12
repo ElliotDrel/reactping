@@ -467,22 +467,34 @@ a:hover {
   margin-bottom: 1.5rem;
 }
 
-.steps {
-  margin: 2rem 0;
-  padding-left: 1.4rem;
-  font-size: 1.15rem;
+.hero h1 {
+  font-size: clamp(2.4rem, 5.2vw, 4.25rem);
 }
-
-.steps li {
-  margin-bottom: 1rem;
-  padding-left: 0.35rem;
+.hero .hint {
+  margin: 1rem 0;
 }
-
-.steps li::marker {
-  font-weight: 800;
-  color: var(--signal);
+.page .btn + .note,
+.page .ping-dm + p {
+  margin-top: 1.5rem;
 }
-
+.prose table {
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.65rem 0.4rem;
+  overflow-wrap: anywhere;
+}
+.prose th {
+  width: 36%;
+}
+.feedback-band blockquote {
+  margin: 0;
+}
 .note {
   color: var(--ink-2);
   border-left: 4px solid var(--react);

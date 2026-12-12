@@ -15,67 +15,56 @@ export default function HowItWorks() {
       <main id="main" className="page wrap prose">
         <h1>How ReactPing works</h1>
         <p className="lede">
-          In a busy Slack channel, reactions to your messages are easy to miss. ReactPing sends you a DM each time
-          someone reacts, so you know who responded and can jump straight back.
+          You ask who's coming to dinner. By the time people start reacting, you've scrolled past the message. ReactPing
+          sends you a DM for each reaction.
         </p>
-
-        <h2>Doesn't Slack already notify you about reactions?</h2>
+        <h2>What does the DM look like?</h2>
+        <div className="ping-dm">
+          <p className="ping-from">
+            <strong>ReactPing</strong> <span>now</span>
+          </p>
+          <p>
+            <span className="mention">@Sam</span> reacted 👍 to <span className="fake-link">your message</span> · 6 👍
+            total
+          </p>
+          <p className="ping-quote">“Who's coming to dinner Thursday? React with 👍 if you're in.”</p>
+        </div>
         <p>
-          Not with an alert. Slack lists reactions in its Activity tab, but its notification settings cover direct
-          messages, mentions, thread replies, and keywords, not reactions. ReactPing fills that gap: a DM for each
-          reaction on your message, with who reacted, the emoji, a one-line preview, and a link back. It's free forever
-          and open source, asks for five permissions, and never stores your message text.
+          Select <strong>your message</strong> in the DM to go back to the conversation. When available, ReactPing
+          includes a short preview and a running total if more than one person used the same emoji.
         </p>
-        <p className="actions">
-          <a className="btn btn-quiet" href="https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications">
-            Slack's notification guide
-          </a>
-        </p>
-
-        <h2>1. Add it to Slack</h2>
+        <h2>Which reactions will I hear about?</h2>
         <p>
-          Select <strong>Add to Slack</strong>, pick your workspace, and select <strong>Allow</strong>. ReactPing sends
-          a welcome DM so you know it's working. Use more than one workspace? Add it to each one.
+          ReactPing sends a DM for each emoji someone else adds to your message, even if they don't use ReactPing. Your
+          own reactions are ignored by default. DMs stay in the workspace where you posted.
         </p>
-
-        <h2>2. Someone reacts to your message</h2>
         <p>
-          Any emoji reaction from someone else on a message you wrote triggers a DM. Your own reactions don't. Each
-          person adds ReactPing for themselves, so teammates who haven't added it won't get DMs.
+          Slack also lists reactions in Activity. Your Slack notification settings determine when a DM alerts you on
+          your phone or computer.
         </p>
-
-        <h2>3. You get a DM</h2>
+        <a className="btn btn-quiet" href="https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications">
+          Slack's notification guide
+        </a>
+        <h2>How do I get started?</h2>
         <p>
-          The DM shows who reacted, the emoji, and a short preview of your message. "Your message" links straight back
-          to it. The DM arrives in the same workspace where the reaction happened.
+          Choose <strong>Add to Slack</strong>, pick your workspace and select <strong>Allow</strong>. If you need admin
+          approval, request it in Slack and connect once approved. Repeat for each workspace you use.
         </p>
-
-        <h2>Good to know</h2>
-        <ul>
-          <li>Notifications are best effort. A reaction missed during an outage isn't replayed.</li>
-          <li>
-            If your workspace requires admin approval for apps, Slack lets you request it. Add ReactPing again once it's
-            approved.
-          </li>
-          <li>
-            To stop, open ReactPing in Slack, go to <strong>Home</strong>, and select <strong>Disconnect</strong>.
-          </li>
-        </ul>
-
-        <h2>Built to respect your privacy</h2>
         <p>
-          Five permissions, no tracking of your Slack activity, and your messages are never stored. Every claim links to
-          the open-source code.
+          Look for a welcome DM. To check your setup, type <code>/reactping test</code> in Slack. If ReactPing is
+          unavailable, you may miss notifications. It won't send them later.
         </p>
-        <p className="actions">
-          <a className="btn btn-quiet" href="/security">
-            See how ReactPing protects your messages
-          </a>
+        <h2>How do I disconnect?</h2>
+        <p>
+          Open ReactPing in Slack, go to <strong>Home</strong> and select <strong>Disconnect</strong>. This stops
+          reaction DMs and future invitations in that workspace.
         </p>
-
         <p className="actions">
           <a className="btn btn-large" href="/connect">
             Add to Slack
+          </a>
+          <a className="btn btn-quiet" href="/security">
+            See permissions and security details
           </a>
         </p>
       </main>

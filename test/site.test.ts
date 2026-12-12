@@ -108,13 +108,17 @@ describe("website", () => {
       assert.match(page, phrase);
     }
     assert.match(page, /Everyone connects for themselves/);
+    for (const file of ["index.html", "connect.html", "security.html"]) {
+      assert.match(html[file]!, /workspace members/i);
+      assert.doesNotMatch(html[file]!, /ten seconds|actively monitoring|Nothing you do in Slack/i);
+    }
     assert.match(page, /Safari or Chrome/);
     assert.match(page, /same browser/);
   });
 
-  it("keeps the homepage short and headed by the product name without an eyebrow", () => {
+  it("keeps the homepage short and headed by the benefit without an eyebrow", () => {
     const page = html["index.html"]!;
-    assert.match(page, /<h1>Reaction notifications for Slack<\/h1>/);
+    assert.match(page, /<h1>Get a DM when someone reacts to your Slack message\.<\/h1>/);
     assert.doesNotMatch(page, /eyebrow/);
     // Counts <main> only, so header and footer navigation links don't spend the content budget.
     const words = /<main[\s\S]*<\/main>/
@@ -136,7 +140,7 @@ describe("website", () => {
     const manifest = JSON.parse(read(".next/prerender-manifest.json"));
     assert.equal(manifest.routes["/"].initialRevalidateSeconds, 300);
     if (process.env.REACTPING_SITE_STATS === "unavailable") {
-      assert.match(page, /<p class="stats">Usage statistics are temporarily unavailable\.<\/p>/);
+      assert.doesNotMatch(page, /Usage statistics are temporarily unavailable/);
       assert.doesNotMatch(page, /<div class="stats">/);
     } else {
       assert.doesNotMatch(
@@ -151,11 +155,11 @@ describe("website", () => {
         .trim();
       assert.deepEqual(
         [...stats.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]),
-        ["3", "2", "1,234"],
+        ["1,234", "3", "2"],
       );
       assert.match(
         text,
-        /^3 connected users · 2 workspaces · 1,234 reaction DMs sent Users are counted per workspace\.$/,
+        /^1,234 reaction DMs sent · 3 connected users · 2 workspaces Users are counted per workspace\.$/,
       );
     }
   });
@@ -168,11 +172,12 @@ describe("website", () => {
     assert.match(html["privacy.html"]!, /PostHog/);
     assert.match(html["privacy.html"]!, /errors, and page speed/);
     assert.match(html["privacy.html"]!, /never records your screen or sessions/);
-    assert.match(html["privacy.html"]!, /never\s+tracks what you do in Slack/);
+    assert.match(html["privacy.html"]!, /doesn&#x27;t save your Slack message text or individual reaction history/);
+    assert.doesNotMatch(html["privacy.html"]!, /announcements you can mute/);
     const llms = read("public/llms.txt");
     assert.match(llms, /website uses PostHog/);
     assert.match(llms, /never records screens or sessions/);
-    assert.match(llms, /Never stores message text or tracks your Slack activity/);
+    assert.match(llms, /does not save Slack message text or individual reaction history/);
     assert.doesNotMatch(llms, /no tracking(?! of your Slack activity)/i);
     const providerSection = /<h2>Service providers<\/h2>([\s\S]*?)<h2>/.exec(html["privacy.html"]!)![1]!;
     // Independent requirements: production wording must not also define what this test expects.
@@ -391,7 +396,7 @@ describe("OAuth result pages", () => {
     assert.deepEqual(page, [
       ["/", "ReactPing"],
       ["slack://app?team=T1&amp;id=A1&amp;tab=messages", "Open Slack"],
-      ["https://slack.com/app_redirect?app=A1&amp;team=T1", "Open via Slack website"],
+      ["https://slack.com/app_redirect?app=A1&amp;team=T1", "Open Slack in your browser"],
       // Elliot: skip /connect here; the person just went through it, so go straight to Slack's approval page.
       ["/api/slack/install", "Add to another workspace"],
     ]);
@@ -413,8 +418,10 @@ describe("OAuth result pages", () => {
         assert.ok(!page.some(([href]) => href.includes("/api/slack/install")), outcome);
         assert.ok(!page.some(([href]) => href.startsWith("slack://")), outcome);
       }
-      if (outcome !== "connected")
-        assert.ok(page.some(([href, text]) => href === CONNECT_PATH && text === "Try again"));
+      if (outcome !== "connected") {
+        const action = outcome === "enterprise" ? "Choose another workspace" : "Try again";
+        assert.ok(page.some(([href, text]) => href === CONNECT_PATH && text === action));
+      }
     }
   });
 
@@ -433,7 +440,7 @@ describe("routes without a database", () => {
     assert.equal(res.status, 400);
     assert.match(res.headers.get("set-cookie")!, /Max-Age=0/);
     const page = await res.text();
-    assert.match(page, /This link expired/);
+    assert.match(page, /This connection link expired/);
     assert.ok(links(page).some(([href, text]) => href === CONNECT_PATH && text === "Try again"));
     assert.equal(app.slack.calls.length, 0);
   });
@@ -442,7 +449,7 @@ describe("routes without a database", () => {
     const browser = new Browser(app);
     const res = await browser.callback({ error: "access_denied", state: await browser.beginInstall() });
     assert.equal(res.status, 200);
-    assert.match(await res.text(), /Nothing was installed/);
+    assert.match(await res.text(), /Connection cancelled/);
     assert.equal(app.slack.calls.length, 0);
   });
 });

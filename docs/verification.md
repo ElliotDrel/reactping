@@ -19,7 +19,7 @@ Automated tests mock Slack. Each section identifies the environment where behavi
 | Private channel, thread reply, 1:1 DM, group DM, Slack Connect              | Unverified |                                 |
 | Own reaction (default mode), file reaction, `reaction_removed` send nothing | Unverified |                                 |
 | Revoking the user grant in Slack deletes the row (`tokens_revoked`)         | Unverified |                                 |
-| Callback replay or another browser shows "This link expired"                | Unverified |                                 |
+| Callback replay or browser switch shows "This connection link expired"      | Unverified |                                 |
 | Function logs contain no tokens, codes, or message content                  | Unverified |                                 |
 
 ## Mobile acceptance checks (pending)

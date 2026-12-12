@@ -2,9 +2,9 @@ import { WEBSITE_ANALYTICS_PURPOSES } from "../../website-analytics.ts";
 import { Footer, Header, pageMetadata } from "../site.tsx";
 
 export const metadata = pageMetadata({
-  title: "How ReactPing protects your messages",
+  title: "What ReactPing can see in Slack",
   description:
-    "ReactPing asks Slack for five permissions, never stores your messages, encrypts its tokens, and never tracks your Slack activity. Every claim links to the code.",
+    "See what ReactPing can read in Slack, why it needs five permissions, what admins see and how to check the source code.",
   path: "/security",
 });
 
@@ -17,31 +17,49 @@ export default function Security() {
       <Header />
 
       <main id="main" className="page wrap prose">
-        <h1>How ReactPing protects your messages</h1>
+        <h1>What ReactPing can see in Slack</h1>
         <p className="lede">
-          No tracking of your Slack activity, and your messages are never stored. You don't have to take our word for
-          it: ReactPing is open source, and every claim below links to the exact code.
+          ReactPing reads the message someone reacted to so it can include a short preview in your DM. It doesn't save
+          your Slack message text or have permission to browse channel history.
         </p>
-
-        <h2>Five permissions</h2>
-        <p>
-          ReactPing asks Slack to see reactions, send messages as ReactPing, see messages that @mention ReactPing, and
-          add the /reactping command, and read workspace members for admin-managed invitations. It can't read channel
-          history.
-        </p>
+        <h2>Why five permissions?</h2>
+        <ul>
+          <li>
+            <strong>Read reactions</strong> to know when someone reacts to your message.
+          </li>
+          <li>
+            <strong>Send messages</strong> to deliver DMs and share invitations.
+          </li>
+          <li>
+            <strong>Read @mentions</strong> to answer when you mention ReactPing.
+          </li>
+          <li>
+            <strong>Add commands</strong> so you can use /reactping.
+          </li>
+          <li>
+            <strong>See workspace members</strong> to check admin roles and manage invitations.
+          </li>
+        </ul>
+        <p>ReactPing is open source. The links below take you to the relevant code.</p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href={`${CODE}src/slack.ts#L5-L6`}>
             See the permissions
           </a>
         </p>
 
-        <h2>Reactions and direct interactions</h2>
+        <h2>Who can see my notifications?</h2>
         <p>
-          When someone reacts to your message, ReactPing checks it's someone else's reaction to your message in the same
-          workspace, then sends your DM. It answers only when you @mention it, type /reactping, or tap its buttons, and
-          workspace admins can see which members have connected and whether the rest were invited (where the workspace
-          has approved ReactPing's member-list permission), never who stopped reminders. Admin-enabled invitations can
-          arrive when you join, with weekly reminders until you connect or stop reminders.
+          ReactPing sends reaction DMs only to the author in the same workspace. Menu replies are private. If you share
+          a connection card, the people you send it to can see your name.
+        </p>
+        <h2>What can admins see?</h2>
+        <p>
+          With member access, admins can see who connected, who was invited and when, and how many reactions went to
+          people who haven't connected. They can't see who stopped reminders.
+        </p>
+        <p>
+          Admins can invite new members automatically and enable weekly reminders for invited members. Select{" "}
+          <strong>Don't remind me</strong> on an invitation to stop them.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href={`${CODE}src/handler.ts#L517-L551`}>
@@ -58,15 +76,20 @@ export default function Security() {
           </a>
         </p>
 
-        <h2>Minimal storage</h2>
+        <h2>What gets saved?</h2>
         <p>
-          For each connected person, we store Slack workspace and user IDs, the workspace URL, and encrypted access
-          tokens. We also store workspace invitation settings and roster-scan progress, plus invitation timestamps and
-          reminder opt-outs for invited members, including people who never connect, and a 30-day log of each invitation
-          attempt with the member ID, why it was sent, and whether Slack accepted it. Connection events record the
-          workspace ID; reaction counts are hourly totals per workspace, with no user IDs; feedback you send is kept
-          separately. Workspace cleanup markers keep a workspace ID, Slack event ID, event time, and ordering number so
-          pending connections and repeated uninstall events cannot undo a removal, without retaining user IDs or tokens.
+          ReactPing saves your Slack user and workspace IDs, workspace URL and encrypted access tokens to deliver DMs.
+          It also keeps permission and notification settings. Feedback is stored separately.
+        </p>
+        <p>
+          Invitation records include member IDs, invitation times and reminder preferences, even for people who never
+          connect. ReactPing saves invitation settings and progress through the member list. For 30 days it keeps each
+          attempt's recipient ID, reason and Slack delivery result.
+        </p>
+        <p>
+          Hourly reaction totals and connection events identify the workspace, not individual members. To keep a removed
+          connection from reappearing, ReactPing records the workspace ID, Slack event ID, time and event order without
+          user IDs or tokens.
         </p>
         <p className="actions">
           <a
@@ -109,11 +132,10 @@ export default function Security() {
           </a>
         </p>
 
-        <h2>No tracking of your Slack activity</h2>
+        <h2>Website analytics</h2>
         <p>
-          ReactPing never tracks what you do in Slack. The website measures {WEBSITE_ANALYTICS_PURPOSES} with PostHog,
-          which sets its own cookie and never receives Slack messages or tokens. The site's security policy allows
-          scripts only from this site and PostHog.
+          The website measures {WEBSITE_ANALYTICS_PURPOSES} with PostHog, which sets its own cookie and never receives
+          Slack messages or tokens. The site's security policy allows scripts only from this site and PostHog.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href={`${CODE}vercel.json#L9-L10`}>
@@ -121,10 +143,10 @@ export default function Security() {
           </a>
         </p>
 
-        <h2>Leave any time</h2>
+        <h2>What happens when I disconnect?</h2>
         <p>
           Select <strong>Disconnect</strong> in ReactPing's Home tab in Slack and your connection data is deleted. An
-          invitation opt-out remains to stop future reminders. Full details are in the privacy policy.
+          invitation opt-out remains to stop future invitations. Full details are in the privacy policy.
         </p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href="/privacy">

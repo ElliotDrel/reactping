@@ -154,7 +154,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       app.slack.oauthResults.set("repeat-user", oauthResult("T1", "UOTHER"));
       const again = await browser.callback({ code: "repeat-user", state: await browser.beginInstall("T1") });
       const html = await again.text();
-      assert.match(html, /You're already connected!/);
+      assert.match(html, /You're already connected\./);
       assert.match(html, /href="\/api\/slack\/install">Add to another workspace</);
       await app.settle();
       const dms = app.slack.callsTo("postMessage");
@@ -173,7 +173,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       });
       assert.equal(result.status, 403);
       const html = await result.text();
-      assert.match(html, /Administrator approval required/);
+      assert.match(html, /Your workspace needs admin approval/);
       assert.match(html, /href="\/api\/slack\/install">Request approval in Slack/);
       assert.equal(app.slack.callsTo("oauthAccess").length, 0);
     });
@@ -202,7 +202,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       const forged = await starter.callback({ code: "c", state: "x".repeat(43) });
       for (const res of [wrongBrowser, noCookie, forged]) {
         assert.equal(res.status, 400);
-        assert.match(await res.text(), /This link expired/);
+        assert.match(await res.text(), /This connection link expired/);
       }
 
       const late = new Browser(app);
@@ -217,7 +217,7 @@ describe("Add to Slack", { skip: dbSkip }, () => {
       const browser = new Browser(app);
       const cancelled = await browser.callback({ error: "access_denied", state: await browser.beginInstall() });
       assert.equal(cancelled.status, 200);
-      assert.match(await cancelled.text(), /Nothing was installed/);
+      assert.match(await cancelled.text(), /Connection cancelled/);
       const failed = await browser.callback({ code: "unknown", state: await browser.beginInstall() });
       assert.equal(failed.status, 502);
       assert.equal((await db.pool().query("select 1 from reactping_slack.installations")).rowCount, 0);
