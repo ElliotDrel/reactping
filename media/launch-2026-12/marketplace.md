@@ -7,7 +7,7 @@ Working answers for future submissions. Recheck against the app and its [privacy
 - `app_mentions:read` — When someone mentions @ReactPing in a channel the bot belongs to, ReactPing opens a private menu for that person.
 - `chat:write` — ReactPing sends reaction notifications and test DMs, welcomes connected users, sends invitations and reminders, and posts a connection card when a user shares it.
 - `commands` — The /reactping command opens a private menu for testing notifications, sharing the app, connecting an account and managing workspace invitations.
-- `users:read` — ReactPing checks admin and owner roles before allowing invitation changes and lists active workspace members so admins can invite teammates who have not connected.
+- `users:read` — ReactPing checks admin and owner roles before allowing invitation changes. It lists active members so admins can invite teammates who haven't connected. It skips anyone who chose "Don't remind me."
 - `reactions:read` — ReactPing receives reaction events on the connected user's messages and reads the associated message to include a short preview and reaction count in the DM. It does not store message text.
 
 ## Data handling
@@ -24,6 +24,6 @@ Select Disconnect in the ReactPing Home tab to remove your connection. For other
 
 Use a standard Slack test workspace with two members. Connect as the message author at [ReactPing](https://reactping.com). Choose the workspace and approve access. Check the welcome DM. The other member can stay disconnected.
 
-Post a question in a shared channel. Have the other member react to it. Open the ReactPing DM and follow the message link. The author's own reactions should not trigger a DM. Run `/reactping test` to check delivery without a second member. A test DM does not check reaction delivery.
+Post a question in a shared channel. Have the other member react to it. Open the ReactPing DM and follow the message link. By default, the author's own reactions don't trigger a DM. The developer workspace in the walkthrough has self-reactions enabled for testing. Run `/reactping test` to check delivery without a second member. A test DM does not check reaction delivery.
 
 Use the Home tab to disconnect. Remove the app through Slack's app management page when testing is complete. Do not send workspace-wide invitations in a live workspace.

@@ -301,8 +301,12 @@
 
     <script>
       // Public repo exports use example names. Consent-based listing renders use the original footage.
-      if (location.search === "?originals")
+      if (location.search === "?originals") {
+        document.querySelectorAll("#cam img").forEach((img) => {
+          img.src = "preview/originals/" + img.id + ".png";
+        });
         document.querySelectorAll("#dmMask > div:not(:nth-child(2))").forEach((el) => el.remove());
+      }
       const $ = (id) => document.getElementById(id);
       const clamp = (x) => Math.max(0, Math.min(1, x));
       const p = (t, a, b) => clamp((t - a) / (b - a)); // progress of t through [a, b]

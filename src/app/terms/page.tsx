@@ -28,9 +28,9 @@ export default function Terms() {
           decision matters, confirm it directly with your teammate.
         </p>
         <p>
-          Workspace admins can invite members, enable weekly reminders and invite new members automatically. Select{" "}
-          <strong>Don't remind me</strong> on an invitation to stop reminders. The privacy policy explains what
-          ReactPing reads, stores and deletes.
+          Workspace admins can invite members who haven't connected, turn on weekly reminders and invite new members
+          automatically. Choose <strong>Don't remind me</strong> on an invitation to stop future invitations and
+          reminders in that workspace. The privacy policy explains what ReactPing reads, stores and deletes.
         </p>
         <h2>Leaving ReactPing</h2>
         <p>

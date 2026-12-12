@@ -54,8 +54,8 @@ ReactPing is free forever and open source.
 
 ## Media
 
-- [Launch video](../launch-video/reactping-launch.mp4) and [caption source](../launch-video/launch.html). Run `npm install` in `media/launch-video`, then `node render.mjs video reactping-launch.mp4` with Chrome and FFmpeg installed. Inspect new frames for names before publishing.
-- [Homepage](gallery/1-website.png), [question](gallery/scene-6.png), [reactions](gallery/scene-9.6.png), [notification](gallery/scene-12.4.png). The repository demo uses example names. For the consented launch export with the original names, set `REACTPING_ORIGINALS=1` for the render process and write the file under `preview/`. Keep this alternate export out of version control. The homepage shows a snapshot of usage at capture time.
+- [Launch video](../launch-video/reactping-launch.mp4) and [caption source](../launch-video/launch.html). Run `npm install` in `media/launch-video`, then `node render.mjs video reactping-launch.mp4` on Windows with Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` and FFmpeg on your path. Inspect new frames for names before publishing.
+- [Homepage](gallery/1-website.png), [question](gallery/scene-6.png), [reactions](gallery/scene-9.6.png), [notification](gallery/scene-12.4.png). The demo and its source frames use example names. To render a listing with permission from everyone shown, put the original frames in the ignored folder `media/launch-video/preview/originals/` with the same filenames as `footage/`. Set `REACTPING_ORIGINALS=1` for the render process and write the file under `preview/`. Keep this alternate export out of version control. The homepage shows a snapshot of usage at capture time.
 - [Menu](gallery/menu.png), [Share](gallery/share.png), [Admin](gallery/admin.png). These use the redacted help images. Keep the separate reviewer walkthrough private.
 - [Working drafts](drafts.md)
 
