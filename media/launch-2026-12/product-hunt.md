@@ -83,6 +83,8 @@ The launch used real names with permission. The [local demo](../launch-video/rea
 
 [Review 686477](https://www.producthunt.com/products/reactping/reviews?review=686477) · **5/5 overall** · Product Hunt confirmed submission on December 12, 2026 and marked it under moderation. We left the optional scores for ease of use, customization, reliability and value blank.
 
+> **For future launches** — The review and AI answers below preserve the original wording. When describing delivery, say “ReactPing tries to send one DM per reaction. Delivery is best effort. ReactPing doesn’t retry failed notifications or replay missed ones.”
+
 ### Why is it fantastic?
 
 I built ReactPing because I kept losing track of Slack messages where I’d asked people to vote on a date or tell me who was coming to an event. Now I get a DM with the person’s name, their emoji and a link back to my question. Nobody else has to install anything.
