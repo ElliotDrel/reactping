@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- [Terms of service](https://reactping.com/terms) are available before connecting and in the site footer.
+
 ### Changed
 
 - The launch video shows how to follow event RSVPs in Slack and uses example names for privacy.
