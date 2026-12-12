@@ -133,7 +133,7 @@
         letter-spacing: 0.04em;
       }
       .cap h2 {
-        font-size: 76px;
+        font-size: 64px;
         font-weight: 800;
         letter-spacing: -0.035em;
         line-height: 0.98;
@@ -213,18 +213,18 @@
       <div id="caption" class="abs">
         <div class="cap" id="c1">
           <span class="kicker">01</span>
-          <h2>Ask your team.</h2>
-          <p>Post a message like you always do.</p>
+          <h2>Who's coming?</h2>
+          <p>React with 🙋 if you can make it.</p>
         </div>
         <div class="cap" id="c2">
           <span class="kicker">02</span>
-          <h2>They react.</h2>
-          <p>In a busy channel, reactions are easy to miss.</p>
+          <h2>People start responding.</h2>
+          <p>You've already moved on to another conversation.</p>
         </div>
         <div class="cap" id="c3">
           <span class="kicker">03</span>
-          <h2>ReactPing DMs you.</h2>
-          <p>Who reacted, the emoji, and a link back.</p>
+          <h2>ReactPing sends you a DM.</h2>
+          <p>See who reacted and jump back to your message.</p>
         </div>
       </div>
       <div id="card" class="abs">
@@ -237,6 +237,45 @@
             src="footage/r3.png"
           /><img id="r4" src="footage/r4.png" />
           <img id="dm" src="footage/dm.png" />
+          <div
+            id="channelMask"
+            style="position: absolute; left: 360px; top: 127px; width: 911px; background: #1a1d21"
+          ></div>
+          <div
+            id="joinMask"
+            style="position: absolute; left: 370px; top: 603px; width: 890px; height: 42px; background: #1a1d21"
+          ></div>
+          <div id="dmMask" style="position: absolute; inset: 0; font: 15px/22px Arial; color: #36c5f0">
+            <div
+              style="position: absolute; left: 75px; top: 525px; width: 276px; height: 163px; background: #1d1020"
+            ></div>
+            <div
+              style="
+                position: absolute;
+                left: 360px;
+                top: 128px;
+                width: 911px;
+                height: 339px;
+                background: #1a1d21;
+                color: white;
+                box-sizing: border-box;
+                padding: 315px 63px 0;
+                font-weight: bold;
+              "
+            >
+              ReactPing
+            </div>
+            <div style="position: absolute; left: 421px; top: 474px; width: 107px; background: #1a1d21">
+              @Jordan Park
+            </div>
+            <div style="position: absolute; left: 421px; top: 535px; width: 84px; background: #1a1d21">@Alex Lee</div>
+            <div style="position: absolute; left: 421px; top: 596px; width: 109px; background: #1a1d21">
+              @Morgan Bell
+            </div>
+            <div style="position: absolute; left: 421px; top: 657px; width: 114px; background: #1a1d21">
+              @Taylor Evans
+            </div>
+          </div>
           <div class="ring" id="ring"></div>
           <div id="spot"></div>
         </div>
@@ -254,13 +293,16 @@
         </svg>
         <b style="font-size: 84px">ReactPing</b>
       </div>
-      <h1 id="oH">Never miss a reaction.</h1>
-      <div class="facts" id="oF">Free<i>·</i>Open source<i>·</i>Two permissions</div>
+      <h1 id="oH">Free forever</h1>
+      <div class="facts" id="oF">Open source</div>
       <div class="btn" id="oB">Add to Slack</div>
       <div class="url" id="oU">reactping.com</div>
     </div>
 
     <script>
+      // Public repo exports use example names. Consent-based listing renders use the original footage.
+      if (location.search === "?originals")
+        document.querySelectorAll("#dmMask > div:not(:nth-child(2))").forEach((el) => el.remove());
       const $ = (id) => document.getElementById(id);
       const clamp = (x) => Math.max(0, Math.min(1, x));
       const p = (t, a, b) => clamp((t - a) / (b - a)); // progress of t through [a, b]
@@ -360,7 +402,7 @@
               x = out(p(t, a, a + 0.5)) * (1 - out(p(t, b - 0.2, b)));
             el.style.opacity = x;
             el.style.transform = `translateY(${(1 - out(p(t, a, a + 0.5))) * 40 - out(p(t, b - 0.2, b)) * 30}px)`;
-            el.style.top = "calc(50% - 160px)";
+            el.style.top = 540 - el.offsetHeight / 2 + "px";
           }
           // which still is on screen
           const still =
@@ -378,6 +420,10 @@
                         ? "r4"
                         : "dm";
           for (const id of ["empty", "posted", "r1", "r2", "r3", "r4", "dm"]) show($(id), id === still);
+          show($("dmMask"), still === "dm");
+          show($("channelMask"), still !== "dm");
+          $("channelMask").style.height = (still === "empty" ? 520 : still === "posted" ? 419 : 390) + "px";
+          show($("joinMask"), still !== "dm");
           // typing: reveal the real typed frame left to right over the composer text
           const typing = t >= 3.6 && t < 5.0;
           show($("typed"), typing);

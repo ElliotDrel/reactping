@@ -1,6 +1,6 @@
 # ReactPing launch, December 2026
 
-Target date: Sunday, December 13, 2026. This is the approved copy, not a record of publication.
+Product Hunt confirmed [ReactPing](https://www.producthunt.com/products/reactping?launch=reactping) for Sunday, December 13, 2026 at 12:01 a.m. Pacific (3:01 a.m. Eastern). See the [submission notes](marketplace.md) for the separate Slack review.
 
 ## Product Hunt
 

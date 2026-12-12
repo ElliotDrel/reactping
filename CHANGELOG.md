@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The launch video shows how to follow event RSVPs in Slack and uses example names for privacy.
+
 ## [1.18.0] - 2026-12-11
 
 ### Added

@@ -9,7 +9,9 @@ import { mkdirSync } from "node:fs";
 const [mode, ...args] = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-await page.goto(new URL("launch.html", import.meta.url).href);
+await page.goto(
+  new URL(process.env.REACTPING_ORIGINALS === "1" ? "launch.html?originals" : "launch.html", import.meta.url).href,
+);
 await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
 await page.evaluate(() => document.fonts.ready);
 
