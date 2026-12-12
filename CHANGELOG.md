@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Shared install cards now show your name in plain text instead of a Slack mention.
+
 ## [1.19.0] - 2026-12-12
 
 ### Added
