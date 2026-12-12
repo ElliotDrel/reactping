@@ -18,7 +18,7 @@ export default function Feedback() {
         <h1>Send Elliot feedback</h1>
         <p className="lede">What's working, what's frustrating, or what do you wish ReactPing could do?</p>
         <FeedbackForm />
-        <p className="hint">Need help? Email friends@reactping.com. We reply within 2 business days.</p>
+        <p className="hint">Need help? Email friends@reactping.com. I reply within 2 business days.</p>
       </main>
 
       <Footer />

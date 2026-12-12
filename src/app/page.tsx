@@ -1,6 +1,6 @@
 import { publicStats } from "../public-stats.ts";
 import { UsageStats } from "./usage-stats.tsx";
-import { Footer, Header, pageMetadata, SITE_URL } from "./site.tsx";
+import { Footer, Header, pageMetadata, SITE_URL, SOCIAL_CARD } from "./site.tsx";
 
 const DESCRIPTION =
   "Get a DM when someone reacts to your Slack message. See who reacted, which emoji they used, and jump back to the conversation. Free forever.";
@@ -22,7 +22,7 @@ const FAQ: [question: string, answer: string][] = [
   ["Need admin approval?", "Request it in Slack, then connect once approved."],
   [
     "How do I disconnect?",
-    "Select Disconnect on ReactPing’s Home tab. We delete your connection but keep your invitation opt-out.",
+    "Select Disconnect on ReactPing’s Home tab. ReactPing deletes your connection but keeps your invitation opt-out.",
   ],
 ];
 
@@ -38,7 +38,7 @@ const STRUCTURED_DATA = {
       description: DESCRIPTION,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Slack",
-      image: `${SITE_URL}/assets/social-card.png?v=3`,
+      image: SOCIAL_CARD,
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       license: "https://opensource.org/licenses/MIT",

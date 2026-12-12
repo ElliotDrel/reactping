@@ -170,6 +170,7 @@ describe("website", () => {
       assert.doesNotMatch(page, /runs no tracking/i, file);
     }
     assert.match(html["privacy.html"]!, /PostHog/);
+    assert.match(html["privacy.html"]!, /Invitation opt-outs<\/th>\s*<td>The workspace removes ReactPing\./);
     assert.match(html["privacy.html"]!, /errors, and page speed/);
     assert.match(html["privacy.html"]!, /never records your screen or sessions/);
     assert.match(html["privacy.html"]!, /doesn&#x27;t save your Slack message text or individual reaction history/);

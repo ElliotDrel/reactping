@@ -108,8 +108,12 @@ export default function Privacy() {
               <td>You disconnect or the workspace removes ReactPing.</td>
             </tr>
             <tr>
-              <th scope="row">Invitations and opt-outs</th>
-              <td>The member leaves or becomes inactive, or the workspace removes ReactPing.</td>
+              <th scope="row">Invitation records without an opt-out</th>
+              <td>ReactPing detects an inactive member or the workspace removes ReactPing.</td>
+            </tr>
+            <tr>
+              <th scope="row">Invitation opt-outs</th>
+              <td>The workspace removes ReactPing.</td>
             </tr>
             <tr>
               <th scope="row">Invitation attempts</th>

@@ -20,7 +20,7 @@ const COPY: Record<Outcome, { title: string; body: string }> = {
   },
   cancelled: {
     title: "Connection cancelled",
-    body: "You can come back and connect whenever you're ready.",
+    body: "No new connection was saved. You can come back whenever you're ready.",
   },
   expired: {
     title: "This connection link expired",
@@ -28,15 +28,15 @@ const COPY: Record<Outcome, { title: string; body: string }> = {
   },
   failed: {
     title: "We couldn't connect your account",
-    body: "Try again in a minute. If you still can't connect, email friends@reactping.com.",
+    body: "No new connection was saved. Try again in a minute. If you still can't connect, email friends@reactping.com.",
   },
   enterprise: {
     title: "ReactPing doesn't support Enterprise Grid",
-    body: "You can connect a standard Slack workspace instead.",
+    body: "No new connection was saved. Choose a standard Slack workspace instead.",
   },
   scopes: {
     title: "ReactPing needs additional permissions",
-    body: "Try connecting again and approve the requested permissions in Slack.",
+    body: "No new connection was saved. Try again and approve the requested permissions in Slack.",
   },
   feedback: {
     title: "Thanks for the feedback!",

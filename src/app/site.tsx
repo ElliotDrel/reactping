@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 
 export const SITE_URL = "https://reactping.com";
-const SOCIAL_CARD = `${SITE_URL}/assets/social-card.png?v=3`;
+export const SOCIAL_CARD = `${SITE_URL}/assets/social-card.png?v=3`;
 
 /** Head tags for a shareable, indexable page: canonical URL plus complete link-preview tags. */
 export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }) {
