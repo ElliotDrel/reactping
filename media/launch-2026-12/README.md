@@ -42,15 +42,15 @@ Productivity, Team collaboration software and Slack apps. The open-source checkb
 
 **Slack**
 
-I ask people to react with 🙋 if they’re coming to an event. I wanted to know who said yes without scrolling back through the channel. Slack’s API lets ReactPing send me a DM with their name and a link to the original question. Nobody else has to install anything.
+Slack’s API made sending DMs the easiest part of building ReactPing.
 
 **Supabase**
 
-The same person can use ReactPing in two Slack workspaces and disconnect from just one. With Postgres on Supabase, I can use the workspace ID and the member ID together as the key for each connection. That keeps the two accounts separate.
+Supabase is the easiest way I’ve found to get Postgres up and running.
 
 **Vercel**
 
-ReactPing started out with a dashboard and a separate login. I deleted both. Now the website and the code that handles Slack events live in one Next.js project on Vercel. I can ship a change to the install page and its Slack callback together.
+Vercel is hands down the easiest way to deploy a Next.js app.
 
 ## Slack Marketplace
 
