@@ -81,6 +81,9 @@ export function Footer() {
         <a className="btn btn-quiet btn-small" href="/privacy">
           Privacy
         </a>
+        <a className="btn btn-quiet btn-small" href="/terms">
+          Terms
+        </a>
         <a className="btn btn-quiet btn-small" href="/feedback">
           Feedback
         </a>
