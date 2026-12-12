@@ -39,7 +39,7 @@ The homepage renders connected-user, workspace, and all-time delivered-reaction-
 
 See [Development](../README.md#development). `npm run build` runs the ordinary production build. `npm run check` uses `scripts/check-site.mjs` and a required local `TEST_DATABASE_URL`: it checks a build with an explicitly unavailable database, then builds against a private synthetic fixture (3 workspace/user connections, 2 workspaces, 1,234 delivered DMs) and runs the full suite. The site tests assert the exact rendered values and reject an unexpected unavailable state. The runner drops only its generated fixture database and leaves the healthy HTML build for a later `npm test`. `npm run dev` runs `next dev` and `npm start` serves the build; the API routes need the environment below. Slack requires HTTPS, so live Slack testing uses a deployed site.
 
-For the separate Slack verification app, register `/reactping_test` at the current HTTPS tunnel's `/api/slack/commands` endpoint. Start the local server with `REACTPING_VERIFICATION=1`, verification app credentials and an isolated PostgreSQL database on `localhost` or `127.0.0.1`. This replaces `/reactping` for that server only. Vercel and remote databases ignore the flag. Refresh the verification URL whenever the tunnel changes.
+For the separate Slack verification app, register `/reactping_test` at the current HTTPS tunnel's `/api/slack/commands` endpoint. Start the local server with `REACTPING_VERIFICATION=1`, verification app credentials and an isolated PostgreSQL database on `localhost`, `127.0.0.1` or `[::1]`. This replaces `/reactping` for that server only. Vercel and remote databases ignore the flag. Refresh the verification URL whenever the tunnel changes.
 
 ## Environment
 

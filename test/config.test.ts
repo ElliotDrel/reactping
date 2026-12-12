@@ -26,7 +26,9 @@ describe("server configuration", () => {
   it("only enables the verification command for an opt-in local database outside Vercel", () => {
     const local = { REACTPING_VERIFICATION: "1" };
     assert.equal(config().verificationCommand, false);
-    assert.equal(config(local).verificationCommand, true);
+    for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+      assert.equal(config({ ...local, DATABASE_URL: `postgres://${host}/reactping` }).verificationCommand, true);
+    }
     assert.equal(config({ ...local, VERCEL: "1" }).verificationCommand, false);
     assert.equal(config({ ...local, DATABASE_URL: "postgres://db.example.test/reactping" }).verificationCommand, false);
   });

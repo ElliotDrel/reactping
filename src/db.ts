@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 // @ts-types="npm:@types/pg@8.23.1"
 import pg from "pg";
-import { parseDatabaseUrl } from "./config.ts";
+import { isLocalDatabaseHost, parseDatabaseUrl } from "./config.ts";
 import { decrypt, encrypt } from "./crypto.ts";
 import { log } from "./log.ts";
 
@@ -23,7 +23,7 @@ type Row = Record<string, unknown>;
 
 export function createPool(connectionString: string, ca?: string): pg.Pool {
   const url = new URL(parseDatabaseUrl(connectionString));
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const local = isLocalDatabaseHost(url.hostname);
   // Remote connections always verify certificates. Use the provider's CA when system trust is insufficient.
   const pool = new pg.Pool({
     connectionString,

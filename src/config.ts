@@ -24,6 +24,10 @@ export type ConfigResult = { ok: true; config: Config } | { ok: false; problems:
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
+export function isLocalDatabaseHost(host: string): boolean {
+  return LOCAL_HOSTS.has(host) || host === "[::1]";
+}
+
 /** Parses an origin, requiring https except for local development hosts. */
 export function parseOrigin(value: string): string {
   const url = new URL(value);
@@ -83,7 +87,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       env.REACTPING_VERIFICATION === "1" &&
       !env.VERCEL &&
       !!databaseUrl &&
-      LOCAL_HOSTS.has(new URL(databaseUrl).hostname),
+      isLocalDatabaseHost(new URL(databaseUrl).hostname),
     databaseCa: env.DATABASE_CA?.trim() || undefined,
     slackClientId: read("SLACK_CLIENT_ID"),
     slackClientSecret: read("SLACK_CLIENT_SECRET"),

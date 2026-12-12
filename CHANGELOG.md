@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- The local Slack verification app uses `/reactping_test` so it can share a workspace with production `/reactping`.
-
 ## [1.18.0] - 2026-12-11
 
 ### Added
