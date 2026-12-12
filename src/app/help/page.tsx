@@ -15,26 +15,17 @@ export default function Help() {
       <main id="main" className="page wrap prose">
         <h1>ReactPing help</h1>
         <p className="lede">
-          ReactPing sends you a Slack DM when someone reacts to your message. This page covers the ReactPing menu in
-          Slack and each of its commands.
+          Type <code>/reactping</code> in a Slack channel or DM to open your private menu. If you see{" "}
+          <strong>Connect</strong>, select it to get started.
         </p>
-
-        <h2 id="menu">Open the menu</h2>
+        <h2 id="menu">Manage ReactPing in Slack</h2>
         <p>
-          Type <code>/reactping</code> in any channel or DM, or mention <strong>@ReactPing</strong> in a channel
-          ReactPing is in. The menu is visible only to you. Buttons update the same message, and pages have a{" "}
-          <strong>Main menu</strong> button to go back. Buttons in ReactPing's welcome DM open a new private page and
-          keep the welcome. If you aren't connected yet, the menu shows a Connect button instead.
+          You can also mention @ReactPing in a channel it belongs to. Other people can see your mention. Only you see
+          the reply.
         </p>
         <p>
-          The menu has <strong>Send test notification</strong>, <strong>Share ReactPing</strong>,{" "}
-          <strong>Give feedback</strong>, and, for workspace admins, <strong>Admin Configuration</strong>. Each page
-          ends with links to this page and the changelog. A command name ReactPing doesn't know opens the menu.
-        </p>
-        <p>
-          ReactPing's <strong>Home</strong> tab in Slack has the same buttons, a short guide, and the Disconnect button.
-          Its Admin Configuration and Send test notification buttons open their page in a pop-up window, and the buttons
-          there update the same window.
+          Open ReactPing's <strong>Home</strong> tab for the same controls, plus options to disconnect or add another
+          workspace.
         </p>
         <figure className="shot">
           <a className="shot-link" href="/assets/help/menu.webp">
@@ -42,36 +33,53 @@ export default function Help() {
               src="/assets/help/menu.webp"
               width={518}
               height={505}
-              alt="The ReactPing menu in Slack: You're connected, then buttons for Send test notification, Share ReactPing, Admin Configuration, and Give feedback, and a footer with /reactping, Help, and Changelog."
+              alt="ReactPing menu with test, sharing, admin and feedback buttons."
             />
           </a>
           <figcaption>The menu in the pop-up window from ReactPing's Home tab.</figcaption>
         </figure>
-
-        <h2 id="test">/reactping test</h2>
+        <h2 id="test">Send yourself a test notification</h2>
         <p>
-          Sends you a test DM that looks like a reaction notification, so you can see where notifications arrive. It
-          doesn't count as a real notification. If the DM can't be sent, the menu says so and offers Try again.
+          Type <code>/reactping test</code> or select <strong>Send test notification</strong>. Look for a sample DM from
+          ReactPing. It won't count toward the notification total.
         </p>
-
-        <h2 id="share">/reactping share</h2>
+        <h3>I'm not getting notifications</h3>
+        <ol>
+          <li>
+            Check that you're connected in the workspace where you posted. Ask someone else to react to your message.
+            Your own reactions are ignored by default.
+          </li>
+          <li>
+            Send a test. If Slack can't deliver it, select <strong>Try again</strong>.
+          </li>
+          <li>
+            If you got the DM but didn't see an alert, check Slack's notification settings on the device you use. Make
+            sure notifications aren't paused.
+          </li>
+        </ol>
+        <p>ReactPing can't resend notifications missed during an outage. Still stuck? Email friends@reactping.com.</p>
+        <h2 id="share">Share ReactPing with a teammate</h2>
         <p>
-          Helps teammates connect their own accounts. <code>/reactping invite</code> and <code>/reactping invites</code>{" "}
-          open the same page. From there you can:
+          Type <code>/reactping share</code>. The shortcuts <code>/reactping invite</code> and{" "}
+          <code>/reactping invites</code> work too.
         </p>
         <ul>
           <li>
-            <strong>Post in #channel:</strong> posts a card with a Connect button that everyone in the channel can see,
-            with a line saying you shared it. It isn't offered in one-to-one DMs.
+            <strong>Post in #channel</strong> shares a card with everyone in the current channel. This option isn't
+            available in one-to-one DMs.
           </li>
           <li>
-            <strong>Send to someone:</strong> pick a person or channel, and ReactPing posts the card there, with the
-            same line. A card sent to a person is visible only in your conversation with them.
+            <strong>Send to someone</strong> lets you choose a person or channel. Everyone in a channel can see the
+            card. If you choose a person, the card stays in your conversation with them.
           </li>
           <li>
-            <strong>Install link:</strong> the page shows the link as text so you can copy it.
+            Copy the <strong>Install link</strong> to share it yourself.
           </li>
         </ul>
+        <p>
+          If Slack provides your name, the card shows it in plain text without tagging you. Each teammate selects{" "}
+          <strong>Connect</strong> to get their own notifications.
+        </p>
         <figure className="shot">
           <a className="shot-link" href="/assets/help/share.webp">
             <img
@@ -79,39 +87,32 @@ export default function Help() {
               width={518}
               height={446}
               loading="lazy"
-              alt="The Share ReactPing page in Slack: a Send to someone button, the install link, and a Main menu button."
+              alt="Share ReactPing with a person or copy the install link."
             />
           </a>
           <figcaption>The Share page from the Home tab, which has no Post in #channel button.</figcaption>
         </figure>
+        <h2 id="admin">Invite and manage workspace members</h2>
         <p>
-          The card is the only thing ReactPing ever posts for others to see. Everything else, including every menu page
-          and every reply to a mention, is visible only to you. Each person who selects Connect connects their own
-          account, once.
+          Workspace admins and owners can type <code>/reactping admin</code> or select{" "}
+          <strong>Admin Configuration</strong>. ReactPing checks your role each time.
         </p>
-
-        <h2 id="admin">/reactping admin</h2>
         <p>
-          For workspace admins and owners. ReactPing checks your role with Slack each time. Anyone else who runs it gets
-          the menu. Admin Configuration has:
+          Under <strong>Members</strong>, see who has connected and who still needs an invitation.{" "}
+          <strong>Last invitations sent</strong> shows when the workspace last sent invitations. Select{" "}
+          <strong>Next members</strong> for the next 200. Admins can't see who stopped reminders.
+        </p>
+        <p>
+          <strong>Invite</strong> sends a first invitation to members who haven't connected or been invited. It skips
+          anyone who chose <strong>Don't remind me</strong>. Both settings below are off by default.
         </p>
         <ul>
           <li>
-            <strong>Weekly reminders for members who haven't connected:</strong> invited members get one reminder a week
-            until they connect or select Don't remind me. Reminders go only to people who were already invited. While
-            this is on, the page says so under the setting, or says that nobody has been invited yet.
+            <strong>Weekly reminders</strong> go only to invited members until they connect or choose{" "}
+            <strong>Don't remind me</strong>.
           </li>
           <li>
-            <strong>Invite new members when they join:</strong> each new workspace member gets an invitation DM.
-          </li>
-          <li>
-            <strong>Members:</strong> who is Connected, who is Not invited yet, and who was Invited, with when
-            invitations last went out. Slack lists up to 200 members at a time; use Next members for the rest.
-          </li>
-          <li>
-            <strong>Invite:</strong> sends a first invitation to everyone not invited yet. It never sends a second
-            invitation; reminders come only from the weekly setting. Members who chose Don't remind me are skipped. When
-            members haven't connected but all have been invited, the page says "Everyone has been invited." instead.
+            <strong>Invite new members when they join</strong> sends each new member an invitation DM.
           </li>
         </ul>
         <figure className="shot">
@@ -121,43 +122,30 @@ export default function Help() {
               width={518}
               height={639}
               loading="lazy"
-              alt="Admin Configuration in Slack: weekly reminders and new-member invitations, both off with Turn on buttons, then the member review showing everyone has connected."
+              alt="Admin Configuration with both invitation settings off."
             />
           </a>
           <figcaption>Admin Configuration with both settings off.</figcaption>
         </figure>
+        <h2 id="install">Connect or reconnect your account</h2>
         <p>
-          Both settings are off until an admin turns them on. Admins can't see who stopped reminders. If ReactPing can't
-          see your workspace's members, the page shows the current settings and a <strong>Reconnect ReactPing</strong>{" "}
-          button. Approve it in Slack, then run <code>/reactping admin</code> again.
+          Type <code>/reactping install</code> and select <strong>Connect</strong>. If you reconnect, you'll keep your
+          notifications and get a short confirmation DM. For another workspace, select{" "}
+          <strong>Add to another workspace</strong> on the Home tab.
         </p>
-
-        <h2 id="install">/reactping install</h2>
+        <h2 id="faq">Troubleshooting</h2>
+        <h3>Why can't I see workspace members?</h3>
         <p>
-          Shows the Connect button for this workspace. Use it to connect, or to connect again when ReactPing asks you to
-          reconnect, for example to turn on a new feature. Connecting again keeps your notifications and sends a short
-          Reconnected DM instead of the welcome. To add ReactPing to a different workspace, use Add to another workspace
-          on ReactPing's Home tab.
+          ReactPing needs permission to check admin roles and list members. Select <strong>Reconnect ReactPing</strong>,
+          approve in Slack, then run <code>/reactping admin</code> again.
         </p>
-
-        <h2 id="faq">FAQ</h2>
-        <h3>Who can see the menu?</h3>
-        <p>Only you. The one thing other people see is the share card, when you choose to post or send it.</p>
         <h3>How do I stop getting DMs?</h3>
         <p>
-          Open ReactPing in Slack, go to <strong>Home</strong>, and select <strong>Disconnect</strong>. To stop
-          invitation reminders only, select <strong>Don't remind me</strong> on the invitation.
+          Open ReactPing in Slack, go to <strong>Home</strong> and select <strong>Disconnect</strong>. To stop only
+          invitation reminders, select <strong>Don't remind me</strong> on the invitation.
         </p>
-        <h3>I'm an admin and Admin Configuration asks me to reconnect.</h3>
-        <p>
-          ReactPing needs Slack's permission to see your workspace's members before it can confirm admins and list
-          members. Select <strong>Reconnect ReactPing</strong>, approve, and run <code>/reactping admin</code> again.
-        </p>
-        <h3>Does ReactPing store my messages?</h3>
-        <p>
-          No. It reads the reacted-to message only to add a one-line preview to your DM and never stores it. The
-          security page links each claim to the code.
-        </p>
+        <h3>Does ReactPing save my messages?</h3>
+        <p>No. It reads the message for a preview when available and doesn't save the text.</p>
         <p className="actions">
           <a className="btn btn-quiet" href="/security">
             Security

@@ -464,10 +464,10 @@ export function createHandler(deps: Deps | null): Handler {
    */
   async function websiteFeedback(request: Request): Promise<Response> {
     const raw = await readBody(request, 32 * 1024);
-    if (raw === null) return plain(413, "too_large");
+    if (raw === null) return plain(413, "Go back and shorten your message before sending it again.");
     const form = new URLSearchParams(raw);
     const message = field(form.get("message"), MAX_FEEDBACK);
-    if (!message) return plain(400, "message_required");
+    if (!message) return plain(400, "Enter a message before sending feedback. Go back to the form to try again.");
     const source = feedbackSource(request.headers.get("referer"));
     const name = field(form.get("name"), 100);
     const email = field(form.get("email"), 254);

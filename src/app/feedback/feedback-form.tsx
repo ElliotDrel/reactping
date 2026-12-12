@@ -22,10 +22,10 @@ export function FeedbackForm() {
         name="message"
         rows={6}
         maxLength={5000}
-        placeholder="Tell us what's on your mind..."
+        placeholder="Share an idea, a problem or something you like."
         required
       ></textarea>
-      <p className="hint">Want to hear back when it ships? Add your name and email. Both optional.</p>
+      <p className="hint">Leave your email if you'd like a reply.</p>
       <label htmlFor="name">
         Name <span>(optional)</span>
       </label>
@@ -41,7 +41,7 @@ export function FeedbackForm() {
       </div>
       <input type="hidden" name="elapsed" />
       <button className="btn btn-large" type="submit">
-        Submit feedback
+        Send feedback
       </button>
     </form>
   );

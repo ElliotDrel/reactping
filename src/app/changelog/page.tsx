@@ -54,7 +54,7 @@ export default function Changelog() {
 
       <main id="main" className="page wrap prose">
         <h1>Changelog</h1>
-        <p className="lede">Every notable change to ReactPing, newest first.</p>
+        <p className="lede">See what's new in ReactPing and what's been fixed.</p>
         {releases(readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8")).map(({ id, html }) => (
           // Markdown from the repository's own CHANGELOG.md, rendered at build time.
           <section key={id} className="release" id={id} dangerouslySetInnerHTML={{ __html: html }} />

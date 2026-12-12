@@ -8,39 +8,39 @@ export type Outcome =
 const COPY: Record<Outcome, { title: string; body: string }> = {
   connected: {
     title: "You're connected!",
-    body: "You'll now receive reaction notifications.",
+    body: "Open ReactPing in Slack to see your welcome message. You'll get a DM when someone reacts to your messages.",
   },
   already: {
-    title: "You're already connected!",
-    body: "ReactPing is actively monitoring reactions to your messages.",
+    title: "You're already connected.",
+    body: "You'll keep getting reaction DMs in this workspace.",
   },
   approval: {
-    title: "Administrator approval required",
-    body: "Your workspace requires approval before you can connect ReactPing.",
+    title: "Your workspace needs admin approval",
+    body: "Request approval in Slack, then come back to finish connecting.",
   },
   cancelled: {
-    title: "Nothing was installed",
-    body: "You cancelled on Slack's approval screen, so ReactPing has no access. You can add it again any time.",
+    title: "Connection cancelled",
+    body: "No new connection was saved. You can come back whenever you're ready.",
   },
   expired: {
-    title: "This link expired",
-    body: "For your security, Add to Slack has to be finished in the same browser within 10 minutes. On mobile, open ReactPing in Safari or Chrome and stay in that browser until you see the connected page. Please start again.",
+    title: "This connection link expired",
+    body: "Finish connecting in the same browser within 10 minutes. On a phone, use Safari or Chrome.",
   },
   failed: {
-    title: "Slack couldn't finish connecting",
-    body: "Nothing was saved. Please try Add to Slack again in a minute.",
+    title: "We couldn't connect your account",
+    body: "No new connection was saved. Try again in a minute. If you still can't connect, email friends@reactping.com.",
   },
   enterprise: {
-    title: "Enterprise Grid isn't supported",
-    body: "ReactPing works with standard Slack workspaces only. Nothing was saved.",
+    title: "ReactPing doesn't support Enterprise Grid",
+    body: "No new connection was saved. Choose a standard Slack workspace instead.",
   },
   scopes: {
-    title: "Permissions missing",
-    body: "Slack didn't grant the permissions ReactPing needs, so nothing was saved. Please try again.",
+    title: "ReactPing needs additional permissions",
+    body: "No new connection was saved. Try again and approve the requested permissions in Slack.",
   },
   feedback: {
-    title: "Thank you so much for your feedback",
-    body: "We will take it into account and get back to you ASAP.",
+    title: "Thanks for the feedback!",
+    body: "Your message has been received.",
   },
 };
 
@@ -74,7 +74,7 @@ export function resultPage(outcome: Outcome, status: number, cookie: string, des
               ? `<a class="btn btn-large" href="slack://app?team=${team}&amp;id=${app}&amp;tab=messages">${outcome === "already" ? "Open ReactPing in Slack" : "Open Slack"}</a>`
               : "",
             app && team
-              ? `<a class="btn btn-quiet btn-large" href="https://slack.com/app_redirect?app=${app}&amp;team=${team}">Open via Slack website</a>`
+              ? `<a class="btn btn-quiet btn-large" href="https://slack.com/app_redirect?app=${app}&amp;team=${team}">Open Slack in your browser</a>`
               : "",
             // No team hint, so Slack shows its own workspace picker.
             `<a class="btn btn-quiet btn-large" href="${INSTALL_PATH}">Add to another workspace</a>`,
@@ -82,7 +82,7 @@ export function resultPage(outcome: Outcome, status: number, cookie: string, des
         : [
             outcome === "approval"
               ? `<a class="btn btn-large" href="${INSTALL_PATH}">Request approval in Slack</a>`
-              : `<a class="btn btn-large" href="${CONNECT_PATH}">Try again</a>`,
+              : `<a class="btn btn-large" href="${CONNECT_PATH}">${outcome === "enterprise" ? "Choose another workspace" : "Try again"}</a>`,
             `<a class="btn btn-quiet btn-large" href="/">Back to ReactPing</a>`,
           ];
   const html = `<!doctype html>

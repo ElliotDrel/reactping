@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Website.** See how a thumbs-up answers a question, follow an RSVP count in a sample DM, and find setup and troubleshooting steps by task. The site now explains all five permissions, what happens to your data when you disconnect, and how to recover from setup and feedback errors.
+
 ## [1.20.0] - 2026-12-12
 
 ### Changed
