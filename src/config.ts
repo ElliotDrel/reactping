@@ -6,6 +6,7 @@ export interface Config {
   siteUrl: string;
   databaseUrl: string;
   databaseCa?: string;
+  verificationCommand?: boolean;
   slackClientId: string;
   slackClientSecret: string;
   slackSigningSecret: string;
@@ -74,9 +75,15 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     }),
     "base64",
   );
+  const databaseUrl = read("DATABASE_URL", parseDatabaseUrl);
   const config: Config = {
     siteUrl: read("PUBLIC_SITE_URL", parseOrigin),
-    databaseUrl: read("DATABASE_URL", parseDatabaseUrl),
+    databaseUrl,
+    verificationCommand:
+      env.REACTPING_VERIFICATION === "1" &&
+      !env.VERCEL &&
+      !!databaseUrl &&
+      LOCAL_HOSTS.has(new URL(databaseUrl).hostname),
     databaseCa: env.DATABASE_CA?.trim() || undefined,
     slackClientId: read("SLACK_CLIENT_ID"),
     slackClientSecret: read("SLACK_CLIENT_SECRET"),

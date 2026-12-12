@@ -23,6 +23,14 @@ function config(overrides: Record<string, string | undefined> = {}) {
 }
 
 describe("server configuration", () => {
+  it("only enables the verification command for an opt-in local database outside Vercel", () => {
+    const local = { REACTPING_VERIFICATION: "1" };
+    assert.equal(config().verificationCommand, false);
+    assert.equal(config(local).verificationCommand, true);
+    assert.equal(config({ ...local, VERCEL: "1" }).verificationCommand, false);
+    assert.equal(config({ ...local, DATABASE_URL: "postgres://db.example.test/reactping" }).verificationCommand, false);
+  });
+
   it("turns on self-reactions only for listed workspaces, and never fails configuration over the setting", () => {
     assert.deepEqual(config().selfReactionTeams, []);
     assert.deepEqual(config({ SELF_REACTION_TEAMS: " T1, T2 T3\n" }).selfReactionTeams, ["T1", "T2", "T3"]);
@@ -63,6 +71,7 @@ describe("server configuration", () => {
       "slackClientId",
       "slackClientSecret",
       "slackSigningSecret",
+      "verificationCommand",
     ]);
   });
 

@@ -289,6 +289,23 @@ describe("Slack mentions, /reactping, and menu buttons", { skip: dbSkip }, () =>
     assert.equal(app.slack.callsTo("postMessage").length, 0);
   });
 
+  it("keeps signed verification and production slash commands separate", async () => {
+    await slash("UAUTHOR", "", { command: "/reactping_test" });
+    await app.settle();
+    assert.equal(app.slack.calls.length, 0);
+
+    app = startApp(db.pool(), { verificationCommand: true });
+    await slash("UAUTHOR", "");
+    await app.settle();
+    assert.equal(app.slack.calls.length, 0);
+    await slash("UAUTHOR", "", { command: "/reactping_test" });
+    await app.settle();
+    assert.deepEqual(
+      responses().map((r) => r.visibility),
+      ["ephemeral"],
+    );
+  });
+
   it("rejects unsigned commands, forged response URLs, and Enterprise installs", async () => {
     const unsigned = await app.handler(new Request(`${SITE}/api/slack/commands`, { method: "POST", body: "x" }));
     assert.equal(unsigned.status, 401);
