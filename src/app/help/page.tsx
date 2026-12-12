@@ -69,7 +69,8 @@ export default function Help() {
             available in one-to-one DMs.
           </li>
           <li>
-            <strong>Send to someone</strong> lets you choose a person or channel.
+            <strong>Send to someone</strong> lets you choose a person or channel. Everyone in a channel can see the
+            card. If you choose a person, the card stays in your conversation with them.
           </li>
           <li>
             Copy the <strong>Install link</strong> to share it yourself.
@@ -96,12 +97,13 @@ export default function Help() {
           <strong>Admin Configuration</strong>. ReactPing checks your role each time.
         </p>
         <p>
-          Under <strong>Members</strong>, see who has connected, who was invited and when, and who hasn't been invited
-          yet. Select <strong>Next members</strong> for the next 200. Admins can't see who stopped reminders.
+          Under <strong>Members</strong>, see who has connected and who still needs an invitation.{" "}
+          <strong>Last invitations sent</strong> shows when the workspace last sent invitations. Select{" "}
+          <strong>Next members</strong> for the next 200. Admins can't see who stopped reminders.
         </p>
         <p>
-          <strong>Invite</strong> sends a first invitation to everyone eligible who hasn't been invited. It skips anyone
-          who opted out. To follow up or invite future members, turn on either setting. Both start off.
+          <strong>Invite</strong> sends a first invitation to members who haven't connected or been invited. It skips
+          anyone who chose <strong>Don't remind me</strong>. Both settings below are off by default.
         </p>
         <ul>
           <li>

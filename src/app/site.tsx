@@ -74,7 +74,7 @@ export function Footer() {
       <p>
         Free forever.{" "}
         <a className="btn btn-quiet btn-small" href="https://github.com/ElliotDrel/reactping/blob/main/LICENSE">
-          Open source
+          MIT license
         </a>
       </p>
       <nav aria-label="Footer">

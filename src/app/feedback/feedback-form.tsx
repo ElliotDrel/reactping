@@ -22,7 +22,7 @@ export function FeedbackForm() {
         name="message"
         rows={6}
         maxLength={5000}
-        placeholder="What happened? What did you expect instead?"
+        placeholder="Share an idea, a problem or something you like."
         required
       ></textarea>
       <p className="hint">Leave your email if you'd like a reply.</p>

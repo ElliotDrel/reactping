@@ -116,6 +116,11 @@ describe("website", () => {
     assert.match(page, /same browser/);
   });
 
+  it("links the storage summary to the full policy and dates the workspace count", () => {
+    const summary = /<section class="privacy"[\s\S]*?<\/section>/.exec(html["index.html"]!)![0];
+    assert.ok(links(summary).some(([href]) => href === "/privacy"));
+    for (const file of ["security.html", "privacy.html"]) assert.match(html[file]!, /seven days/);
+  });
   it("keeps the homepage short and headed by the benefit without an eyebrow", () => {
     const page = html["index.html"]!;
     assert.match(page, /<h1>Get a DM when someone reacts to your Slack message\.<\/h1>/);

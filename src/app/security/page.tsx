@@ -49,13 +49,15 @@ export default function Security() {
 
         <h2>Who can see my notifications?</h2>
         <p>
-          ReactPing sends reaction DMs only to the author in the same workspace. Menu replies are private. If you share
-          a connection card, the people you send it to can see your name.
+          ReactPing sends reaction DMs only to the author in the same workspace. Menu replies are private. A shared card
+          names you. Everyone in the channel can see it, whether you post there directly or choose the channel under{" "}
+          <strong>Send to someone</strong>. If you choose a person, the card stays in your conversation with them.
         </p>
         <h2>What can admins see?</h2>
         <p>
-          With member access, admins can see who connected, who was invited and when, and how many reactions went to
-          people who haven't connected. They can't see who stopped reminders.
+          With member access, admins can see who has connected and who was invited. They can't see who stopped
+          reminders. The workspace shows one date for the last invitations sent and a count of reactions to unconnected
+          members’ messages over the last seven days.
         </p>
         <p>
           Admins can invite new members automatically and enable weekly reminders for invited members. Select{" "}
@@ -83,8 +85,9 @@ export default function Security() {
         </p>
         <p>
           Invitation records include member IDs, invitation times and reminder preferences, even for people who never
-          connect. ReactPing saves invitation settings and progress through the member list. For 30 days it keeps each
-          attempt's recipient ID, reason and Slack delivery result.
+          connect. ReactPing saves invitation settings and progress through the member list. The invitation log includes
+          the recipient ID, reason and Slack delivery result for up to 30 days. Removing ReactPing deletes the log.
+          Invitations still being sent at removal aren't added back.
         </p>
         <p>
           Hourly reaction totals and connection events identify the workspace, not individual members. To keep a removed

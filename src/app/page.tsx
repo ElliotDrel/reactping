@@ -131,12 +131,15 @@ export default async function Home() {
               </div>
               <div>
                 <dt>What gets saved?</dt>
-                <dd>Connection details, encrypted tokens, invitation records and hourly workspace totals.</dd>
+                <dd>Examples include encrypted tokens, invitation records and hourly workspace totals.</dd>
               </div>
             </dl>
             <p>
               <a className="btn btn-quiet" href="/security">
                 Review permissions
+              </a>{" "}
+              <a className="btn btn-quiet" href="/privacy">
+                Full privacy policy
               </a>
             </p>
           </div>

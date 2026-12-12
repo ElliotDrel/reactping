@@ -40,19 +40,21 @@ export default function Privacy() {
         </p>
         <p>
           We record connections and disconnections and count reactions handled and DMs sent each hour. These records
-          include the workspace ID without user IDs. They help us detect outages and show admins how many reactions went
-          to members who haven't connected.
+          include the workspace ID without user IDs. They help us detect outages and show admins the past seven days’
+          total for reactions to messages from members who hadn't connected.
         </p>
         <h2>Invitations and admin access</h2>
         <p>
           Admins can invite workspace members, turn on weekly reminders for invitees and automatically invite new
           members. We store these settings, progress through the member list, invited member IDs, last invitation times
-          and reminder opt-outs. We log each invitation attempt and its outcome.
+          and reminder opt-outs. We log invitation attempts and outcomes. If the workspace removes ReactPing while an
+          invitation is being sent, we don't retain that attempt.
         </p>
         <p>
           Admins can see who has connected and whether other active members were invited, never who opted out. Without
-          permission to read the member list, anyone who opens Admin Configuration sees invitation settings and a count
-          of connected members without names.
+          permission to read the member list, anyone who opens Admin Configuration sees settings and workspace totals
+          without member names. These can include the connected member count, the date invitations last went out and the
+          seven-day reaction count for unconnected members.
         </p>
         <h2>Feedback</h2>
 
