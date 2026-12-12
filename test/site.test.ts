@@ -108,7 +108,7 @@ describe("website", () => {
       assert.match(page, phrase);
     }
     assert.match(page, /Everyone connects for themselves/);
-    assert.ok(links(page).some(([href, text]) => href === "/terms" && text === "terms of service"));
+    assert.ok(links(page).some(([href, text]) => href === "/terms" && text === "Terms of service"));
     assert.match(page, /Safari or Chrome/);
     assert.match(page, /same browser/);
   });

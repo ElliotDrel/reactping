@@ -36,9 +36,14 @@ export default function Connect() {
           connected, you can open the Slack app to receive reaction DMs. If Slack won't let you finish on your phone,
           connect on a computer; you only need to connect once per workspace.
         </p>
-        <p className="note">
-          By connecting, you agree to the <a href="/terms">terms of service</a>. Read the{" "}
-          <a href="/privacy">privacy policy</a> to see how ReactPing handles your data.
+        <p className="note">By connecting, you agree to the terms of service.</p>
+        <p className="actions">
+          <a className="btn btn-quiet btn-small" href="/terms">
+            Terms of service
+          </a>
+          <a className="btn btn-quiet btn-small" href="/privacy">
+            Privacy policy
+          </a>
         </p>
         <ConnectButton />
       </main>

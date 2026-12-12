@@ -13,8 +13,7 @@ export default function Terms() {
         <h1>ReactPing terms of service</h1>
         <p>
           By connecting ReactPing, you agree to these terms with Elliot Drel, who operates the hosted service. You can
-          use ReactPing for free. The{" "}
-          <a href="https://github.com/ElliotDrel/reactping/blob/main/LICENSE">MIT license</a> covers the source code.
+          use ReactPing for free. The MIT license covers the source code.
         </p>
         <h2>Using ReactPing</h2>
         <p>
@@ -30,8 +29,8 @@ export default function Terms() {
         </p>
         <p>
           Workspace admins can invite members, enable weekly reminders and invite new members automatically. Select{" "}
-          <strong>Don't remind me</strong> on an invitation to stop reminders. The{" "}
-          <a href="https://reactping.com/privacy">privacy policy</a> explains what ReactPing reads, stores and deletes.
+          <strong>Don't remind me</strong> on an invitation to stop reminders. The privacy policy explains what
+          ReactPing reads, stores and deletes.
         </p>
         <h2>Leaving ReactPing</h2>
         <p>
@@ -44,8 +43,17 @@ export default function Terms() {
           I may change or discontinue the service. I'll post updated terms here and let connected users know about
           material changes before they take effect. If you disagree with a change, you can disconnect.
         </p>
-        <p>
-          Questions or data requests? Email <a href="mailto:friends@reactping.com">friends@reactping.com</a>.
+        <p>Questions or data requests? Email friends@reactping.com.</p>
+        <p className="actions">
+          <a className="btn btn-quiet btn-small" href="/privacy">
+            Privacy policy
+          </a>
+          <a className="btn btn-quiet btn-small" href="https://github.com/ElliotDrel/reactping/blob/main/LICENSE">
+            MIT license
+          </a>
+          <a className="btn btn-quiet btn-small" href="mailto:friends@reactping.com">
+            Email support
+          </a>
         </p>
       </main>
       <Footer />
