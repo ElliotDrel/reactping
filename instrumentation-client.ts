@@ -1,4 +1,4 @@
-// PostHog website analytics: page views, clicks, referrers, UTM tags, ?r= short links, and errors. Off when the token isn't set.
+// PostHog website analytics: page views, clicks, referrers, UTM tags, ?r= and ?ref= tags, and errors. Off when the token isn't set.
 import { posthog } from "posthog-js";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
