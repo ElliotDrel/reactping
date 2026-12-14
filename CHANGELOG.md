@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Website analytics.** Visits record the `?ref=` tag other sites add to links, such as Product Hunt's `?ref=producthunt`, alongside UTM tags and `?r=` short links.
+
 ## [1.21.0] - 2026-12-12
 
 ### Changed

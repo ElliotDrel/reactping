@@ -16,7 +16,11 @@ if (token && host) {
     disable_surveys: true,
     // The privacy page promises no recordings of what visitors do.
     disable_session_recording: true,
-    // reactping.com/?r=elliot counts like utm_source=elliot, so shared links stay short.
-    custom_campaign_params: ["r"],
+    // reactping.com/?r=elliot counts like utm_source=elliot, so shared links stay short. Other sites add ?ref=
+    // (Product Hunt sends ?ref=producthunt&utm_source=producthunt), so it's captured too.
+    custom_campaign_params: ["r", "ref"],
   });
+  // Opening reactping.com/?internal once in a browser marks it as the operator's, so the project's
+  // "Internal / Test users" filter drops its visits from the numbers. Repeat after clearing cookies.
+  if (new URLSearchParams(location.search).has("internal")) posthog.setInternalOrTestUser();
 }
