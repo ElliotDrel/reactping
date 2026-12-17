@@ -1,7 +1,7 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:@slack/web-api@8.5.0": "8.5.0",
+    "npm:@slack/web-api@8.7.0": "8.7.0",
     "npm:@types/pg@8.23.1": "8.23.1",
     "npm:pg@8.23.1": "8.23.1"
   },
@@ -12,11 +12,11 @@
         "@types/node"
       ]
     },
-    "@slack/types@3.3.1": {
-      "integrity": "sha512-F4JJd1SY5Nro1O6O4izMrBv0/IOpr+a8GGewr23tnP8zO1t9mWFLBjpNPv6nxuxhhw4JVRM9CPltBnLkZj7Ucw=="
+    "@slack/types@3.5.0": {
+      "integrity": "sha512-Lrv9kU0D32U6H786tZv1kEEQNHPmcuztPUM6KsFHKdfVT7mLsUIrLYZ2DPk5DuYRLJfWe93jVoCGWO8EyP6U9Q=="
     },
-    "@slack/web-api@8.5.0": {
-      "integrity": "sha512-mbqNGN/geNqV4j0VB8pq/HR5RA2KpvwPxuSe3Y0VZtel9b419hZNeIyEx4aluuIaxXSEhEZiFnp0QniBsk8/SA==",
+    "@slack/web-api@8.7.0": {
+      "integrity": "sha512-4hEPkzPsErKsr5XC4iJW2OURhSDLCvyGrONHk0C4559j4m7ar9a69IZLLgmAHA7SB1NOFQkXKarjMoaE4JA7rw==",
       "dependencies": [
         "@slack/logger",
         "@slack/types",
@@ -154,7 +154,7 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@slack/web-api@8.5.0",
+      "npm:@slack/web-api@8.7.0",
       "npm:pg@8.23.1"
     ]
   }
