@@ -12,31 +12,18 @@ export default function Connect() {
     <>
       <Header nav={false} />
 
-      <main id="main" className="page wrap connect">
+      <main id="main" className="page wrap">
         <h1>Connect ReactPing to Slack</h1>
         <p className="lede">
           In Slack, check the workspace name in the top-right corner and select <strong>Allow</strong>. ReactPing will
           send you a welcome DM.
         </p>
         <ConnectButton />
-        <p>
-          ReactPing asks to read reactions and @mentions, send messages, add /reactping and see workspace members so
-          admins can manage invitations.
+        <p className="connect-help">
+          <a className="btn btn-quiet btn-small" href="/help#install">
+            Need help connecting?
+          </a>
         </p>
-        <details>
-          <summary>Need help connecting?</summary>
-          <p>
-            <strong>On your phone?</strong> Open this page in Safari or Chrome and finish in the same browser. If that
-            fails, connect on a computer.
-          </p>
-          <p>
-            <strong>Need admin approval?</strong> Request it in Slack, then return here once approved.
-          </p>
-          <p>
-            <strong>Multiple workspaces?</strong> Everyone connects for themselves. Repeat for each workspace where you
-            want reaction DMs.
-          </p>
-        </details>
         <small className="connect-legal">
           By connecting, you agree to the <a href="/terms">Terms of service</a>. See our{" "}
           <a href="/privacy">Privacy policy</a>.

@@ -98,18 +98,28 @@ describe("website", () => {
     assert.ok(builtFiles.has("connect.html"), "Next prerenders /connect");
   });
 
-  it("explains workspace choice, repeats, self-connection, and admin approval before continuing to OAuth", () => {
+  it("keeps Slack first and links directly to connection help", () => {
     const page = html["connect.html"]!;
     assert.deepEqual(links(page.split("<main")[1]!.split("</main>")[0]!)[0], [
       "/api/slack/install",
       "Continue to Slack",
     ]);
-    for (const phrase of [/workspace name in the top-right/, /Allow/, /Repeat for each workspace/, /admin approval/]) {
-      assert.match(page, phrase);
+    assert.match(page, /workspace name in the top-right/);
+    assert.match(page, /Allow/);
+    assert.doesNotMatch(page, /<details|ReactPing asks to read reactions/);
+    assert.ok(links(page).some(([href, text]) => href === "/help#install" && text === "Need help connecting?"));
+    const help = html["help.html"]!.split('<h2 id="install">')[1]!.split("</h2>")[1]!.split("<h2")[0]!;
+    for (const phrase of [
+      /Repeat for each workspace/,
+      /admin approval/,
+      /Everyone connects for themselves/,
+      /Safari or Chrome/,
+      /same browser/,
+    ]) {
+      assert.match(help, phrase);
     }
-    assert.match(page, /Everyone connects for themselves/);
     for (const file of ["index.html", "connect.html", "security.html"]) {
-      assert.match(html[file]!, /workspace members/i);
+      if (file !== "connect.html") assert.match(html[file]!, /workspace members/i);
       assert.doesNotMatch(html[file]!, /ten seconds|actively monitoring|Nothing you do in Slack/i);
     }
     const legal = /<small class="connect-legal">([\s\S]*?)<\/small>/.exec(page)![1]!;
@@ -117,8 +127,6 @@ describe("website", () => {
       ["/terms", "Terms of service"],
       ["/privacy", "Privacy policy"],
     ]);
-    assert.match(page, /Safari or Chrome/);
-    assert.match(page, /same browser/);
   });
 
   it("links the storage summary to the full policy and dates the workspace count", () => {

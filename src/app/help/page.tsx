@@ -133,6 +133,17 @@ export default function Help() {
           notifications and get a short confirmation DM. For another workspace, select{" "}
           <strong>Add to another workspace</strong> on the Home tab.
         </p>
+        <p>
+          <strong>On your phone?</strong> Open the connect page in Safari or Chrome and finish in the same browser. If
+          that fails, connect on a computer.
+        </p>
+        <p>
+          <strong>Need admin approval?</strong> Request it in Slack, then connect once approved.
+        </p>
+        <p>
+          <strong>Multiple workspaces?</strong> Everyone connects for themselves. Repeat for each workspace where you
+          want reaction DMs.
+        </p>
         <h2 id="faq">Troubleshooting</h2>
         <h3>Why can't I see workspace members?</h3>
         <p>
