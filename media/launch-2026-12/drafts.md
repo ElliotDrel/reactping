@@ -1,6 +1,6 @@
 # ReactPing launch drafts
 
-These are earlier versions for future campaigns. Use [the approved copy](README.md) for the December launch. The launch video before this campaign is in Git history. Do not reuse old permission counts or tester names.
+These are earlier versions for future campaigns. Use the [Product Hunt record](product-hunt.md) and [Slack Marketplace copy](README.md#slack-marketplace) for the December launch. The launch video before this campaign is in Git history. Do not reuse old permission counts or tester names.
 
 ## Product Hunt
 
@@ -31,6 +31,20 @@ It took me four weeks and three versions to build that. At one point I had a sep
 It's free forever and [open source](https://github.com/ElliotDrel/reactping).
 
 I'd love to hear how you use reactions at work. What do you usually ask people to react to?
+
+### Earlier Built With reviews
+
+**Slack**
+
+I ask people to react with 🙋 if they’re coming to an event. I wanted to know who said yes without scrolling back through the channel. Slack’s API lets ReactPing send me a DM with their name and a link to the original question. Nobody else has to install anything.
+
+**Supabase**
+
+The same person can use ReactPing in two Slack workspaces and disconnect from just one. With Postgres on Supabase, I can use the workspace ID and the member ID together as the key for each connection. That keeps the two accounts separate.
+
+**Vercel**
+
+ReactPing started out with a dashboard and a separate login. I deleted both. Now the website and the code that handles Slack events live in one Next.js project on Vercel. I can ship a change to the install page and its Slack callback together.
 
 ## Slack Marketplace
 
