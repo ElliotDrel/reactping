@@ -1,7 +1,7 @@
 /**
- * A simplified picture of Slack's approval screen, checked against the live one on December 24, 2026, so people
- * recognize it and know which button to select. Nothing in it is a control. Slack's "App not approved by Slack" line is left
- * blank on purpose (Elliot, Dec 24); /help#install explains it. If Slack changes its screen, update this to match.
+ * A simplified picture of Slack's approval screen, checked against the live one on December 24, 2026. Nothing in it is
+ * a control. Slack's "App not approved by Slack" line is left blank on purpose (Elliot, Dec 24); /help#install explains
+ * it. If Slack changes its screen, update this to match.
  */
 const ICONS = {
   person: "M8 8.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 13.5c0-2 1.5-3 3-3h5c1.5 0 3 1 3 3Z",
@@ -24,12 +24,10 @@ export function SlackPreview() {
   return (
     <figure className="slack-preview">
       <figcaption>Slack approval preview</figcaption>
-      {/* data-nosnippet keeps Slack's wording out of search results for this page. */}
       <div
         className="slack-screen"
         role="img"
         aria-label="Slack's approval screen. It asks for your workspace and lists permissions. Allow is circled at the bottom."
-        data-nosnippet=""
       >
         <div className="slack-bar">
           <svg viewBox="0 0 122.8 122.8" width="16" height="16">

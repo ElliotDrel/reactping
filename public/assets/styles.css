@@ -440,7 +440,7 @@ a:hover {
   }
 }
 
-/* Inner pages: connect, privacy, OAuth results, 404 */
+/* Inner pages: privacy, OAuth results, 404 */
 
 .page {
   padding-block: clamp(32px, 6vw, 80px);
@@ -464,7 +464,6 @@ a:hover {
 .hero .hint {
   margin: 1rem 0;
 }
-.page .btn + .note,
 .page .ping-dm + p {
   margin-top: 1.5rem;
 }
@@ -517,7 +516,7 @@ a:hover {
   margin-bottom: 1.5rem;
 }
 
-.connect-button {
+.connect .btn {
   padding: 1.35rem;
 }
 
@@ -546,7 +545,6 @@ a:hover {
 
 .slack-preview {
   container-type: inline-size;
-  position: relative;
   margin: 0 10px 10px 0;
   border: 3px solid var(--ink);
   border-radius: 18px;
@@ -562,16 +560,14 @@ a:hover {
   font-weight: 700;
 }
 
-/* Slack's own colors and type inside ReactPing's frame. It is a picture, so nothing in it reacts to the pointer. */
+/* Slack's own colors inside ReactPing's frame. It is a picture, so its text can't be selected. */
 .slack-screen {
   padding-bottom: 1rem;
   background: #fff;
   border-radius: 0 0 15px 15px;
   color: #1d1c1d;
-  font:
-    400 0.75rem/1.4 Lato,
-    var(--sans);
-  cursor: default;
+  font-size: 0.75rem;
+  line-height: 1.4;
   user-select: none;
 }
 
