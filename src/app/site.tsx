@@ -31,7 +31,7 @@ export function pageMetadata({ title, description, path }: { title: string; desc
   } satisfies Metadata;
 }
 
-/** Skip link and site header. The connect page drops the nav so nothing distracts from its one button. */
+/** Skip link and site header. The connect page drops the nav and footer so nothing distracts from its one button. */
 export function Header({ nav = true }: { nav?: boolean }) {
   return (
     <>

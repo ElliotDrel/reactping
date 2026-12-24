@@ -66,7 +66,7 @@ If a required variable is missing or invalid, the function logs the variable nam
 
 | Route                           | Used by                                   |
 | ------------------------------- | ----------------------------------------- |
-| `GET /api/slack/install`        | `/connect`'s "Continue to Slack"          |
+| `GET /api/slack/install`        | `/connect`'s "Connect ReactPing to Slack" |
 | `GET /api/slack/oauth/callback` | OAuth & Permissions → Redirect URL        |
 | `POST /api/slack/events`        | Event Subscriptions → Request URL         |
 | `POST /api/slack/commands`      | Slash Commands → `/reactping` URL         |
