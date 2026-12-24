@@ -619,25 +619,14 @@ a:hover {
 }
 
 .slack-screen .slack-title {
-  margin: 0.75rem 0 0.5rem;
+  margin: 0.75rem 0 2.55rem;
   font-size: 1.1rem;
   font-weight: 900;
   line-height: 1.25;
 }
 
-.slack-flag {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: #c01343;
-}
-
 .slack-label {
   font-weight: 700;
-}
-
-.slack-flag + .slack-label {
-  margin-top: 1rem;
 }
 
 .slack-screen .slack-picker {

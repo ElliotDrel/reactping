@@ -107,10 +107,9 @@ describe("website", () => {
       ["/privacy", "Privacy policy"],
     ]);
     assert.match(page, /workspace, then select <strong>Allow<\/strong>/);
-    // The picture must never offer a control, or hide the warning Slack is about to show.
+    // The picture must never offer a control.
     const picture = /<figure class="slack-preview">[\s\S]*?<\/figure>/.exec(page)![0];
-    assert.match(picture, /role="img" aria-label="[^"]*App not approved by Slack[^"]*Allow is circled/);
-    assert.match(picture, /<\/svg>App not approved by Slack<\/p>/);
+    assert.match(picture, /role="img" aria-label="[^"]*Allow is circled/);
     assert.doesNotMatch(picture, /<(a|button|input|select)\b|tabindex/);
     const help = html["help.html"]!.split('<h2 id="install">')[1]!.split("<h2")[0]!;
     for (const phrase of [

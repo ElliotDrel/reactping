@@ -1,27 +1,20 @@
 /**
  * A simplified picture of Slack's approval screen, checked against the live one on December 24, 2026, so people
- * recognize it and know which button to select. Nothing in it is a control. If Slack changes its screen, or approves
- * ReactPing for its Marketplace, update this to match.
+ * recognize it and know which button to select. Nothing in it is a control. Slack's "App not approved by Slack" line is left
+ * blank on purpose (Elliot, Dec 24); /help#install explains it. If Slack changes its screen, update this to match.
  */
 const ICONS = {
   person: "M8 8.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 13.5c0-2 1.5-3 3-3h5c1.5 0 3 1 3 3Z",
   chat: "M3 13.5l.6-2.2A5.7 5.7 0 1 1 5.5 13Z",
-  flag: "M3.5 14V2.5h9l-2 3 2 3h-9",
   grid: "M2.5 2.5h4v4h-4ZM9.5 2.5h4v4h-4ZM2.5 9.5h4v4h-4ZM9.5 9.5h4v4h-4Z",
 };
-
-function Icon({ name }: { name: keyof typeof ICONS }) {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor">
-      <path d={ICONS[name]} />
-    </svg>
-  );
-}
 
 function Permission({ icon, children }: { icon: keyof typeof ICONS; children: string }) {
   return (
     <span className="slack-permission">
-      <Icon name={icon} />
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor">
+        <path d={ICONS[icon]} />
+      </svg>
       {children}
     </span>
   );
@@ -35,7 +28,7 @@ export function SlackPreview() {
       <div
         className="slack-screen"
         role="img"
-        aria-label="Slack's approval screen. It says “App not approved by Slack”, asks for your workspace and lists permissions. Allow is circled at the bottom."
+        aria-label="Slack's approval screen. It asks for your workspace and lists permissions. Allow is circled at the bottom."
         data-nosnippet=""
       >
         <div className="slack-bar">
@@ -66,10 +59,6 @@ export function SlackPreview() {
               <circle cx="23" cy="9.5" r="5" />
             </svg>
             <p className="slack-title">Allow ReactPing to access Slack</p>
-            <p className="slack-flag">
-              <Icon name="flag" />
-              App not approved by Slack
-            </p>
             <p className="slack-label">Where do you want to use ReactPing?</p>
             <p className="slack-picker">Your workspace</p>
           </div>
