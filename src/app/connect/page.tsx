@@ -12,17 +12,14 @@ export default function Connect() {
     <>
       <Header nav={false} />
 
-      <main id="main" className="page wrap">
+      <main id="main" className="page wrap connect">
         <h1>Connect ReactPing to Slack</h1>
         <p className="lede">
-          On the next screen, check the workspace name in the top-right corner and select <strong>Allow</strong>. Look
-          for a welcome DM from ReactPing in Slack.
+          In Slack, check the workspace name in the top-right corner and select <strong>Allow</strong>. ReactPing will
+          send you a welcome DM.
         </p>
-        <p>
-          ReactPing asks to read reactions and @mentions, send messages, add /reactping and see workspace members so
-          admins can manage invitations.
-        </p>
-        <p className="note">By connecting, you agree to the terms of service.</p>
+        <ConnectButton />
+        <p>By connecting, you agree to the terms of service.</p>
         <p className="actions">
           <a className="btn btn-quiet btn-small" href="/terms">
             Terms of service
@@ -31,15 +28,24 @@ export default function Connect() {
             Privacy policy
           </a>
         </p>
-        <ConnectButton />
-        <p className="note">Everyone connects for themselves. Repeat for each workspace where you want reaction DMs.</p>
-        <p className="note">
-          <strong>Need admin approval?</strong> Request it in Slack, then come back here to connect once approved.
+        <p>
+          ReactPing asks to read reactions and @mentions, send messages, add /reactping and see workspace members so
+          admins can manage invitations.
         </p>
-        <p className="note">
-          <strong>On your phone?</strong> Open this page in Safari or Chrome and finish in the same browser. If you get
-          stuck, connect on a computer. Your DMs will also appear on your phone.
-        </p>
+        <details>
+          <summary>Need help connecting?</summary>
+          <p>
+            <strong>On your phone?</strong> Open this page in Safari or Chrome and finish in the same browser. If that
+            fails, connect on a computer.
+          </p>
+          <p>
+            <strong>Need admin approval?</strong> Request it in Slack, then return here once approved.
+          </p>
+          <p>
+            <strong>Multiple workspaces?</strong> Everyone connects for themselves. Repeat for each workspace where you
+            want reaction DMs.
+          </p>
+        </details>
       </main>
 
       <Footer />

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Connecting to Slack.** The connect page puts Continue to Slack first and groups setup tips under Need help connecting?
+
 ## [1.22.0] - 2026-12-14
 
 ### Changed

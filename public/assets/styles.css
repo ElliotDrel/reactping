@@ -498,6 +498,25 @@ a:hover {
   gap: 0.75rem;
 }
 
+.connect > p:not(.lede),
+.connect details {
+  max-width: 42rem;
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+
+.connect > .btn + p {
+  margin: 1rem 0 0.5rem;
+}
+
+.connect summary {
+  width: fit-content;
+  padding-block: 0.65rem;
+  color: var(--signal-deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* Feedback form */
 
 .form {

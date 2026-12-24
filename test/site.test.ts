@@ -100,10 +100,10 @@ describe("website", () => {
 
   it("explains workspace choice, repeats, self-connection, and admin approval before continuing to OAuth", () => {
     const page = html["connect.html"]!;
-    assert.deepEqual(
-      links(page).find(([, text]) => text === "Continue to Slack"),
-      ["/api/slack/install", "Continue to Slack"],
-    );
+    assert.deepEqual(links(page.split("<main")[1]!.split("</main>")[0]!)[0], [
+      "/api/slack/install",
+      "Continue to Slack",
+    ]);
     for (const phrase of [/workspace name in the top-right/, /Allow/, /Repeat for each workspace/, /admin approval/]) {
       assert.match(page, phrase);
     }
