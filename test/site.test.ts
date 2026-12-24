@@ -98,18 +98,23 @@ describe("website", () => {
     assert.ok(builtFiles.has("connect.html"), "Next prerenders /connect");
   });
 
-  it("keeps Slack first and links directly to connection help", () => {
+  it("puts one big button beside a picture of Slack's approval screen, with setup tips on the help page", () => {
     const page = html["connect.html"]!;
-    assert.deepEqual(links(page.split("<main")[1]!.split("</main>")[0]!)[0], [
-      "/api/slack/install",
-      "Continue to Slack",
+    assert.deepEqual(links(/<main[\s\S]*<\/main>/.exec(page)![0]), [
+      ["/api/slack/install", "Connect ReactPing to Slack"],
+      ["/help#install", "Need help connecting?"],
+      ["/terms", "Terms of service"],
+      ["/privacy", "Privacy policy"],
     ]);
-    assert.match(page, /workspace name in the top-right/);
-    assert.match(page, /Allow/);
-    assert.doesNotMatch(page, /<details|ReactPing asks to read reactions/);
-    assert.ok(links(page).some(([href, text]) => href === "/help#install" && text === "Need help connecting?"));
-    const help = html["help.html"]!.split('<h2 id="install">')[1]!.split("</h2>")[1]!.split("<h2")[0]!;
+    assert.match(page, /Check your workspace, then select <strong>Allow<\/strong>/);
+    // The picture must never offer a control, or hide the warning Slack is about to show.
+    const picture = /<figure class="slack-preview">[\s\S]*?<\/figure>/.exec(page)![0];
+    assert.match(picture, /role="img" aria-label="[^"]*select Allow/);
+    assert.match(picture, /App not approved by Slack/);
+    assert.doesNotMatch(picture, /<(a|button|input|select)\b|tabindex/);
+    const help = html["help.html"]!.split('<h2 id="install">')[1]!.split("<h2")[0]!;
     for (const phrase of [
+      /App not approved by Slack/,
       /Repeat for each workspace/,
       /admin approval/,
       /Everyone connects for themselves/,
@@ -118,16 +123,10 @@ describe("website", () => {
     ]) {
       assert.match(help, phrase);
     }
+    for (const file of ["index.html", "security.html"]) assert.match(html[file]!, /workspace members/i);
     for (const file of ["index.html", "connect.html", "security.html"]) {
-      if (file !== "connect.html") assert.match(html[file]!, /workspace members/i);
       assert.doesNotMatch(html[file]!, /ten seconds|actively monitoring|Nothing you do in Slack/i);
     }
-    const legal = /<small class="connect-legal">([\s\S]*?)<\/small>/.exec(page)![1]!;
-    assert.doesNotMatch(legal, /<a\b[^>]*class="[^"]*\bbtn\b/);
-    assert.deepEqual(links(legal), [
-      ["/terms", "Terms of service"],
-      ["/privacy", "Privacy policy"],
-    ]);
   });
 
   it("links the storage summary to the full policy and dates the workspace count", () => {
@@ -351,17 +350,16 @@ describe("website", () => {
     }
   });
 
-  it("styles every link to another page as a button, except header text and the connect legal notice", () => {
+  it("styles every link to another page as a button, except the header's text links and /connect's small print", () => {
     // Elliot (Nov 17): links to other pages are buttons, never inline text. The header nav keeps text links (he
     // reverted header buttons the same day); the logo and skip link are exempt too, and so are screenshots, which
-    // link to their full-size image.
+    // link to their full-size image. On /connect he asked for tiny help and legal links (Dec 24).
     for (const [file, page] of Object.entries(html)) {
       const header = /<nav aria-label="Main">[\s\S]*?<\/nav>/.exec(page)?.[0] ?? "";
       for (const [href, text] of links(header)) {
         if (text !== "Add to Slack") assert.doesNotMatch(header, new RegExp(`class="btn[^"]*" href="${href}"`), file);
       }
-      const content =
-        file === "connect.html" ? page.replace(/<small class="connect-legal">[\s\S]*?<\/small>/, "") : page;
+      const content = page.replace(/<p class="connect-fine">[\s\S]*?<\/p>/g, "");
       for (const tag of content.replace(header, "").match(/<a\b[^>]*>/g) ?? []) {
         if (/class="(brand|skip-link|shot-link)"/.test(tag)) continue;
         assert.match(tag, /class="btn\b/, `${file}: ${tag.replace(/\s+/g, " ")}`);

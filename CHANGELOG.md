@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Connecting to Slack.** Continue to Slack comes first. A small help link opens setup tips, and terms and privacy links appear in a small footer.
+- **Connecting to Slack.** The connect page now previews Slack's approval screen so you can see where to select Allow. Setup tips moved to the help page.
 
 ## [1.22.0] - 2026-12-14
 

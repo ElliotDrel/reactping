@@ -14,8 +14,8 @@ export function ConnectButton() {
   }
 
   return (
-    <a className="btn btn-large" href="/api/slack/install" onClick={startSlackInstall}>
-      Continue to Slack
+    <a className="btn btn-large connect-button" href="/api/slack/install" onClick={startSlackInstall}>
+      Connect ReactPing to Slack
     </a>
   );
 }

@@ -138,6 +138,10 @@ export default function Help() {
           that fails, connect on a computer.
         </p>
         <p>
+          <strong>Why does Slack say “App not approved by Slack”?</strong> Slack hasn't approved ReactPing for its
+          Marketplace. Review the permissions before connecting.
+        </p>
+        <p>
           <strong>Need admin approval?</strong> Request it in Slack, then connect once approved.
         </p>
         <p>

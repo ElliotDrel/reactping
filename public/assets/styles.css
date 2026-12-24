@@ -158,7 +158,8 @@ a:hover {
 }
 
 /*
- * Links to other pages are buttons (Elliot, Nov 17), except header text and the connect legal notice; test/site.test.ts enforces it.
+ * Links to other pages are buttons (Elliot, Nov 17), except the header's text links and the connect page's
+ * small print; test/site.test.ts enforces it.
  */
 .site-header nav,
 .site-footer nav {
@@ -498,34 +499,263 @@ a:hover {
   gap: 0.75rem;
 }
 
-.connect-help {
-  display: block;
-  width: fit-content;
-  padding: 0.95rem 0;
-  background: transparent;
-  color: var(--signal-deep);
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.15;
-  text-decoration: underline;
+/* Connect: one button beside a picture of the Slack screen it opens, with Allow circled. */
+
+.connect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+  padding-block: clamp(24px, 5vw, 64px) clamp(64px, 8vw, 96px);
 }
 
-.connect-help:hover {
-  background: transparent;
-  color: var(--ink);
+.connect h1 {
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
 }
 
-.connect-legal {
-  display: block;
-  margin-top: 0.5rem;
+.connect .lede {
+  margin-bottom: 1.5rem;
+}
+
+.connect-button {
+  padding: 1.35rem;
+}
+
+/* Small print, but each link keeps a 44px tap target. */
+.connect-fine {
+  margin: 0.5rem 0 0;
   color: var(--ink-2);
   font-size: 0.75rem;
-  text-wrap: balance;
 }
 
-.connect-legal a {
+.connect-fine a {
   color: inherit;
   white-space: nowrap;
+}
+
+.connect-fine a:only-child {
+  display: inline-block;
+  padding-block: 0.8rem;
+}
+
+@media (max-width: 860px) {
+  .connect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.slack-preview {
+  container-type: inline-size;
+  position: relative;
+  margin: 0 10px 10px 0;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 10px 10px 0 var(--signal);
+}
+
+.slack-preview figcaption {
+  padding: 0.6rem 1.25rem;
+  background: var(--mist);
+  border-bottom: 3px solid var(--ink);
+  border-radius: 15px 15px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Slack's own colors and type inside ReactPing's frame. It is a picture, so nothing in it reacts to the pointer. */
+.slack-screen {
+  padding-bottom: 2.25rem;
+  background: #fff;
+  border-radius: 0 0 15px 15px;
+  color: #1d1c1d;
+  font:
+    400 0.75rem/1.4 Lato,
+    var(--sans);
+  cursor: default;
+  user-select: none;
+}
+
+.slack-screen p {
+  margin: 0;
+}
+
+.slack-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #e8e8e8;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.slack-body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+@container (min-width: 480px) {
+  .slack-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 2rem;
+    padding: 1.75rem 1.5rem 1.25rem;
+  }
+}
+
+.slack-app-icon {
+  display: block;
+  background: var(--signal);
+  border-radius: 8px;
+  fill: #fff;
+}
+
+.slack-app-icon circle {
+  fill: var(--react);
+  stroke: var(--signal);
+  stroke-width: 2.5;
+}
+
+.slack-screen .slack-title {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.slack-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #c01343;
+}
+
+.slack-label {
+  font-weight: 700;
+}
+
+.slack-flag + .slack-label {
+  margin-top: 1rem;
+}
+
+.slack-screen .slack-picker {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #868686;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.slack-picker::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0.2rem 0.2rem 0 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.slack-permissions {
+  padding: 0.9rem 1rem;
+  background: #f8f8f8;
+  border-radius: 10px;
+}
+
+.slack-permission {
+  display: flex;
+  gap: 0.6rem;
+  padding-block: 0.45rem;
+}
+
+.slack-permission + .slack-permission {
+  border-top: 1px solid #e3e3e3;
+}
+
+.slack-permission + .slack-label {
+  margin-top: 0.75rem;
+}
+
+.slack-permission svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.slack-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.75rem;
+  margin: 1.75rem 0.75rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.slack-cancel,
+.slack-allow {
+  padding: 0.6rem 0.9rem;
+  border-radius: 7px;
+}
+
+.slack-cancel {
+  box-shadow: inset 0 0 0 1px #bbb;
+}
+
+.slack-allow {
+  position: relative;
+  background: #007a5a;
+  color: #fff;
+}
+
+/* The circle: reaction yellow edged in ink, like the homepage emoji, so it reads on white and on Slack's green. */
+.slack-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  stroke: var(--ink);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.slack-circle path + path {
+  stroke: var(--react);
+  stroke-width: 5;
+}
+
+.slack-callout {
+  position: absolute;
+  right: 1rem;
+  bottom: -0.9rem;
+  padding: 0.6rem 1rem;
+  background: var(--react);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font: 800 1.05rem/1 var(--sans);
+  transform: rotate(-3deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slack-circle path {
+    stroke-dasharray: 1;
+    animation: circle 0.7s ease-out 0.5s both;
+  }
+
+  @keyframes circle {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+  }
 }
 
 /* Feedback form */
