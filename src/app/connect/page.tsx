@@ -19,15 +19,6 @@ export default function Connect() {
           send you a welcome DM.
         </p>
         <ConnectButton />
-        <p>By connecting, you agree to the terms of service.</p>
-        <p className="actions">
-          <a className="btn btn-quiet btn-small" href="/terms">
-            Terms of service
-          </a>
-          <a className="btn btn-quiet btn-small" href="/privacy">
-            Privacy policy
-          </a>
-        </p>
         <p>
           ReactPing asks to read reactions and @mentions, send messages, add /reactping and see workspace members so
           admins can manage invitations.
@@ -46,6 +37,10 @@ export default function Connect() {
             want reaction DMs.
           </p>
         </details>
+        <small className="connect-legal">
+          By connecting, you agree to the <a href="/terms">Terms of service</a>. See our{" "}
+          <a href="/privacy">Privacy policy</a>.
+        </small>
       </main>
 
       <Footer />

@@ -112,7 +112,11 @@ describe("website", () => {
       assert.match(html[file]!, /workspace members/i);
       assert.doesNotMatch(html[file]!, /ten seconds|actively monitoring|Nothing you do in Slack/i);
     }
-    assert.ok(links(page).some(([href, text]) => href === "/terms" && text === "Terms of service"));
+    const legal = /<small class="connect-legal">([\s\S]*?)<\/small>/.exec(page)![1]!;
+    assert.deepEqual(links(legal), [
+      ["/terms", "Terms of service"],
+      ["/privacy", "Privacy policy"],
+    ]);
     assert.match(page, /Safari or Chrome/);
     assert.match(page, /same browser/);
   });
@@ -338,7 +342,7 @@ describe("website", () => {
     }
   });
 
-  it("styles every link to another page as a button, except the header's text links", () => {
+  it("styles every link to another page as a button, except header text and the connect legal notice", () => {
     // Elliot (Nov 17): links to other pages are buttons, never inline text. The header nav keeps text links (he
     // reverted header buttons the same day); the logo and skip link are exempt too, and so are screenshots, which
     // link to their full-size image.
@@ -347,7 +351,9 @@ describe("website", () => {
       for (const [href, text] of links(header)) {
         if (text !== "Add to Slack") assert.doesNotMatch(header, new RegExp(`class="btn[^"]*" href="${href}"`), file);
       }
-      for (const tag of page.replace(header, "").match(/<a\b[^>]*>/g) ?? []) {
+      const content =
+        file === "connect.html" ? page.replace(/<small class="connect-legal">[\s\S]*?<\/small>/, "") : page;
+      for (const tag of content.replace(header, "").match(/<a\b[^>]*>/g) ?? []) {
         if (/class="(brand|skip-link|shot-link)"/.test(tag)) continue;
         assert.match(tag, /class="btn\b/, `${file}: ${tag.replace(/\s+/g, " ")}`);
       }

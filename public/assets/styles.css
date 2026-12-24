@@ -158,7 +158,7 @@ a:hover {
 }
 
 /*
- * Links to other pages are buttons (Elliot, Nov 17), except the header's text links; test/site.test.ts enforces it.
+ * Links to other pages are buttons (Elliot, Nov 17), except header text and the connect legal notice; test/site.test.ts enforces it.
  */
 .site-header nav,
 .site-footer nav {
@@ -515,6 +515,19 @@ a:hover {
   color: var(--signal-deep);
   font-weight: 700;
   cursor: pointer;
+}
+
+.connect-legal {
+  display: block;
+  margin-top: 1.5rem;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  text-wrap: balance;
+}
+
+.connect-legal a {
+  color: inherit;
+  white-space: nowrap;
 }
 
 /* Feedback form */
