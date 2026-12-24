@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Connecting to Slack.** Continue to Slack comes first. Setup tips now live on the help page, and terms and privacy links appear in a small footer.
+- **Connecting to Slack.** Continue to Slack comes first. A small help link opens setup tips, and terms and privacy links appear in a small footer.
 
 ## [1.22.0] - 2026-12-14
 

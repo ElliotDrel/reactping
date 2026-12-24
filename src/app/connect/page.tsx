@@ -19,11 +19,9 @@ export default function Connect() {
           send you a welcome DM.
         </p>
         <ConnectButton />
-        <p className="connect-help">
-          <a className="btn btn-quiet btn-small" href="/help#install">
-            Need help connecting?
-          </a>
-        </p>
+        <a className="btn connect-help" href="/help#install">
+          Need help connecting?
+        </a>
         <small className="connect-legal">
           By connecting, you agree to the <a href="/terms">Terms of service</a>. See our{" "}
           <a href="/privacy">Privacy policy</a>.
