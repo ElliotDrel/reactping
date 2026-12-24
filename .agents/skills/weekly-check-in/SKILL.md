@@ -8,6 +8,7 @@ Review the past seven days:
 - Feedback received through the app and project channels.
 - Every feedback row still noted `Suspected bot (auto)` in `reactping_slack.feedback`, however old: set its note to `Confirmed bot` if it is one; otherwise report it as real feedback.
 - Open PRs and issues, including reviews and anything blocked.
+- Review Google Search Console data for reactping.com, including alerts, search performance, and page indexing. Inspect missing sitemap URLs and report what’s relevant.
 - Production logs, alerts, and reaction delivery outcomes.
 - The workspaces with the most reactions to members who haven't connected.
 - Git, deployment, and project conversation history.
