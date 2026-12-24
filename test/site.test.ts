@@ -123,6 +123,7 @@ describe("website", () => {
       assert.doesNotMatch(html[file]!, /ten seconds|actively monitoring|Nothing you do in Slack/i);
     }
     const legal = /<small class="connect-legal">([\s\S]*?)<\/small>/.exec(page)![1]!;
+    assert.doesNotMatch(legal, /<a\b[^>]*class="[^"]*\bbtn\b/);
     assert.deepEqual(links(legal), [
       ["/terms", "Terms of service"],
       ["/privacy", "Privacy policy"],
