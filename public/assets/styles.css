@@ -521,7 +521,7 @@ a:hover {
   padding: 1.35rem;
 }
 
-/* Small print, but each link keeps a 44px tap target. */
+/* Small print. The help link stands alone, so it gets a 44px tap target. */
 .connect-fine {
   margin: 0.5rem 0 0;
   color: var(--ink-2);
@@ -564,7 +564,7 @@ a:hover {
 
 /* Slack's own colors and type inside ReactPing's frame. It is a picture, so nothing in it reacts to the pointer. */
 .slack-screen {
-  padding-bottom: 2.25rem;
+  padding-bottom: 1rem;
   background: #fff;
   border-radius: 0 0 15px 15px;
   color: #1d1c1d;
@@ -726,36 +726,6 @@ a:hover {
 .slack-circle path + path {
   stroke: var(--react);
   stroke-width: 5;
-}
-
-.slack-callout {
-  position: absolute;
-  right: 1rem;
-  bottom: -0.9rem;
-  padding: 0.6rem 1rem;
-  background: var(--react);
-  border: 3px solid var(--ink);
-  border-radius: 999px;
-  color: var(--ink);
-  font: 800 1.05rem/1 var(--sans);
-  transform: rotate(-3deg);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .slack-circle path {
-    stroke-dasharray: 1;
-    animation: circle 0.7s ease-out 0.5s both;
-  }
-
-  @keyframes circle {
-    from {
-      stroke-dashoffset: 1;
-      opacity: 0;
-    }
-    1% {
-      opacity: 1;
-    }
-  }
 }
 
 /* Feedback form */

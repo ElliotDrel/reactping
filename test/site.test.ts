@@ -106,11 +106,11 @@ describe("website", () => {
       ["/terms", "Terms of service"],
       ["/privacy", "Privacy policy"],
     ]);
-    assert.match(page, /Check your workspace, then select <strong>Allow<\/strong>/);
+    assert.match(page, /workspace, then select <strong>Allow<\/strong>/);
     // The picture must never offer a control, or hide the warning Slack is about to show.
     const picture = /<figure class="slack-preview">[\s\S]*?<\/figure>/.exec(page)![0];
-    assert.match(picture, /role="img" aria-label="[^"]*select Allow/);
-    assert.match(picture, /App not approved by Slack/);
+    assert.match(picture, /role="img" aria-label="[^"]*App not approved by Slack[^"]*Allow is circled/);
+    assert.match(picture, /<\/svg>App not approved by Slack<\/p>/);
     assert.doesNotMatch(picture, /<(a|button|input|select)\b|tabindex/);
     const help = html["help.html"]!.split('<h2 id="install">')[1]!.split("<h2")[0]!;
     for (const phrase of [
@@ -359,7 +359,7 @@ describe("website", () => {
       for (const [href, text] of links(header)) {
         if (text !== "Add to Slack") assert.doesNotMatch(header, new RegExp(`class="btn[^"]*" href="${href}"`), file);
       }
-      const content = page.replace(/<p class="connect-fine">[\s\S]*?<\/p>/g, "");
+      const content = file === "connect.html" ? page.replace(/<p class="connect-fine">[\s\S]*?<\/p>/g, "") : page;
       for (const tag of content.replace(header, "").match(/<a\b[^>]*>/g) ?? []) {
         if (/class="(brand|skip-link|shot-link)"/.test(tag)) continue;
         assert.match(tag, /class="btn\b/, `${file}: ${tag.replace(/\s+/g, " ")}`);

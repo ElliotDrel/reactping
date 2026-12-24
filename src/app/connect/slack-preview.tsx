@@ -30,12 +30,12 @@ function Permission({ icon, children }: { icon: keyof typeof ICONS; children: st
 export function SlackPreview() {
   return (
     <figure className="slack-preview">
-      <figcaption>Preview of Slack's approval screen</figcaption>
+      <figcaption>Slack approval preview</figcaption>
       {/* data-nosnippet keeps Slack's wording out of search results for this page. */}
       <div
         className="slack-screen"
         role="img"
-        aria-label="Slack's approval screen. Choose your workspace, then select Allow at the bottom."
+        aria-label="Slack's approval screen. It says “App not approved by Slack”, asks for your workspace and lists permissions. Allow is circled at the bottom."
         data-nosnippet=""
       >
         <div className="slack-bar">
@@ -88,14 +88,13 @@ export function SlackPreview() {
               <span className="slack-allow">
                 Allow
                 <svg className="slack-circle" viewBox="0 0 120 72" width="108" height="65" fill="none">
-                  <path pathLength="1" d="M84 9C50 1 10 10 7 35c-3 24 32 31 60 29 29-2 48-14 46-33C111 12 76 5 40 11" />
-                  <path pathLength="1" d="M84 9C50 1 10 10 7 35c-3 24 32 31 60 29 29-2 48-14 46-33C111 12 76 5 40 11" />
+                  <path d="M84 9C50 1 10 10 7 35c-3 24 32 31 60 29 29-2 48-14 46-33C111 12 76 5 40 11" />
+                  <path d="M84 9C50 1 10 10 7 35c-3 24 32 31 60 29 29-2 48-14 46-33C111 12 76 5 40 11" />
                 </svg>
               </span>
             </div>
           </div>
         </div>
-        <span className="slack-callout">Select Allow in Slack</span>
       </div>
     </figure>
   );

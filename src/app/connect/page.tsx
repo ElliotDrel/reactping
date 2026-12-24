@@ -17,7 +17,7 @@ export default function Connect() {
         <div>
           <h1>Finish setup in Slack</h1>
           <p className="lede">
-            Check your workspace, then select <strong>Allow</strong>. ReactPing will send you a welcome DM.
+            Choose your workspace, then select <strong>Allow</strong>.
           </p>
           <ConnectButton />
           <p className="connect-fine">
