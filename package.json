@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@slack/web-api": "^8.9.0",
-    "@vercel/functions": "3.13.0",
+    "@vercel/functions": "4.0.4",
     "marked": "18.4.2",
     "next": "16.5.3",
     "pg": "8.23.1",
@@ -42,7 +42,7 @@
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "sharp": "0.35.6",
-    "typescript": "~6.0",
+    "typescript": "~7.1",
     "typescript-eslint": "^8.76.0"
   }
 }
